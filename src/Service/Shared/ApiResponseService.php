@@ -3,6 +3,7 @@
 namespace App\Service\Shared;
 
 use DateTime;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -10,7 +11,11 @@ class ApiResponseService
 {
     public array $defaultStatus = ['result' => 'success', 'msg' => ''];
 
-    public function __construct(private readonly RequestStack $request) {}
+    public function __construct(
+        private readonly RequestStack $request,
+        #[Autowire('%kernel.environment%')]
+        private readonly string $environment = 'prod',
+    ) {}
 
     public function getApiResponse(int $code, ?array $status = [], ?array $data = []): JsonResponse
     {
@@ -18,22 +23,20 @@ class ApiResponseService
             $status = $this->defaultStatus;
         }
 
-        $datetime = (new DateTime())->format('Y-m-d H:i:s');
         $response['request'] = [
             'result' => $status['result'],
             'code' => $code,
             'msg' => $status['msg'],
         ];
 
-        if (in_array($_ENV['APP_ENV'], ['dev', 'test'])) {
-            $response['request'] = [
-                'result' => $status['result'],
-                'code' => $code,
-                'msg' => $status['msg'],
-                'datetime' => $datetime,
-                'uri' => $this->request->getCurrentRequest()->getRequestUri(),
-                'method' => $this->request->getCurrentRequest()->getMethod(),
-                'from' => $_SERVER['HTTP_HOST'],
+        if (in_array($this->environment, ['dev', 'test'], true)) {
+            $currentRequest = $this->request->getCurrentRequest();
+
+            $response['request'] += [
+                'datetime' => (new DateTime())->format('Y-m-d H:i:s'),
+                'uri' => $currentRequest?->getRequestUri() ?? '',
+                'method' => $currentRequest?->getMethod() ?? '',
+                'from' => $currentRequest?->getHost() ?? '',
                 'file' => $status['file'] ?? '',
                 'line' => $status['line'] ?? '',
             ];
