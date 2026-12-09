@@ -2,7 +2,6 @@
 
 namespace App\DTO;
 
-use Doctrine\DBAL\Types\Types;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class PictureDTO
@@ -15,7 +14,7 @@ final class PictureDTO
     #[Assert\Length(max: 255)]
     public ?string $slug;
 
-    #[Assert\Type(type: Types::TEXT)]
+    #[Assert\Type('string')]
     public ?string $path;
 
     #[Assert\Choice(['png', 'jpg', 'jpeg', 'webp', 'svg'])]

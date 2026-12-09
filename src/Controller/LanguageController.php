@@ -60,7 +60,7 @@ class LanguageController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] LanguageDTO $dto
     ): JsonResponse {
@@ -73,7 +73,7 @@ class LanguageController extends AbstractController
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] LanguageDTO $dto,
         Language $language

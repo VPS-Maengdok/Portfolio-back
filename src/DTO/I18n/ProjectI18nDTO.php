@@ -2,7 +2,6 @@
 
 namespace App\DTO\I18n;
 
-use Doctrine\DBAL\Types\Types;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class ProjectI18nDTO
@@ -19,15 +18,15 @@ final class ProjectI18nDTO
     public ?string $slug;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Type(type: Types::TEXT)]
+    #[Assert\Type('string')]
     public ?string $description;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Type(type: Types::TEXT)]
+    #[Assert\Type('string')]
     public ?string $shortDescription;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Type(type: Types::TEXT)]
+    #[Assert\Type('string')]
     public ?string $cvDescription;
 
     #[Assert\NotBlank]

@@ -9,10 +9,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class EducationDTO
 {
     #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Date]
     public ?DateTimeImmutable $startingDate;
 
-    #[Assert\Date]
     public ?DateTimeImmutable $endingDate = null;
 
     #[Assert\Positive]

@@ -9,14 +9,12 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class ExperienceDTO
 {
     #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Date]
     public ?DateTimeImmutable $startingDate;
 
-    #[Assert\Date]
     public ?DateTimeImmutable $endingDate = null;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Boolean]
+    #[Assert\NotNull(groups: ['create', 'update'])]
+    #[Assert\Type('bool')]
     public ?bool $isCurrentWork;
 
     #[Assert\Positive]

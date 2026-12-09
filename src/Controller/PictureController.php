@@ -51,7 +51,7 @@ class PictureController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'], 
+            validationGroups: ['Default', 'create'], 
         )] PictureDTO $dto,
         #[MapUploadedFile] UploadedFile $file
     ): JsonResponse
@@ -73,7 +73,7 @@ class PictureController extends AbstractController
     #[Route('/{id}', name: '_update', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'], 
+            validationGroups: ['Default', 'update'], 
         )] PictureDTO $dto, 
         #[MapUploadedFile] ?UploadedFile $file,
         Picture $picture
