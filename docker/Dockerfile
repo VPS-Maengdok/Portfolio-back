@@ -3,7 +3,7 @@
 FROM dunglas/frankenphp:1.13.4-php8.4.27-bookworm
 
 # opcache is built into the base image
-RUN install-php-extensions pdo_pgsql intl
+RUN install-php-extensions pdo_pgsql intl gd
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git \

@@ -84,6 +84,7 @@
         }
     },
     "require-dev": {
+        "ext-gd": "*",
         "phpunit/phpunit": "^11",
         "symfony/browser-kit": "7.4.*",
         "symfony/css-selector": "7.4.*",
