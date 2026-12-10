@@ -44,17 +44,18 @@ final class ImageUploadValidatorTest extends TestCase
 
     public static function rejected(): iterable
     {
-        yield 'svg with script' => ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'];
-        yield 'php disguised as png' => ['<?php system($_GET["c"]);'];
-        yield 'corrupted png' => ["\x89PNG\r\n\x1a\ngarbage"];
-        yield 'too big' => [str_repeat("\0", ImageUploadValidator::MAX_BYTES + 1)];
-        yield 'empty' => [''];
+        yield 'svg with script' => ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
+        yield 'php disguised as png' => ['<?php system($_GET["c"]);', ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
+        yield 'corrupted png' => ["\x89PNG\r\n\x1a\ngarbage", ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
+        yield 'too big' => [str_repeat("\0", ImageUploadValidator::MAX_BYTES + 1), ImageUploadValidator::ERROR_INVALID_SIZE];
+        yield 'empty' => ['', ImageUploadValidator::ERROR_INVALID_SIZE];
     }
 
     #[DataProvider('rejected')]
-    public function testRejectsUnsafeFiles(string $content): void
+    public function testRejectsUnsafeFiles(string $content, string $errorKey): void
     {
         $this->expectException(UnprocessableEntityHttpException::class);
+        $this->expectExceptionMessage($errorKey);
 
         (new ImageUploadValidator())->validate($this->upload($content));
     }

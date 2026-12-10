@@ -10,9 +10,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/**
- * Uses the validator of the application with the groups used by the controllers.
- */
 final class DtoValidationTest extends KernelTestCase
 {
     private const CREATE = ['Default', 'create'];

@@ -11,9 +11,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class LocaleRequestServiceTest extends TestCase
 {
-    /**
-     * findOneByShortened() is a magic Doctrine finder (__call): a hand made double records it.
-     */
     private function repository(): LocaleRepository
     {
         $double = new class () extends LocaleRepository {

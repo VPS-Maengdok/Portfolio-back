@@ -6,45 +6,40 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
-/**
- * Checks an uploaded picture from its real content (never from the client file name or
- * declared type). SVG is refused on purpose: it can embed scripts and is served statically.
- */
 final class ImageUploadValidator
 {
     public const MAX_BYTES = 5 * 1024 * 1024;
 
-    /** Real MIME type => extension used on disk. */
+    public const ERROR_INVALID_UPLOAD = 'upload.invalid';
+    public const ERROR_INVALID_SIZE = 'upload.invalid_size';
+    public const ERROR_UNSUPPORTED_TYPE = 'upload.unsupported_type';
+    public const ERROR_INVALID_IMAGE = 'upload.invalid_image';
+
     public const ALLOWED_TYPES = [
         'image/png' => 'png',
         'image/jpeg' => 'jpg',
         'image/webp' => 'webp',
     ];
 
-    /**
-     * @return array{extension: string, size: int, width: int, height: int}
-     */
     public function validate(UploadedFile $file): array
     {
         if (!$file->isValid()) {
-            throw new BadRequestHttpException('Invalid upload.');
+            throw new BadRequestHttpException(self::ERROR_INVALID_UPLOAD);
         }
 
         $size = $file->getSize();
         if ($size === false || $size <= 0 || $size > self::MAX_BYTES) {
-            throw new UnprocessableEntityHttpException(sprintf('The file must not be empty nor exceed %d bytes.', self::MAX_BYTES));
+            throw new UnprocessableEntityHttpException(self::ERROR_INVALID_SIZE);
         }
 
-        // Content based detection (finfo), not the client supplied type.
         $mime = $file->getMimeType();
         if (!isset(self::ALLOWED_TYPES[$mime])) {
-            throw new UnprocessableEntityHttpException('Unsupported file type. Allowed: png, jpeg, webp.');
+            throw new UnprocessableEntityHttpException(self::ERROR_UNSUPPORTED_TYPE);
         }
 
-        // The content must really be a decodable image of the detected type.
         $info = @getimagesize($file->getPathname());
         if ($info === false || ($info['mime'] ?? null) !== $mime || $info[0] < 1 || $info[1] < 1) {
-            throw new UnprocessableEntityHttpException('The file is not a valid image.');
+            throw new UnprocessableEntityHttpException(self::ERROR_INVALID_IMAGE);
         }
 
         return [

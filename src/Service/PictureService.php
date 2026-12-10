@@ -23,7 +23,6 @@ class PictureService
 
     public function create(PictureDTO $dto, UploadedFile $file): Picture
     {
-        // Validate the file before touching the database or the disk.
         $image = $this->imageValidator->validate($file);
 
         $hydratedPicture = $this->hydratePicture(new Picture(), $dto);
@@ -39,7 +38,6 @@ class PictureService
 
     public function update(Picture $picture, PictureDTO $dto, ?UploadedFile $file = null): Picture
     {
-        // Validate first: the current file must survive a rejected upload.
         $image = $file ? $this->imageValidator->validate($file) : null;
 
         $hydratedPicture = $this->hydratePicture($picture, $dto);
@@ -62,19 +60,14 @@ class PictureService
         $this->em->flush();
     }
 
-    /**
-     * @param array{extension: string, size: int, width: int, height: int} $image
-     */
     private function uploadFile(UploadedFile $file, PictureDTO $dto, Picture $picture, array $image): void
     {
-        // $dto->project is validated as a positive int: cast again so no other value can reach the path.
         $projectId = (int) $dto->project;
         $relativeDir = "projects/{$projectId}";
         $path = $this->uploadDir . '/' . $relativeDir . '/';
         $this->verifyDirectory($path);
 
         $sha256 = hash_file('sha256', $file->getPathname());
-        // File name fully generated server side: neither the client name nor the slug is used.
         $fileName = sprintf('%s.%s', bin2hex(random_bytes(16)), $image['extension']);
 
         $file->move($path, $fileName);
@@ -99,7 +92,6 @@ class PictureService
     {
         $relative = (string) $picture->getPath();
 
-        // Never delete outside of the upload directory, whatever is stored in the database.
         if ($relative === '' || str_contains($relative, '..') || str_starts_with($relative, '/')) {
             return;
         }

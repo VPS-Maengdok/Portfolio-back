@@ -11,16 +11,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
-/**
- * Turns every exception into the API JSON envelope.
- *
- * - 4xx (HttpException, authentication, access denied): the message is meant for the client and is kept.
- * - anything else (5xx): the real message is logged server side and the client only gets a generic
- *   message, unless the kernel runs in debug mode (never the case in production).
- */
 class ExceptionListener
 {
-    public const GENERIC_MESSAGE = 'An internal error occurred.';
+    public const GENERIC_MESSAGE = 'internal_error';
 
     public function __construct(
         private ApiResponseService $apiResponse,
