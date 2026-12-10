@@ -3,52 +3,56 @@
 namespace App\Tests\Service;
 
 use App\Service\Shared\ImageUploadValidator;
+use App\Tests\Support\TemporaryFiles;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 final class ImageUploadValidatorTest extends TestCase
 {
-    private array $files = [];
+    use TemporaryFiles;
+
+    protected function setUp(): void
+    {
+        $this->setUpWorkDirectory();
+    }
 
     protected function tearDown(): void
     {
-        foreach ($this->files as $file) {
-            @unlink($file);
-        }
-    }
-
-    private function upload(string $content, string $clientName = 'photo.png', string $clientType = 'image/png'): UploadedFile
-    {
-        $path = tempnam(sys_get_temp_dir(), 'upl');
-        file_put_contents($path, $content);
-        $this->files[] = $path;
-
-        return new UploadedFile($path, $clientName, $clientType, null, true);
-    }
-
-    private function png(): string
-    {
-        return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+        $this->tearDownWorkDirectory();
     }
 
     public function testAcceptsRealPngAndReportsItsOwnData(): void
     {
-        $result = (new ImageUploadValidator())->validate($this->upload($this->png(), 'whatever.exe', 'text/plain'));
+        $result = (new ImageUploadValidator())->validate($this->upload($this->pngBytes(), 'whatever.exe'));
 
+        self::assertSame('image/png', $result['mime']);
         self::assertSame('png', $result['extension']);
         self::assertSame(1, $result['width']);
         self::assertSame(1, $result['height']);
+    }
+
+    public function testAcceptsJpegWithItsRealMime(): void
+    {
+        $image = imagecreatetruecolor(4, 3);
+        ob_start();
+        imagejpeg($image);
+        $bytes = ob_get_clean();
+
+        $result = (new ImageUploadValidator())->validate($this->upload($bytes, 'photo.png'));
+
+        self::assertSame('image/jpeg', $result['mime']);
+        self::assertSame('jpg', $result['extension']);
     }
 
     public static function rejected(): iterable
     {
         yield 'svg with script' => ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
         yield 'php disguised as png' => ['<?php system($_GET["c"]);', ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
-        yield 'corrupted png' => ["\x89PNG\r\n\x1a\ngarbage", ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
+        yield 'garbage after png signature' => ["\x89PNG\r\n\x1a\ngarbage", ImageUploadValidator::ERROR_UNSUPPORTED_TYPE];
         yield 'too big' => [str_repeat("\0", ImageUploadValidator::MAX_BYTES + 1), ImageUploadValidator::ERROR_INVALID_SIZE];
         yield 'empty' => ['', ImageUploadValidator::ERROR_INVALID_SIZE];
+        yield 'png header without image data' => ["\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR" . str_repeat("\0", 13), ImageUploadValidator::ERROR_INVALID_IMAGE];
     }
 
     #[DataProvider('rejected')]
@@ -58,5 +62,18 @@ final class ImageUploadValidatorTest extends TestCase
         $this->expectExceptionMessage($errorKey);
 
         (new ImageUploadValidator())->validate($this->upload($content));
+    }
+
+    public function testRejectsImagesLargerThanTheDimensionLimit(): void
+    {
+        $image = imagecreatetruecolor(ImageUploadValidator::MAX_DIMENSION + 1, 1);
+        ob_start();
+        imagepng($image);
+        $bytes = ob_get_clean();
+
+        $this->expectException(UnprocessableEntityHttpException::class);
+        $this->expectExceptionMessage(ImageUploadValidator::ERROR_INVALID_DIMENSIONS);
+
+        (new ImageUploadValidator())->validate($this->upload($bytes));
     }
 }

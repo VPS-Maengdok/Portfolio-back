@@ -22,10 +22,7 @@ final class DtoValidationTest extends KernelTestCase
     private function picture(string $slug, ?int $project = 1): PictureDTO
     {
         $dto = new PictureDTO();
-        $dto->label = 'label';
         $dto->slug = $slug;
-        $dto->width = 10;
-        $dto->height = 10;
         $dto->project = $project;
 
         return $dto;
@@ -57,6 +54,31 @@ final class DtoValidationTest extends KernelTestCase
     public function testPictureRequiresProject(): void
     {
         self::assertGreaterThan(0, count($this->validator()->validate($this->picture('ok', null), null, self::CREATE)));
+    }
+
+    public function testUninitializedPropertiesAreReportedNotFatal(): void
+    {
+        $violations = $this->validator()->validate(new PictureDTO(), null, self::CREATE);
+
+        $paths = array_map(fn ($violation) => $violation->getPropertyPath(), iterator_to_array($violations));
+        sort($paths);
+
+        self::assertSame(['project', 'slug'], $paths);
+    }
+
+    public function testSlugIsOptionalOnUpdate(): void
+    {
+        $dto = new PictureDTO();
+        $dto->project = 2;
+
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
+    }
+
+    public function testPictureSlugErrorUsesStableKey(): void
+    {
+        $violations = $this->validator()->validate($this->picture('Bad Slug'), null, self::CREATE);
+
+        self::assertSame('picture.slug.invalid', $violations[0]->getMessageTemplate());
     }
 
     public function testDefaultGroupConstraintsAreEnforced(): void

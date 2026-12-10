@@ -14,6 +14,8 @@ final class ImageUploadValidator
     public const ERROR_INVALID_SIZE = 'upload.invalid_size';
     public const ERROR_UNSUPPORTED_TYPE = 'upload.unsupported_type';
     public const ERROR_INVALID_IMAGE = 'upload.invalid_image';
+    public const ERROR_INVALID_DIMENSIONS = 'upload.invalid_dimensions';
+    public const MAX_DIMENSION = 6000;
 
     public const ALLOWED_TYPES = [
         'image/png' => 'png',
@@ -42,7 +44,12 @@ final class ImageUploadValidator
             throw new UnprocessableEntityHttpException(self::ERROR_INVALID_IMAGE);
         }
 
+        if ($info[0] > self::MAX_DIMENSION || $info[1] > self::MAX_DIMENSION) {
+            throw new UnprocessableEntityHttpException(self::ERROR_INVALID_DIMENSIONS);
+        }
+
         return [
+            'mime' => $mime,
             'extension' => self::ALLOWED_TYPES[$mime],
             'size' => $size,
             'width' => $info[0],
