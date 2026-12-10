@@ -10,10 +10,10 @@
 	encode zstd br gzip
 	header -Server
 
-	# Uploaded files are user content on a writable volume: serve them as
-	# static files only, PHP is never executed under /uploads.
 	@uploads path /uploads/*
 	handle @uploads {
+		header X-Content-Type-Options "nosniff"
+		header Content-Security-Policy "sandbox"
 		file_server
 	}
 

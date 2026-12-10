@@ -28,6 +28,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && { \
   echo "expose_php=Off"; \
+  echo "upload_max_filesize=6M"; \
+  echo "post_max_size=8M"; \
   echo "opcache.enable=1"; \
   echo "opcache.enable_cli=0"; \
   echo "opcache.validate_timestamps=0"; \

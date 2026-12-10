@@ -17,6 +17,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini" \
  && { \
   echo "expose_php=Off"; \
+  echo "upload_max_filesize=6M"; \
+  echo "post_max_size=8M"; \
   echo "opcache.enable=1"; \
   echo "opcache.enable_cli=0"; \
   echo "opcache.validate_timestamps=1"; \
