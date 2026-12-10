@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\DTO\PictureDTO;
 use App\Entity\Picture;
+use App\Service\Shared\ImageUploadValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
@@ -15,16 +16,20 @@ class PictureService
         private readonly RelationService            $relationService,
         private readonly EntityManagerInterface     $em,
         private readonly Filesystem                 $filesystem,
-        #[Autowire('%app.upload_dir%')] 
+        private readonly ImageUploadValidator       $imageValidator,
+        #[Autowire('%app.upload_dir%')]
         private readonly string                     $uploadDir
     ) {}
 
     public function create(PictureDTO $dto, UploadedFile $file): Picture
     {
+        // Validate the file before touching the database or the disk.
+        $image = $this->imageValidator->validate($file);
+
         $hydratedPicture = $this->hydratePicture(new Picture(), $dto);
 
         $this->relationService->setRelations($hydratedPicture, $dto);
-        $this->uploadFile($file, $dto, $hydratedPicture);
+        $this->uploadFile($file, $dto, $hydratedPicture, $image);
 
         $this->em->persist($hydratedPicture);
         $this->em->flush();
@@ -34,14 +39,16 @@ class PictureService
 
     public function update(Picture $picture, PictureDTO $dto, ?UploadedFile $file = null): Picture
     {
+        // Validate first: the current file must survive a rejected upload.
+        $image = $file ? $this->imageValidator->validate($file) : null;
+
         $hydratedPicture = $this->hydratePicture($picture, $dto);
         $this->relationService->setRelations($hydratedPicture, $dto);
 
         if ($file) {
             $this->deleteFile($picture);
-            $this->uploadFile($file, $dto, $hydratedPicture);
+            $this->uploadFile($file, $dto, $hydratedPicture, $image);
         }
-
 
         $this->em->flush();
 
@@ -55,25 +62,30 @@ class PictureService
         $this->em->flush();
     }
 
-    private function uploadFile(UploadedFile $file, PictureDTO $dto, Picture $picture): void
+    /**
+     * @param array{extension: string, size: int, width: int, height: int} $image
+     */
+    private function uploadFile(UploadedFile $file, PictureDTO $dto, Picture $picture, array $image): void
     {
-        $path = $this->uploadDir . "/projects/{$dto->project}/";
+        // $dto->project is validated as a positive int: cast again so no other value can reach the path.
+        $projectId = (int) $dto->project;
+        $relativeDir = "projects/{$projectId}";
+        $path = $this->uploadDir . '/' . $relativeDir . '/';
         $this->verifyDirectory($path);
 
-        $sha256 = hash_file('sha256', $file->getRealPath());
-        $size = $file->getSize();
-        $randomBytes = bin2hex(random_bytes(8));
-        $extension = $file->guessExtension();
-        $fileName = sprintf('%s_%s.%s', $dto->slug, $randomBytes, $extension);
-        $relativePath = "projects/{$dto->project}/{$fileName}";
-        
+        $sha256 = hash_file('sha256', $file->getPathname());
+        // File name fully generated server side: neither the client name nor the slug is used.
+        $fileName = sprintf('%s.%s', bin2hex(random_bytes(16)), $image['extension']);
+
         $file->move($path, $fileName);
 
         $picture
             ->setLabel($fileName)
-            ->setPath($relativePath)
-            ->setBytesSize($size)
-            ->setMimeType($extension)
+            ->setPath("{$relativeDir}/{$fileName}")
+            ->setBytesSize($image['size'])
+            ->setMimeType($image['extension'])
+            ->setWidth($image['width'])
+            ->setHeight($image['height'])
             ->setSha256($sha256);
     }
 
@@ -85,11 +97,17 @@ class PictureService
 
     private function deleteFile(Picture $picture): void
     {
-        $filePath = $this->uploadDir . '/' . $picture->getPath();
+        $relative = (string) $picture->getPath();
+
+        // Never delete outside of the upload directory, whatever is stored in the database.
+        if ($relative === '' || str_contains($relative, '..') || str_starts_with($relative, '/')) {
+            return;
+        }
+
+        $filePath = $this->uploadDir . '/' . $relative;
         if ($this->filesystem->exists($filePath)) {
             $this->filesystem->remove($filePath);
         }
-
     }
 
     private function hydratePicture(Picture $picture, PictureDTO $dto): Picture

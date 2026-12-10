@@ -12,6 +12,7 @@ final class PictureDTO
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', message: 'The slug may only contain lowercase letters, digits and single hyphens.')]
     public ?string $slug;
 
     #[Assert\Type('string')]
@@ -35,6 +36,7 @@ final class PictureDTO
     #[Assert\Length(max: 255)]
     public ?string $sha256;
 
+    #[Assert\NotNull(groups: ['create', 'update'])]
     #[Assert\Positive(groups: ['create', 'update'])]
     public ?int $project;
 }
