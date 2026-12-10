@@ -17,6 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Translation\Translator;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
@@ -31,7 +32,7 @@ final class ExceptionListenerTest extends TestCase
         $stack->push($request);
 
         $listener = new ExceptionListener(
-            new ApiResponseService($stack, $environment),
+            new ApiResponseService($stack, new Translator('fr'), $environment),
             $logger ?? $this->createStub(LoggerInterface::class),
             $debug,
         );

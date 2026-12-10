@@ -1,0 +1,29 @@
+internal_error: "Une erreur interne est survenue."
+error:
+    bad_request: "Requête invalide."
+    unauthorized: "Authentification requise."
+    forbidden: "Accès refusé."
+    not_found: "Ressource introuvable."
+    method_not_allowed: "Méthode non autorisée."
+    conflict: "Conflit avec l'état actuel de la ressource."
+    validation_failed: "Les données envoyées sont invalides."
+    too_many_requests: "Trop de requêtes, réessayez plus tard."
+upload:
+    invalid: "Le téléversement a échoué."
+    invalid_size: "Le fichier est vide ou dépasse la taille maximale autorisée."
+    unsupported_type: "Type de fichier non pris en charge. Formats acceptés : png, jpeg, webp."
+    invalid_image: "Le fichier n'est pas une image valide."
+    invalid_dimensions: "Les dimensions de l'image dépassent la limite autorisée."
+picture:
+    duplicate: "Cette image existe déjà."
+auth:
+    invalid_credentials: "Identifiants invalides."
+    too_many_attempts: "Trop de tentatives de connexion, réessayez plus tard."
+    missing_token: "Jeton d'authentification manquant ou mal formé."
+    invalid_token: "Jeton d'authentification invalide."
+    unauthorized: "Vous n'avez pas accès à cette ressource."
+    disconnected: "Déconnexion réussie."
+success:
+    created: "Ressource créée avec succès."
+    updated: "Ressource mise à jour avec succès."
+    deleted: "Ressource supprimée avec succès."

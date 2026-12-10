@@ -6,6 +6,7 @@ use DateTime;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ApiResponseService
 {
@@ -15,6 +16,7 @@ class ApiResponseService
 
     public function __construct(
         private readonly RequestStack $request,
+        private readonly TranslatorInterface $translator,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment = 'prod',
     ) {}
@@ -30,6 +32,7 @@ class ApiResponseService
             $status = $this->defaultStatus;
         }
 
+        $currentRequest = $this->request->getCurrentRequest();
         $message = (string) $status['msg'];
 
         $response['request'] = [
@@ -40,11 +43,10 @@ class ApiResponseService
 
         if (self::isKey($message)) {
             $response['request']['key'] = $message;
+            $response['request']['msg'] = $this->translator->trans($message, [], 'messages', $currentRequest?->getLocale());
         }
 
         if (in_array($this->environment, ['dev', 'test'], true)) {
-            $currentRequest = $this->request->getCurrentRequest();
-
             $response['request'] += [
                 'datetime' => (new DateTime())->format('Y-m-d H:i:s'),
                 'uri' => $currentRequest?->getRequestUri() ?? '',

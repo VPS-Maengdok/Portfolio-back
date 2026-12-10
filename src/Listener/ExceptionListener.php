@@ -100,10 +100,16 @@ class ExceptionListener
 
         $violations = [];
         foreach ($previous->getViolations() as $violation) {
-            $violations[] = [
+            $entry = [
                 'path' => $violation->getPropertyPath(),
                 'msg' => (string) $violation->getMessage(),
             ];
+
+            if (ApiResponseService::isKey($violation->getMessageTemplate())) {
+                $entry['key'] = $violation->getMessageTemplate();
+            }
+
+            $violations[] = $entry;
         }
 
         return ['violations' => $violations];

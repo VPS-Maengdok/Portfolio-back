@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/user', name: 'user')]
@@ -41,7 +40,7 @@ class UserController extends AbstractController
         $user = $this->getUser();
 
         if (!$user) {
-            throw new UnauthorizedHttpException('You can\'t access this ressource.');
+            throw new UnauthorizedHttpException('Bearer', 'auth.unauthorized');
         }
 
         $serializer = $this->userSerializer->details($user);
@@ -63,7 +62,7 @@ class UserController extends AbstractController
 
         $authHeader = $request->headers->get('Authorization');
         if (!$authHeader || !str_starts_with($authHeader, 'Bearer ')) {
-            throw new AuthenticationException('Missing or invalid Authorization header.');
+            throw new UnauthorizedHttpException('Bearer', 'auth.missing_token');
         }
 
         $rawToken = trim(substr($authHeader, 7));
@@ -71,12 +70,12 @@ class UserController extends AbstractController
         $tokenEntity = $this->accessTokenRepository->findOneBy(['token' => $rawToken]);
 
         if (!$tokenEntity || $tokenEntity->getUser() !== $user) {
-            throw new AuthenticationException('Invalid token.');
+            throw new UnauthorizedHttpException('Bearer', 'auth.invalid_token');
         }
 
         $this->em->remove($tokenEntity);
         $this->em->flush();
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Disconnected']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'auth.disconnected']);
     }
 }
