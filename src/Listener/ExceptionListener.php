@@ -10,10 +10,22 @@ use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 class ExceptionListener
 {
     public const GENERIC_MESSAGE = 'internal_error';
+
+    private const STATUS_KEYS = [
+        Response::HTTP_BAD_REQUEST => 'error.bad_request',
+        Response::HTTP_UNAUTHORIZED => 'error.unauthorized',
+        Response::HTTP_FORBIDDEN => 'error.forbidden',
+        Response::HTTP_NOT_FOUND => 'error.not_found',
+        Response::HTTP_METHOD_NOT_ALLOWED => 'error.method_not_allowed',
+        Response::HTTP_CONFLICT => 'error.conflict',
+        Response::HTTP_UNPROCESSABLE_ENTITY => 'error.validation_failed',
+        Response::HTTP_TOO_MANY_REQUESTS => 'error.too_many_requests',
+    ];
 
     public function __construct(
         private ApiResponseService $apiResponse,
@@ -42,11 +54,9 @@ class ExceptionListener
             ]);
         }
 
-        $exposeMessage = $isClientError || $this->debug;
-
         $status = [
             'result' => Response::$statusTexts[$code] ?? 'Error',
-            'msg' => $exposeMessage ? $exception->getMessage() : self::GENERIC_MESSAGE,
+            'msg' => $this->resolveMessage($exception, $code, $isClientError),
         ];
 
         if ($this->debug) {
@@ -54,14 +64,48 @@ class ExceptionListener
             $status['line'] = $exception->getLine();
         }
 
-        $response = $this->apiResponse->getApiResponse($code, $status);
+        $response = $this->apiResponse->getApiResponse($code, $status, $this->resolveData($exception));
 
         if ($exception instanceof HttpExceptionInterface) {
-            foreach ($exception->getHeaders() as $message => $value) {
-                $response->headers->set($message, $value);
+            foreach ($exception->getHeaders() as $name => $value) {
+                $response->headers->set($name, $value);
             }
         }
 
         $event->setResponse($response);
+    }
+
+    private function resolveMessage(\Throwable $exception, int $code, bool $isClientError): string
+    {
+        if (!$isClientError) {
+            return $this->debug ? $exception->getMessage() : self::GENERIC_MESSAGE;
+        }
+
+        $message = $exception->getMessage();
+
+        if ($exception instanceof HttpExceptionInterface && ApiResponseService::isKey($message)) {
+            return $message;
+        }
+
+        return self::STATUS_KEYS[$code] ?? 'error.bad_request';
+    }
+
+    private function resolveData(\Throwable $exception): array
+    {
+        $previous = $exception->getPrevious();
+
+        if (!$previous instanceof ValidationFailedException) {
+            return [];
+        }
+
+        $violations = [];
+        foreach ($previous->getViolations() as $violation) {
+            $violations[] = [
+                'path' => $violation->getPropertyPath(),
+                'msg' => (string) $violation->getMessage(),
+            ];
+        }
+
+        return ['violations' => $violations];
     }
 }

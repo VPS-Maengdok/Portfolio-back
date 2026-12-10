@@ -68,7 +68,7 @@ class ProjectController extends AbstractController
         $project = $this->projectService->create($dto);
         $serializer = $this->projectSerializer->create($project);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Project successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -86,7 +86,7 @@ class ProjectController extends AbstractController
         $projectService = $this->projectService->update($project, $dto);
         $serializer = $this->projectSerializer->update($projectService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Project successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -98,6 +98,6 @@ class ProjectController extends AbstractController
 
         $this->projectService->delete($project);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Project successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

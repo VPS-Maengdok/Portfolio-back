@@ -67,7 +67,7 @@ class SkillController extends AbstractController
         $skill = $this->skillService->create($dto);
         $serializer = $this->skillSerializer->create($skill);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Skill successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -85,7 +85,7 @@ class SkillController extends AbstractController
         $skillService = $this->skillService->update($skill, $dto);
         $serializer = $this->skillSerializer->update($skillService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Skill successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -97,6 +97,6 @@ class SkillController extends AbstractController
 
         $this->skillService->delete($skill);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Skill successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

@@ -56,7 +56,7 @@ class TechnologyController extends AbstractController
         $technology = $this->technologyService->create($dto);
         $serializer = $this->technologySerializer->create($technology);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Technology successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -75,7 +75,7 @@ class TechnologyController extends AbstractController
         $technologyService = $this->technologyService->update($technology, $dto);
         $serializer = $this->technologySerializer->update($technologyService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Technology successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -87,6 +87,6 @@ class TechnologyController extends AbstractController
 
         $this->technologyService->delete($technology);
         
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Technology successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

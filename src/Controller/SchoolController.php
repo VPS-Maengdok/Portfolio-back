@@ -60,7 +60,7 @@ class SchoolController extends AbstractController
         $school = $this->schoolService->create($dto);
         $serializer = $this->schoolSerializer->create($school);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'School successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -78,7 +78,7 @@ class SchoolController extends AbstractController
         $schoolService = $this->schoolService->update($school, $dto);
         $serializer = $this->schoolSerializer->update($schoolService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'School successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -90,6 +90,6 @@ class SchoolController extends AbstractController
 
         $this->schoolService->delete($school);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'School successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

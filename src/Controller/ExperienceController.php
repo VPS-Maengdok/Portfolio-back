@@ -63,7 +63,7 @@ class ExperienceController extends AbstractController
         $experience = $this->experienceService->create($dto);
         $serializer = $this->experienceSerializer->create($experience);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Experience successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -81,7 +81,7 @@ class ExperienceController extends AbstractController
         $experienceService = $this->experienceService->update($experience, $dto);
         $serializer = $this->experienceSerializer->update($experienceService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Experience successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +93,6 @@ class ExperienceController extends AbstractController
 
         $this->experienceService->delete($experience);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Experience successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

@@ -63,7 +63,7 @@ class WorkTypeController extends AbstractController
         $workType = $this->workTypeService->create($dto);
         $serializer = $this->workTypeSerializer->create($workType);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'WorkType successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -81,7 +81,7 @@ class WorkTypeController extends AbstractController
         $workTypeService = $this->workTypeService->update($workType, $dto);
         $serializer = $this->workTypeSerializer->update($workTypeService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'WorkType successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +93,6 @@ class WorkTypeController extends AbstractController
 
         $this->workTypeService->delete($workType);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'WorkType successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

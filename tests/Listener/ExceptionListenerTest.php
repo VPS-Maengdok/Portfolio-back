@@ -4,60 +4,109 @@ namespace App\Tests\Listener;
 
 use App\Listener\ExceptionListener;
 use App\Service\Shared\ApiResponseService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
+use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 final class ExceptionListenerTest extends TestCase
 {
-    private function dispatch(\Throwable $e, string $env, bool $debug, ?LoggerInterface $logger = null): array
+    private function dispatch(\Throwable $exception, string $environment = 'prod', bool $debug = false, ?LoggerInterface $logger = null): Response
     {
         $stack = new RequestStack();
         $request = Request::create('/x');
         $stack->push($request);
 
         $listener = new ExceptionListener(
-            new ApiResponseService($stack, $env),
+            new ApiResponseService($stack, $environment),
             $logger ?? $this->createStub(LoggerInterface::class),
             $debug,
         );
-        $event = new ExceptionEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST, $e);
+        $event = new ExceptionEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST, $exception);
         $listener($event);
 
-        return json_decode($event->getResponse()->getContent(), true);
+        return $event->getResponse();
     }
 
-    public function testServerErrorMessageIsHiddenAndLogged(): void
+    private function body(Response $response): array
+    {
+        return json_decode($response->getContent(), true);
+    }
+
+    public static function statuses(): iterable
+    {
+        yield '401' => [new AuthenticationException('x'), 401, 'error.unauthorized'];
+        yield '403' => [new AccessDeniedException('x'), 403, 'error.forbidden'];
+        yield '404' => [new NotFoundHttpException('Project not found.'), 404, 'error.not_found'];
+        yield '405' => [new MethodNotAllowedHttpException(['GET']), 405, 'error.method_not_allowed'];
+        yield '409' => [new ConflictHttpException('picture.duplicate'), 409, 'picture.duplicate'];
+        yield '422' => [new UnprocessableEntityHttpException('upload.invalid_size'), 422, 'upload.invalid_size'];
+        yield '500' => [new \RuntimeException('SQLSTATE[23505] secret'), 500, 'internal_error'];
+    }
+
+    #[DataProvider('statuses')]
+    public function testRealHttpStatusAndStableKey(\Throwable $exception, int $status, string $key): void
+    {
+        $response = $this->dispatch($exception);
+        $body = $this->body($response);
+
+        self::assertSame($status, $response->getStatusCode());
+        self::assertSame($status, $body['request']['code']);
+        self::assertSame($key, $body['request']['key']);
+        self::assertSame($key, $body['request']['msg']);
+        self::assertStringNotContainsString('SQLSTATE', $response->getContent());
+        self::assertArrayNotHasKey('file', $body['request']);
+    }
+
+    public function testServerErrorIsLogged(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error');
 
-        $body = $this->dispatch(new \RuntimeException('SQLSTATE[23505] secret'), 'prod', false, $logger);
-
-        self::assertSame(500, $body['request']['code']);
-        self::assertSame(ExceptionListener::GENERIC_MESSAGE, $body['request']['msg']);
-        self::assertStringNotContainsString('SQLSTATE', json_encode($body));
-        self::assertArrayNotHasKey('file', $body['request']);
+        $this->dispatch(new \RuntimeException('boom'), 'prod', false, $logger);
     }
 
-    public function testClientErrorMessageIsKept(): void
+    public function testClientErrorIsNotLoggedAsError(): void
     {
-        $body = $this->dispatch(new NotFoundHttpException('Project not found.'), 'prod', false);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('error');
 
-        self::assertSame(404, $body['request']['code']);
-        self::assertSame('Project not found.', $body['request']['msg']);
+        $this->dispatch(new NotFoundHttpException(), 'prod', false, $logger);
     }
 
-    public function testDebugExposesRealMessage(): void
+    public function testDebugExposesRealMessageAndLocation(): void
     {
-        $body = $this->dispatch(new \RuntimeException('boom'), 'dev', true);
+        $body = $this->body($this->dispatch(new \RuntimeException('boom'), 'dev', true));
 
         self::assertSame('boom', $body['request']['msg']);
         self::assertNotEmpty($body['request']['file']);
+    }
+
+    public function testValidationViolationsAreExposed(): void
+    {
+        $violations = new ConstraintViolationList([
+            new ConstraintViolation('Not blank', null, [], null, 'slug', null),
+        ]);
+        $exception = new UnprocessableEntityHttpException('Validation failed.', new ValidationFailedException(null, $violations));
+
+        $response = $this->dispatch($exception);
+        $body = $this->body($response);
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame('error.validation_failed', $body['request']['key']);
+        self::assertSame([['path' => 'slug', 'msg' => 'Not blank']], $body['data']['violations']);
     }
 }

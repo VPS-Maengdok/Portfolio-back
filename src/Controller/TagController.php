@@ -63,7 +63,7 @@ class TagController extends AbstractController
         $tag = $this->tagService->create($dto);
         $serializer = $this->tagSerializer->create($tag);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Tag successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -81,7 +81,7 @@ class TagController extends AbstractController
         $tagService = $this->tagService->update($tag, $dto);
         $serializer = $this->tagSerializer->update($tagService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Tag successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +93,6 @@ class TagController extends AbstractController
 
         $this->tagService->delete($tag);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Tag successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

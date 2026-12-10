@@ -63,7 +63,7 @@ class LinkController extends AbstractController
         $link = $this->linkService->create($dto);
         $serializer = $this->linkSerializer->create($link);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Link successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -81,7 +81,7 @@ class LinkController extends AbstractController
         $linkService = $this->linkService->update($link, $dto);
         $serializer = $this->linkSerializer->update($linkService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Link successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,7 +93,7 @@ class LinkController extends AbstractController
 
         $this->linkService->delete($link);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Link successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 
     #[Route('/search', name: '_details', methods: ['GET'])]

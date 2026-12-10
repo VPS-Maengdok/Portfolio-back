@@ -63,7 +63,7 @@ class StatusController extends AbstractController
         $status = $this->statusService->create($dto);
         $serializer = $this->statusSerializer->create($status);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Status successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -81,7 +81,7 @@ class StatusController extends AbstractController
         $statusService = $this->statusService->update($status, $dto);
         $serializer = $this->statusSerializer->update($statusService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Status successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +93,6 @@ class StatusController extends AbstractController
 
         $this->statusService->delete($status);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Status successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

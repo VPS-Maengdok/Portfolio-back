@@ -102,7 +102,7 @@ class CurriculumController extends AbstractController
         $curriculum = $this->curriculumService->create($dto);
         $serializer = $this->curriculumSerializer->create($curriculum);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Curriculum successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -120,7 +120,7 @@ class CurriculumController extends AbstractController
         $curriculumService = $this->curriculumService->update($curriculum, $dto);
         $serializer = $this->curriculumSerializer->update($curriculumService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Curriculum successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -132,7 +132,7 @@ class CurriculumController extends AbstractController
 
         $this->curriculumService->delete($curriculum);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Curriculum successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 
     #[Route('/first', name: '_first', methods: ['GET'])]

@@ -63,7 +63,7 @@ class EducationController extends AbstractController
         $education = $this->educationService->create($dto);
         $serializer = $this->educationSerializer->create($education);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Education successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -81,7 +81,7 @@ class EducationController extends AbstractController
         $educationService = $this->educationService->update($education, $dto);
         $serializer = $this->educationSerializer->update($educationService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Education successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +93,6 @@ class EducationController extends AbstractController
 
         $this->educationService->delete($education);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Education successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }
