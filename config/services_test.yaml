@@ -1,0 +1,5 @@
+services:
+    App\Tests\Support\RejectingAccessTokenHandler: ~
+
+    App\Security\AccessTokenHandler:
+        alias: App\Tests\Support\RejectingAccessTokenHandler

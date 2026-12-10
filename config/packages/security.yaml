@@ -28,8 +28,10 @@ security:
             pattern: ^/
             stateless: true
             provider: users
+            entry_point: App\Security\ApiAuthenticationEntryPoint
             access_token:
                 token_handler: App\Security\AccessTokenHandler
+                failure_handler: App\Security\AccessTokenFailureHandler
             # activate different ways to authenticate
             # https://symfony.com/doc/current/security.html#the-firewall
 
