@@ -13,7 +13,7 @@ final class LocaleRequestService
 
     public function getLocaleFromRequest(Request $request): Locale
     {
-        $query = strtolower($request->query->get('locale'));
+        $query = strtolower((string) $request->query->get('locale', ''));
         $key = array_search($query, Constant::LOCALES, true);
 
         if ($key !== false) {

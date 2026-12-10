@@ -55,7 +55,7 @@ class UserController extends AbstractController
         throw new \LogicException('This method is handled by the security firewall (json_login).');
     }
 
-    #[Route('/disconnect', name: '_disconnect', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[Route('/disconnect', name: '_disconnect', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function disconnect(Request $request): JsonResponse
     {
