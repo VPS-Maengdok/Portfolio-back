@@ -11,7 +11,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class ApiResponseService
 {
     private const KEY_PATTERN = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/';
-    private const KEYS_WITHOUT_NAMESPACE = ['internal_error'];
 
     public array $defaultStatus = ['result' => 'success', 'msg' => ''];
 
@@ -24,7 +23,7 @@ class ApiResponseService
 
     public static function isKey(string $value): bool
     {
-        return in_array($value, self::KEYS_WITHOUT_NAMESPACE, true) || preg_match(self::KEY_PATTERN, $value) === 1;
+        return preg_match(self::KEY_PATTERN, $value) === 1;
     }
 
     public function getApiResponse(int $code, ?array $status = [], ?array $data = []): JsonResponse

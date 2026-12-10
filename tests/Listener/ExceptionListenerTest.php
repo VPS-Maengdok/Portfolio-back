@@ -55,7 +55,7 @@ final class ExceptionListenerTest extends TestCase
         yield '405' => [new MethodNotAllowedHttpException(['GET']), 405, 'error.method_not_allowed'];
         yield '409' => [new ConflictHttpException('picture.duplicate'), 409, 'picture.duplicate'];
         yield '422' => [new UnprocessableEntityHttpException('upload.invalid_size'), 422, 'upload.invalid_size'];
-        yield '500' => [new \RuntimeException('SQLSTATE[23505] secret'), 500, 'internal_error'];
+        yield '500' => [new \RuntimeException('SQLSTATE[23505] secret'), 500, 'error.internal'];
     }
 
     #[DataProvider('statuses')]

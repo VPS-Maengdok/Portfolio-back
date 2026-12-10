@@ -64,7 +64,7 @@ final class ApiResponseServiceTest extends TestCase
     {
         yield 'namespaced' => ['error.not_found'];
         yield 'deep' => ['picture.slug.invalid'];
-        yield 'internal' => ['internal_error'];
+        yield 'internal' => ['error.internal'];
     }
 
     #[DataProvider('keys')]

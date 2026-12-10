@@ -1,5 +1,5 @@
-internal_error: "내부 오류가 발생했습니다."
 error:
+    internal: "내부 오류가 발생했습니다."
     bad_request: "잘못된 요청입니다."
     unauthorized: "인증이 필요합니다."
     forbidden: "접근이 거부되었습니다."

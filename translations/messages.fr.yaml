@@ -1,5 +1,5 @@
-internal_error: "Une erreur interne est survenue."
 error:
+    internal: "Une erreur interne est survenue."
     bad_request: "Requête invalide."
     unauthorized: "Authentification requise."
     forbidden: "Accès refusé."

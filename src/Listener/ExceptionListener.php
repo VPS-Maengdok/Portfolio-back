@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 class ExceptionListener
 {
-    public const GENERIC_MESSAGE = 'internal_error';
+    public const GENERIC_MESSAGE = 'error.internal';
 
     private const STATUS_KEYS = [
         Response::HTTP_BAD_REQUEST => 'error.bad_request',
