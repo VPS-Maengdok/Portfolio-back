@@ -56,6 +56,9 @@ jobs:
       - name: lint:yaml
         run: php bin/console lint:yaml config --parse-tags
 
+      - name: phpunit
+        run: php bin/phpunit
+
   audit:
     name: dependency audit (high and critical)
     runs-on: ubuntu-latest
