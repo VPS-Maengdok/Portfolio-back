@@ -11,7 +11,7 @@ final class CompanyDTO
     public ?string $label;
 
     #[Assert\Length(max: 255)]
-    #[Assert\Url(protocols: ['http', 'https'], requireTld: true, message: 'URL invalide.')]
+    #[Assert\Url(protocols: ['http', 'https'], requireTld: true, message: 'company.url.invalid')]
     public ?string $url;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]

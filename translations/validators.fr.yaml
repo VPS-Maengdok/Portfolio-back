@@ -1,3 +1,7 @@
 picture:
     slug:
         invalid: "Le slug ne peut contenir que des lettres minuscules, des chiffres et des tirets simples."
+
+company:
+    url:
+        invalid: "URL invalide."

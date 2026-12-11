@@ -1,3 +1,7 @@
 picture:
     slug:
         invalid: "The slug may only contain lowercase letters, digits and single hyphens."
+
+company:
+    url:
+        invalid: "The URL is not valid."
