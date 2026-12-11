@@ -1,5 +1,3 @@
-# FrankenPHP server config (classic mode, no worker), used by both Dockerfiles.
-# HTTP only: TLS is terminated by Traefik.
 {
 	skip_install_trust
 	frankenphp

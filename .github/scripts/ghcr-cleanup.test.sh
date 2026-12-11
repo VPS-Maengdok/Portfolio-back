@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Tests for ghcr-cleanup.sh using FIXTURE_DIR (no network, nothing is deleted).
-# Run: ./.github/scripts/ghcr-cleanup.test.sh   (needs bash and jq)
 set -uo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/ghcr-cleanup.sh"
@@ -10,8 +8,6 @@ now="$(date +%s)"
 fails=0
 n=0
 
-# Fixture: 6 tagged indexes (sha-1aaaaaa oldest ... sha-6aaaaaa newest, latest on 6),
-# each with 2 untagged children, plus 2 old orphans. Odd indexes carry a mediaType.
 new_fixture() {
   FX="$tmp/fx$((++n))"
   mkdir -p "$FX/manifests"
@@ -32,7 +28,6 @@ new_fixture() {
   echo '{"workflow_runs":[]}' > "$FX/runs.json"
 }
 
-# run_script <expected exit: 0|fail> [GITHUB_SHA]; output goes to $out
 run_script() {
   local want="$1" rc=0
   out="$(FIXTURE_DIR="$FX" PACKAGE=p GITHUB_REPOSITORY=o/r GITHUB_SHA="${2:-6aaaaaa00}" "$script" 2>&1)" || rc=$?

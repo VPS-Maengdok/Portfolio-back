@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Tests check-published-ports.sh with bash 3.2 (the bash of macOS), where an
-# empty array with set -u fails. docker is replaced by a stub that prints a
-# fixed JSON, so no compose plugin is needed; jq is the real one.
-# Run in CI: docker run --rm -v "$PWD:/w:ro" -w /w bash:3.2 \
-#   sh -c 'apk add -q jq >/dev/null && bash .github/scripts/check-published-ports.bash32.test.sh'
 set -uo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/check-published-ports.sh"
@@ -12,7 +7,6 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 echo "bash $BASH_VERSION"
 
-# Stub: "docker ..." prints $STUB_JSON (a file) on stdout and exits $STUB_RC.
 mkdir -p "$tmp/bin" "$tmp/repo"
 cat > "$tmp/bin/docker" <<'STUB'
 #!/bin/sh
@@ -22,7 +16,6 @@ STUB
 chmod +x "$tmp/bin/docker"
 printf 'services: {}\n' > "$tmp/repo/docker-compose.prod.yaml"
 
-# run_check <expected exit code> <expected text>; uses STUB_JSON and STUB_RC.
 run_check() {
   local want="$1" rc=0 out
   out="$(cd "$tmp/repo" && PATH="$tmp/bin:$PATH" "$script" 2>&1)" || rc=$?

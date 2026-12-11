@@ -1,8 +1,5 @@
 name: release
 
-# Builds the production image of every commit on main and pushes it to GHCR.
-# Tags: sha-<7 chars> (the one deployed) and latest (moving pointer, never deployed).
-# Deploying is a separate, manual and approved step: see deploy.yml.
 on:
   push:
     branches:
@@ -64,9 +61,6 @@ jobs:
             echo "To deploy it, run the **deploy** workflow with tag \`$TAG\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Keeps the package small: see .github/scripts/ghcr-cleanup.sh for the rules.
-  # Deleting versions with GITHUB_TOKEN works because the repository that
-  # published the package has admin access to it.
   cleanup:
     name: clean up old image versions
     needs: image
@@ -76,7 +70,6 @@ jobs:
       actions: read
       contents: read
       packages: write
-    # Never two cleanups at once; a running one is never cancelled.
     concurrency:
       group: ghcr-cleanup
       cancel-in-progress: false

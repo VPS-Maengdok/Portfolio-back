@@ -8,10 +8,8 @@ services:
     volumes:
       - ./:/srv/app
     ports:
-      # Local only: never published on every interface
       - "127.0.0.1:8000:8080"
     healthcheck:
-      # Healthy on any non-5xx answer (no /health route until P1.7)
       test: ["CMD-SHELL", "code=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/) && [ \"$$code\" -ge 200 ] && [ \"$$code\" -lt 500 ]"]
       interval: 10s
       timeout: 5s
