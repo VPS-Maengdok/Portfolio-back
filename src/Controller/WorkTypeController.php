@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/work-type', name: 'work_type')]
 class WorkTypeController extends AbstractController
@@ -48,6 +49,11 @@ class WorkTypeController extends AbstractController
         $data = $isFromForm ?
             $this->workTypeRepository->findOneById($workType->getId()) :
             $this->workTypeRepository->findOneWithLocale($workType->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->workTypeSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -56,20 +62,20 @@ class WorkTypeController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] WorkTypeDTO $dto
     ): JsonResponse {
         $workType = $this->workTypeService->create($dto);
         $serializer = $this->workTypeSerializer->create($workType);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'WorkType successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] WorkTypeDTO $dto,
         WorkType $workType
@@ -81,7 +87,7 @@ class WorkTypeController extends AbstractController
         $workTypeService = $this->workTypeService->update($workType, $dto);
         $serializer = $this->workTypeSerializer->update($workTypeService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'WorkType successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +99,6 @@ class WorkTypeController extends AbstractController
 
         $this->workTypeService->delete($workType);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'WorkType successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

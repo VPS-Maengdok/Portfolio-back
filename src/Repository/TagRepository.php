@@ -55,7 +55,7 @@ class TagRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function findOneWithLocale(int $tag, int $locale): Tag
+    public function findOneWithLocale(int $tag, int $locale): ?Tag
     {
         return $this->createQueryBuilder('t')
         ->select('t')

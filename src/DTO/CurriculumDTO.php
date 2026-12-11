@@ -19,20 +19,20 @@ final class CurriculumDTO
     #[Assert\Length(max: 255)]
     public ?string $city;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Boolean]
+    #[Assert\NotNull(groups: ['create', 'update'])]
+    #[Assert\Type('bool')]
     public ?bool $isFreelance;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Length(max: 255)]
     public ?string $freelanceCompanyName;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Boolean]
+    #[Assert\NotNull(groups: ['create', 'update'])]
+    #[Assert\Type('bool')]
     public ?bool $isAvailable;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Boolean]
+    #[Assert\NotNull(groups: ['create', 'update'])]
+    #[Assert\Type('bool')]
     public ?bool $hasVisa;
 
     /**

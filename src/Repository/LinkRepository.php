@@ -60,7 +60,7 @@ class LinkRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $link, int $locale): Link
+    public function findOneWithLocale(int $link, int $locale): ?Link
     {
         return $this->createQueryBuilder('l')
             ->select('l')

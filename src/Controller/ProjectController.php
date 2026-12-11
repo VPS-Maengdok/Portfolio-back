@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/project', name: 'project')]
 class ProjectController extends AbstractController
@@ -48,6 +49,11 @@ class ProjectController extends AbstractController
         $data = $isFromForm ?
             $this->projectRepository->findOneById($project->getId()) :
             $this->projectRepository->findOneWithLocale($project->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->projectSerializer->details(
             $data,
             $isFromForm,
@@ -61,20 +67,20 @@ class ProjectController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] ProjectDTO $dto
     ): JsonResponse {
         $project = $this->projectService->create($dto);
         $serializer = $this->projectSerializer->create($project);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Project successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] ProjectDTO $dto,
         Project $project
@@ -86,7 +92,7 @@ class ProjectController extends AbstractController
         $projectService = $this->projectService->update($project, $dto);
         $serializer = $this->projectSerializer->update($projectService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Project successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -98,6 +104,6 @@ class ProjectController extends AbstractController
 
         $this->projectService->delete($project);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Project successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

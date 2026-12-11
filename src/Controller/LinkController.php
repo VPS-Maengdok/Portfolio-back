@@ -14,6 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 
 #[Route('/link', name: 'link')]
@@ -48,6 +50,11 @@ class LinkController extends AbstractController
         $data = $isFromForm ?
             $this->linkRepository->findOneById($link->getId()) :
             $this->linkRepository->findOneWithLocale($link->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->linkSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -56,20 +63,20 @@ class LinkController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] LinkDTO $dto
     ): JsonResponse {
         $link = $this->linkService->create($dto);
         $serializer = $this->linkSerializer->create($link);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Link successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] LinkDTO $dto,
         Link $link
@@ -81,7 +88,7 @@ class LinkController extends AbstractController
         $linkService = $this->linkService->update($link, $dto);
         $serializer = $this->linkSerializer->update($linkService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Link successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,15 +100,25 @@ class LinkController extends AbstractController
 
         $this->linkService->delete($link);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Link successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 
-    #[Route('/search', name: '_details', methods: ['GET'])]
+    #[Route('/search', name: '_search', methods: ['GET'])]
     public function linkByLabel(Request $request, LocaleRequestService $localeRepository): JsonResponse
     {
         $lang = $localeRepository->getLocaleFromRequest($request);
         $query = $request->query->get('label');
+
+        if (!is_string($query) || $query === '') {
+            throw new BadRequestHttpException();
+        }
+
         $data = $this->linkRepository->findOneByI18nLabel($query, $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->linkSerializer->details($data);
 
         return $this->apiResponse->getApiResponse(200, data: $serializer);

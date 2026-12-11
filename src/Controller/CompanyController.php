@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/company', name: 'company')]
 class CompanyController extends AbstractController
@@ -45,6 +46,11 @@ class CompanyController extends AbstractController
 
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->companyRepository->findOneWithLocale($company->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->companySerializer->details($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -53,7 +59,7 @@ class CompanyController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'], 
+            validationGroups: ['Default', 'create'], 
             acceptFormat: 'json'
         )] CompanyDTO $dto
     ): JsonResponse
@@ -61,13 +67,13 @@ class CompanyController extends AbstractController
         $company = $this->companyService->create($dto);
         $serializer = $this->companySerializer->create($company);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Company successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'], 
+            validationGroups: ['Default', 'update'], 
             acceptFormat: 'json'
         )] CompanyDTO $dto, 
         Company $company
@@ -80,7 +86,7 @@ class CompanyController extends AbstractController
         $companyService = $this->companyService->update($company, $dto);
         $serializer = $this->companySerializer->update($companyService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Company successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -92,6 +98,6 @@ class CompanyController extends AbstractController
 
         $this->companyService->delete($company);
         
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Company successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

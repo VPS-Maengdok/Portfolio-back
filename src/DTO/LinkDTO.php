@@ -11,8 +11,8 @@ final class LinkDTO
     #[Assert\Length(max: 255)]
     public ?string $icon;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Boolean]
+    #[Assert\NotNull(groups: ['create', 'update'])]
+    #[Assert\Type('bool')]
     public ?bool $isProject;
 
     #[Assert\Length(max: 255)]

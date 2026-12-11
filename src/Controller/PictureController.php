@@ -51,29 +51,21 @@ class PictureController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'], 
+            validationGroups: ['Default', 'create'], 
         )] PictureDTO $dto,
         #[MapUploadedFile] UploadedFile $file
     ): JsonResponse
     {
-        if (!$file) {
-            return new JsonResponse(['error' => 'No file provided'], 400);
-        }
-    
-        if (!$file->isValid()) {
-            return new JsonResponse(['error' => 'Invalid upload'], 400);
-        }
-
         $picture = $this->pictureService->create($dto, $file);
         $serializer = $this->pictureSerializer->create($picture);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Picture successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'], 
+            validationGroups: ['Default', 'update'], 
         )] PictureDTO $dto, 
         #[MapUploadedFile] ?UploadedFile $file,
         Picture $picture
@@ -83,19 +75,10 @@ class PictureController extends AbstractController
             throw new Exception('Picture not found.');
         }
 
-        if($file) {        
-            if (!$file->isValid()) {
-                return new JsonResponse(['error' => 'Invalid upload'], 400);
-            }
+        $updatedPicture = $this->pictureService->update($picture, $dto, $file);
+        $serializer = $this->pictureSerializer->update($updatedPicture);
 
-            $pictureService = $this->pictureService->update($picture, $dto, $file);
-        } else {
-            $pictureService = $this->pictureService->update($picture, $dto);
-        }
-
-        $serializer = $this->pictureSerializer->update($pictureService);
-
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Picture successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -107,6 +90,6 @@ class PictureController extends AbstractController
 
         $this->pictureService->delete($picture);
         
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Picture successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

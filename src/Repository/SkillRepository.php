@@ -60,7 +60,7 @@ class SkillRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $skill, int $locale): Skill
+    public function findOneWithLocale(int $skill, int $locale): ?Skill
     {
         return $this->createQueryBuilder('s')
             ->select('s')

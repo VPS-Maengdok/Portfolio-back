@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/skill', name: 'skill')]
 class SkillController extends AbstractController
@@ -48,6 +49,11 @@ class SkillController extends AbstractController
         $data = $isFromForm ?
             $this->skillRepository->findOneById($skill->getId()) :
             $this->skillRepository->findOneWithLocale($skill->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->skillSerializer->details(
             $data,
             $isFromForm,
@@ -60,20 +66,20 @@ class SkillController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] SkillDTO $dto
     ): JsonResponse {
         $skill = $this->skillService->create($dto);
         $serializer = $this->skillSerializer->create($skill);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Skill successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] SkillDTO $dto,
         Skill $skill
@@ -85,7 +91,7 @@ class SkillController extends AbstractController
         $skillService = $this->skillService->update($skill, $dto);
         $serializer = $this->skillSerializer->update($skillService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Skill successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -97,6 +103,6 @@ class SkillController extends AbstractController
 
         $this->skillService->delete($skill);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Skill successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

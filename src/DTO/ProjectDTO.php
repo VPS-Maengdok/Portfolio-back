@@ -9,11 +9,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class ProjectDTO
 {
     #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Date]
     public ?DateTimeImmutable $creationDate;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Boolean]
+    #[Assert\NotNull(groups: ['create', 'update'])]
+    #[Assert\Type('bool')]
     public ?bool $isHidden;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]

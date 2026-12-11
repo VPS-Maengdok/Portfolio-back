@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/language', name: 'language')]
 class LanguageController extends AbstractController
@@ -48,6 +49,11 @@ class LanguageController extends AbstractController
         $data = $isFromForm ?
             $this->languageRepository->findOneById($language->getId()) :
             $this->languageRepository->findOneWithLocale($language->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->languageSerializer->details(
             $data,
             $isFromForm,
@@ -60,20 +66,20 @@ class LanguageController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] LanguageDTO $dto
     ): JsonResponse {
         $language = $this->languageService->create($dto);
         $serializer = $this->languageSerializer->create($language);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Language successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] LanguageDTO $dto,
         Language $language
@@ -85,7 +91,7 @@ class LanguageController extends AbstractController
         $languageService = $this->languageService->update($language, $dto);
         $serializer = $this->languageSerializer->update($languageService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Language successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -97,6 +103,6 @@ class LanguageController extends AbstractController
 
         $this->languageService->delete($language);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Language successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

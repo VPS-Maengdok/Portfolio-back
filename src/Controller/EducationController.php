@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/education', name: 'education')]
 class EducationController extends AbstractController
@@ -48,6 +49,11 @@ class EducationController extends AbstractController
         $data = $isFromForm ?
             $this->educationRepository->findOneById($education->getId()) :
             $this->educationRepository->findOneWithLocale($education->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->educationSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -56,20 +62,20 @@ class EducationController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] EducationDTO $dto
     ): JsonResponse {
         $education = $this->educationService->create($dto);
         $serializer = $this->educationSerializer->create($education);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Education successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] EducationDTO $dto,
         Education $education
@@ -81,7 +87,7 @@ class EducationController extends AbstractController
         $educationService = $this->educationService->update($education, $dto);
         $serializer = $this->educationSerializer->update($educationService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Education successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +99,6 @@ class EducationController extends AbstractController
 
         $this->educationService->delete($education);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Education successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

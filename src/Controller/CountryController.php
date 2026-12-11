@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/country', name: 'country')]
 class CountryController extends AbstractController
@@ -48,6 +49,11 @@ class CountryController extends AbstractController
         $data = $isFromForm ?
             $this->countryRepository->findOneById($country->getId()) :
             $this->countryRepository->findOneWithLocale($country->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->countrySerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -56,20 +62,20 @@ class CountryController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] CountryDTO $dto
     ): JsonResponse {
         $country = $this->countryService->create($dto);
         $serializer = $this->countrySerializer->create($country);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Country successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] CountryDTO $dto,
         Country $country
@@ -81,7 +87,7 @@ class CountryController extends AbstractController
         $countryService = $this->countryService->update($country, $dto);
         $serializer = $this->countrySerializer->update($countryService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Country successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +99,6 @@ class CountryController extends AbstractController
 
         $this->countryService->delete($country);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Country successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

@@ -47,7 +47,7 @@ class LocaleController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'], 
+            validationGroups: ['Default', 'create'], 
             acceptFormat: 'json'
         )] LocaleDTO $dto
     ): JsonResponse
@@ -55,13 +55,13 @@ class LocaleController extends AbstractController
         $locale = $this->localeService->create($dto);
         $serializer = LocaleSerializer::create($locale);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Locale successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'], 
+            validationGroups: ['Default', 'update'], 
             acceptFormat: 'json'
         )] LocaleDTO $dto, 
         Locale $locale
@@ -74,7 +74,7 @@ class LocaleController extends AbstractController
         $localeService = $this->localeService->update($locale, $dto);
         $serializer = LocaleSerializer::update($localeService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Locale successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -86,6 +86,6 @@ class LocaleController extends AbstractController
 
         $this->localeService->delete($locale);
         
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Locale successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

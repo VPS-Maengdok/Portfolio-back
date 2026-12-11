@@ -1,0 +1,29 @@
+error:
+    internal: "An internal error occurred."
+    bad_request: "Invalid request."
+    unauthorized: "Authentication required."
+    forbidden: "Access denied."
+    not_found: "Resource not found."
+    method_not_allowed: "Method not allowed."
+    conflict: "Conflict with the current state of the resource."
+    validation_failed: "The submitted data is invalid."
+    too_many_requests: "Too many requests, please try again later."
+upload:
+    invalid: "The upload failed."
+    invalid_size: "The file is empty or exceeds the maximum allowed size."
+    unsupported_type: "Unsupported file type. Accepted formats: png, jpeg, webp."
+    invalid_image: "The file is not a valid image."
+    invalid_dimensions: "The image dimensions exceed the allowed limit."
+picture:
+    duplicate: "This picture already exists."
+auth:
+    invalid_credentials: "Invalid credentials."
+    too_many_attempts: "Too many login attempts, please try again later."
+    missing_token: "Missing or malformed authentication token."
+    invalid_token: "Invalid authentication token."
+    unauthorized: "You do not have access to this resource."
+    disconnected: "Successfully disconnected."
+success:
+    created: "Resource successfully created."
+    updated: "Resource successfully updated."
+    deleted: "Resource successfully deleted."

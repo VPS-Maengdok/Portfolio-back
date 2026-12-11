@@ -19,7 +19,7 @@ class AccessToken
     #[ORM\Column]
     private \DateTimeImmutable $expiresAt;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'accessTokens')]
+    #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     private User $user;
 

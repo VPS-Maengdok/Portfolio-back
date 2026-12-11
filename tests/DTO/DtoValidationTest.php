@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Tests\DTO;
+
+use App\DTO\CompanyDTO;
+use App\DTO\I18n\ProjectI18nDTO;
+use App\DTO\PictureDTO;
+use App\DTO\ProjectDTO;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+final class DtoValidationTest extends KernelTestCase
+{
+    private const CREATE = ['Default', 'create'];
+
+    private function validator(): ValidatorInterface
+    {
+        return static::getContainer()->get('validator');
+    }
+
+    private function picture(string $slug, ?int $project = 1): PictureDTO
+    {
+        $dto = new PictureDTO();
+        $dto->slug = $slug;
+        $dto->project = $project;
+
+        return $dto;
+    }
+
+    public static function badSlugs(): iterable
+    {
+        yield 'traversal' => ['../../etc/passwd'];
+        yield 'slash' => ['a/b'];
+        yield 'dots' => ['..'];
+        yield 'uppercase' => ['Photo'];
+        yield 'space' => ['my photo'];
+        yield 'null byte' => ["a\0b"];
+    }
+
+    #[DataProvider('badSlugs')]
+    public function testPictureSlugRejectsPathCharacters(string $slug): void
+    {
+        $violations = $this->validator()->validate($this->picture($slug), null, self::CREATE);
+
+        self::assertGreaterThan(0, count($violations));
+    }
+
+    public function testPictureWithValidSlugPasses(): void
+    {
+        self::assertCount(0, $this->validator()->validate($this->picture('my-photo-2'), null, self::CREATE));
+    }
+
+    public function testPictureRequiresProject(): void
+    {
+        self::assertGreaterThan(0, count($this->validator()->validate($this->picture('ok', null), null, self::CREATE)));
+    }
+
+    public function testUninitializedPropertiesAreReportedNotFatal(): void
+    {
+        $violations = $this->validator()->validate(new PictureDTO(), null, self::CREATE);
+
+        $paths = array_map(fn ($violation) => $violation->getPropertyPath(), iterator_to_array($violations));
+        sort($paths);
+
+        self::assertSame(['project', 'slug'], $paths);
+    }
+
+    public function testSlugIsOptionalOnUpdate(): void
+    {
+        $dto = new PictureDTO();
+        $dto->project = 2;
+
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
+    }
+
+    public function testPictureSlugErrorUsesStableKey(): void
+    {
+        $violations = $this->validator()->validate($this->picture('Bad Slug'), null, self::CREATE);
+
+        self::assertSame('picture.slug.invalid', $violations[0]->getMessageTemplate());
+    }
+
+    public function testDefaultGroupConstraintsAreEnforced(): void
+    {
+        $dto = new CompanyDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+        $dto->url = 'javascript:alert(1)';
+
+        self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
+    }
+
+    public function testCompanyUrlRequiresATopLevelDomain(): void
+    {
+        $dto = new CompanyDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+
+        $dto->url = 'https://example.com/path';
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+
+        $dto->url = 'http://localhost';
+        self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
+    }
+
+    public function testFalseBooleanIsAccepted(): void
+    {
+        $i18n = new ProjectI18nDTO();
+        $i18n->label = 'a';
+        $i18n->slug = 'a';
+        $i18n->description = 'd';
+        $i18n->shortDescription = 's';
+        $i18n->cvDescription = 'c';
+        $i18n->locale = 1;
+
+        $dto = new ProjectDTO();
+        $dto->creationDate = new \DateTimeImmutable('2024-01-01');
+        $dto->isHidden = false;
+        $dto->status = 1;
+        $dto->i18n = [$i18n];
+
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+
+        $dto->isHidden = null;
+        self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
+    }
+}

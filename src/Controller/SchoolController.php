@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/school', name: 'school')]
 class SchoolController extends AbstractController
@@ -45,6 +46,11 @@ class SchoolController extends AbstractController
 
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->schoolRepository->findOneWithLocale($school->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->schoolSerializer->details($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -53,20 +59,20 @@ class SchoolController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] SchoolDTO $dto
     ): JsonResponse {
         $school = $this->schoolService->create($dto);
         $serializer = $this->schoolSerializer->create($school);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'School successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] SchoolDTO $dto,
         School $school
@@ -78,7 +84,7 @@ class SchoolController extends AbstractController
         $schoolService = $this->schoolService->update($school, $dto);
         $serializer = $this->schoolSerializer->update($schoolService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'School successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -90,6 +96,6 @@ class SchoolController extends AbstractController
 
         $this->schoolService->delete($school);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'School successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

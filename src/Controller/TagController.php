@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/tag', name: 'tag')]
 class TagController extends AbstractController
@@ -48,6 +49,11 @@ class TagController extends AbstractController
         $data = $isFromForm ?
             $this->tagRepository->findOneById($tag->getId()) :
             $this->tagRepository->findOneWithLocale($tag->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->tagSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -56,20 +62,20 @@ class TagController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] TagDTO $dto
     ): JsonResponse {
         $tag = $this->tagService->create($dto);
         $serializer = $this->tagSerializer->create($tag);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Tag successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] TagDTO $dto,
         Tag $tag
@@ -81,7 +87,7 @@ class TagController extends AbstractController
         $tagService = $this->tagService->update($tag, $dto);
         $serializer = $this->tagSerializer->update($tagService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Tag successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -93,6 +99,6 @@ class TagController extends AbstractController
 
         $this->tagService->delete($tag);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Tag successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 }

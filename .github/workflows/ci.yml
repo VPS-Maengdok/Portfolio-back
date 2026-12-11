@@ -12,8 +12,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Same PHP minor as docker/prod.Dockerfile
@@ -36,7 +36,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: intl, pdo_pgsql
+          extensions: intl, pdo_pgsql, gd
           coverage: none
           tools: composer:v2
 
@@ -55,6 +55,9 @@ jobs:
 
       - name: lint:yaml
         run: php bin/console lint:yaml config --parse-tags
+
+      - name: phpunit
+        run: php bin/phpunit
 
   audit:
     name: dependency audit (high and critical)
@@ -118,7 +121,7 @@ jobs:
   image:
     name: production image (build only)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:

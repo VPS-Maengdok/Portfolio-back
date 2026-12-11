@@ -26,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/curriculum', name: 'curriculum')]
 class CurriculumController extends AbstractController
@@ -80,6 +81,11 @@ class CurriculumController extends AbstractController
         $data = $isFromForm ?
             $this->curriculumRepository->findOneById($curriculum->getId()) :
             $this->curriculumRepository->findOneWithLocale($curriculum->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $collections = $this->fetchCollections($curriculum->getId(), $lang->getId(), $limit);
 
         $serializer = $this->curriculumSerializer->details(
@@ -95,20 +101,20 @@ class CurriculumController extends AbstractController
     #[Route('/', name: '_create', methods: ['POST'])]
     public function create(
         #[MapRequestPayload(
-            validationGroups: ['create'],
+            validationGroups: ['Default', 'create'],
             acceptFormat: 'json'
         )] CurriculumDTO $dto
     ): JsonResponse {
         $curriculum = $this->curriculumService->create($dto);
         $serializer = $this->curriculumSerializer->create($curriculum);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Curriculum successfully created.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(
         #[MapRequestPayload(
-            validationGroups: ['update'],
+            validationGroups: ['Default', 'update'],
             acceptFormat: 'json'
         )] CurriculumDTO $dto,
         Curriculum $curriculum
@@ -120,7 +126,7 @@ class CurriculumController extends AbstractController
         $curriculumService = $this->curriculumService->update($curriculum, $dto);
         $serializer = $this->curriculumSerializer->update($curriculumService);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Curriculum successfully updated.'], $serializer);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $serializer);
     }
 
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -132,7 +138,7 @@ class CurriculumController extends AbstractController
 
         $this->curriculumService->delete($curriculum);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'Success', 'msg' => 'Curriculum successfully deleted.']);
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 
     #[Route('/first', name: '_first', methods: ['GET'])]
@@ -141,6 +147,11 @@ class CurriculumController extends AbstractController
         $lang = $localeRequestService->getLocaleFromRequest($request);
 
         $curriculum = $this->curriculumRepository->findFirstCurriculum($lang->getId());
+
+        if (!$curriculum) {
+            throw new NotFoundHttpException();
+        }
+
         $collections = $this->fetchCollections($curriculum->getId(), $lang->getId());
         $serializer = $this->curriculumSerializer->details(
             $curriculum,
@@ -161,6 +172,11 @@ class CurriculumController extends AbstractController
         $limit = filter_var($request->query->get('limit'), FILTER_VALIDATE_INT) ?: null;
 
         $data = $this->curriculumRepository->findOneWithLocale($curriculum->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $collections = $this->fetchCollections($curriculum->getId(), $lang->getId(), $limit);
         $pdf = $generator->generate($data, $collections, $lang->getShortened());
 
