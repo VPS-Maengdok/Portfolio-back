@@ -62,7 +62,7 @@ class CountryRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $country, int $locale): Country
+    public function findOneWithLocale(int $country, int $locale): ?Country
     {
         return $this->createQueryBuilder('c')
             ->select('c', 'i18n', 'locale')

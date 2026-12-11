@@ -60,7 +60,7 @@ class LanguageRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $language, int $locale): Language
+    public function findOneWithLocale(int $language, int $locale): ?Language
     {
         return $this->createQueryBuilder('l')
             ->select('l')

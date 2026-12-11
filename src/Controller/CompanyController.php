@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/company', name: 'company')]
 class CompanyController extends AbstractController
@@ -45,6 +46,11 @@ class CompanyController extends AbstractController
 
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->companyRepository->findOneWithLocale($company->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->companySerializer->details($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);

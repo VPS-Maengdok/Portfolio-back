@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/work-type', name: 'work_type')]
 class WorkTypeController extends AbstractController
@@ -48,6 +49,11 @@ class WorkTypeController extends AbstractController
         $data = $isFromForm ?
             $this->workTypeRepository->findOneById($workType->getId()) :
             $this->workTypeRepository->findOneWithLocale($workType->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->workTypeSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);

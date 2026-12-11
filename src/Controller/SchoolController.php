@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/school', name: 'school')]
 class SchoolController extends AbstractController
@@ -45,6 +46,11 @@ class SchoolController extends AbstractController
 
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->schoolRepository->findOneWithLocale($school->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->schoolSerializer->details($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);

@@ -14,6 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 
 #[Route('/link', name: 'link')]
@@ -48,6 +50,11 @@ class LinkController extends AbstractController
         $data = $isFromForm ?
             $this->linkRepository->findOneById($link->getId()) :
             $this->linkRepository->findOneWithLocale($link->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->linkSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -96,12 +103,22 @@ class LinkController extends AbstractController
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
     }
 
-    #[Route('/search', name: '_details', methods: ['GET'])]
+    #[Route('/search', name: '_search', methods: ['GET'])]
     public function linkByLabel(Request $request, LocaleRequestService $localeRepository): JsonResponse
     {
         $lang = $localeRepository->getLocaleFromRequest($request);
         $query = $request->query->get('label');
+
+        if (!is_string($query) || $query === '') {
+            throw new BadRequestHttpException();
+        }
+
         $data = $this->linkRepository->findOneByI18nLabel($query, $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->linkSerializer->details($data);
 
         return $this->apiResponse->getApiResponse(200, data: $serializer);

@@ -83,7 +83,7 @@ class ExperienceRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $experience, int $locale): Experience
+    public function findOneWithLocale(int $experience, int $locale): ?Experience
     {
         return $this->createQueryBuilder('e')
             ->select('DISTINCT e', 'i18n', 'locale', 'company', 'company_country', 'country_i18n', 'country_locale', 'skill', 'skill_i18n', 'skill_locale', 'technology')

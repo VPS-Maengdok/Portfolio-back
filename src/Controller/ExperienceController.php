@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/experience', name: 'experience')]
 class ExperienceController extends AbstractController
@@ -48,6 +49,11 @@ class ExperienceController extends AbstractController
         $data = $isFromForm ?
             $this->experienceRepository->findOneById($experience->getId()) :
             $this->experienceRepository->findOneWithLocale($experience->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->experienceSerializer->details($data, $isFromForm, $isFromForm ? null : $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);

@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/language', name: 'language')]
 class LanguageController extends AbstractController
@@ -48,6 +49,11 @@ class LanguageController extends AbstractController
         $data = $isFromForm ?
             $this->languageRepository->findOneById($language->getId()) :
             $this->languageRepository->findOneWithLocale($language->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->languageSerializer->details(
             $data,
             $isFromForm,

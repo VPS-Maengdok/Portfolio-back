@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/skill', name: 'skill')]
 class SkillController extends AbstractController
@@ -48,6 +49,11 @@ class SkillController extends AbstractController
         $data = $isFromForm ?
             $this->skillRepository->findOneById($skill->getId()) :
             $this->skillRepository->findOneWithLocale($skill->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->skillSerializer->details(
             $data,
             $isFromForm,

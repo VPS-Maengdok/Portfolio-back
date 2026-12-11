@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/project', name: 'project')]
 class ProjectController extends AbstractController
@@ -48,6 +49,11 @@ class ProjectController extends AbstractController
         $data = $isFromForm ?
             $this->projectRepository->findOneById($project->getId()) :
             $this->projectRepository->findOneWithLocale($project->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = $this->projectSerializer->details(
             $data,
             $isFromForm,

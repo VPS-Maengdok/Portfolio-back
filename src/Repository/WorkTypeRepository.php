@@ -60,7 +60,7 @@ class WorkTypeRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $workType, int $locale): WorkType
+    public function findOneWithLocale(int $workType, int $locale): ?WorkType
     {
         return $this->createQueryBuilder('wt')
             ->select('wt')

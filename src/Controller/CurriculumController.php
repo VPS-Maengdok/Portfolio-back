@@ -26,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/curriculum', name: 'curriculum')]
 class CurriculumController extends AbstractController
@@ -80,6 +81,11 @@ class CurriculumController extends AbstractController
         $data = $isFromForm ?
             $this->curriculumRepository->findOneById($curriculum->getId()) :
             $this->curriculumRepository->findOneWithLocale($curriculum->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $collections = $this->fetchCollections($curriculum->getId(), $lang->getId(), $limit);
 
         $serializer = $this->curriculumSerializer->details(
@@ -141,6 +147,11 @@ class CurriculumController extends AbstractController
         $lang = $localeRequestService->getLocaleFromRequest($request);
 
         $curriculum = $this->curriculumRepository->findFirstCurriculum($lang->getId());
+
+        if (!$curriculum) {
+            throw new NotFoundHttpException();
+        }
+
         $collections = $this->fetchCollections($curriculum->getId(), $lang->getId());
         $serializer = $this->curriculumSerializer->details(
             $curriculum,
@@ -161,6 +172,11 @@ class CurriculumController extends AbstractController
         $limit = filter_var($request->query->get('limit'), FILTER_VALIDATE_INT) ?: null;
 
         $data = $this->curriculumRepository->findOneWithLocale($curriculum->getId(), $lang->getId());
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $collections = $this->fetchCollections($curriculum->getId(), $lang->getId(), $limit);
         $pdf = $generator->generate($data, $collections, $lang->getShortened());
 

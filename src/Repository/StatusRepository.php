@@ -55,7 +55,7 @@ class StatusRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function findOneWithLocale(int $status, int $locale): Status
+    public function findOneWithLocale(int $status, int $locale): ?Status
     {
         return $this->createQueryBuilder('s')
         ->select('s')

@@ -57,7 +57,7 @@ class SchoolRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function findOneWithLocale(int $school, int $locale): School
+    public function findOneWithLocale(int $school, int $locale): ?School
     {
         return $this->createQueryBuilder('s')
         ->select('s')
