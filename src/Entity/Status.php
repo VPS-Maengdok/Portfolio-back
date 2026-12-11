@@ -19,15 +19,9 @@ class Status
     #[ORM\Column]
     private ?int $id = null;
 
-    /**
-     * @var Collection<int, StatusI18n>
-     */
     #[ORM\OneToMany(targetEntity: StatusI18n::class, mappedBy: 'status', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'status')]
     private Collection $projects;
 
@@ -42,9 +36,6 @@ class Status
         return $this->id;
     }
 
-    /**
-     * @return Collection<int, StatusI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -63,7 +54,6 @@ class Status
     public function removeI18n(StatusI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getStatus() === $this) {
                 $i18n->setStatus(null);
             }
@@ -72,9 +62,6 @@ class Status
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProjects(): Collection
     {
         return $this->projects;
@@ -93,7 +80,6 @@ class Status
     public function removeProject(Project $project): static
     {
         if ($this->projects->removeElement($project)) {
-            // set the owning side to null (unless already changed)
             if ($project->getStatus() === $this) {
                 $project->setStatus(null);
             }

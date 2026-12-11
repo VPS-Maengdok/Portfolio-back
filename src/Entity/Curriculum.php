@@ -40,72 +40,39 @@ class Curriculum
     #[ORM\Column]
     private ?bool $hasVisa = null;
 
-    /**
-     * @var Collection<int, Country>
-     */
     #[ORM\OneToMany(targetEntity: Country::class, mappedBy: 'visaAvailability')]
     private Collection $visaAvailableFor;
 
-    /**
-     * @var Collection<int, WorkType>
-     */
     #[ORM\OneToMany(targetEntity: WorkType::class, mappedBy: 'curriculum')]
     private Collection $workType;
 
-    /**
-     * @var Collection<int, Link>
-     */
     #[ORM\OneToMany(targetEntity: Link::class, mappedBy: 'curriculum')]
     private Collection $link;
 
-    /**
-     * @var Collection<int, Experience>
-     */
     #[ORM\OneToMany(targetEntity: Experience::class, mappedBy: 'curriculum')]
     private Collection $experience;
 
-    /**
-     * @var Collection<int, Education>
-     */
     #[ORM\OneToMany(targetEntity: Education::class, mappedBy: 'curriculum')]
     private Collection $education;
 
-    /**
-     * @var Collection<int, Technology>
-     */
     #[ORM\OneToMany(targetEntity: Technology::class, mappedBy: 'curriculum')]
     private Collection $technology;
 
-    /**
-     * @var Collection<int, Skill>
-     */
     #[ORM\OneToMany(targetEntity: Skill::class, mappedBy: 'curriculum')]
     private Collection $skill;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'curriculum')]
     private Collection $project;
 
-    /**
-     * @var Collection<int, Language>
-     */
     #[ORM\OneToMany(targetEntity: Language::class, mappedBy: 'curriculum')]
     private Collection $language;
 
     #[ORM\OneToOne(cascade: ['persist', 'remove'])]
     private ?Country $location = null;
 
-    /**
-     * @var Collection<int, Country>
-     */
     #[ORM\OneToMany(targetEntity: Country::class, mappedBy: 'expectedCountry')]
     private Collection $expectedCountry;
 
-    /**
-     * @var Collection<int, CurriculumI18n>
-     */
     #[ORM\OneToMany(targetEntity: CurriculumI18n::class, mappedBy: 'curriculum', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
@@ -213,9 +180,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Country>
-     */
     public function getVisaAvailableFor(): Collection
     {
         return $this->visaAvailableFor;
@@ -234,7 +198,6 @@ class Curriculum
     public function removeVisaAvailableFor(Country $visaAvailableFor): static
     {
         if ($this->visaAvailableFor->removeElement($visaAvailableFor)) {
-            // set the owning side to null (unless already changed)
             if ($visaAvailableFor->getVisaAvailability() === $this) {
                 $visaAvailableFor->setVisaAvailability(null);
             }
@@ -243,9 +206,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, WorkType>
-     */
     public function getWorkType(): Collection
     {
         return $this->workType;
@@ -264,7 +224,6 @@ class Curriculum
     public function removeWorkType(WorkType $workType): static
     {
         if ($this->workType->removeElement($workType)) {
-            // set the owning side to null (unless already changed)
             if ($workType->getCurriculum() === $this) {
                 $workType->setCurriculum(null);
             }
@@ -273,9 +232,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Link>
-     */
     public function getLink(): Collection
     {
         return $this->link;
@@ -294,7 +250,6 @@ class Curriculum
     public function removeLink(Link $link): static
     {
         if ($this->link->removeElement($link)) {
-            // set the owning side to null (unless already changed)
             if ($link->getCurriculum() === $this) {
                 $link->setCurriculum(null);
             }
@@ -303,9 +258,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Experience>
-     */
     public function getExperience(): Collection
     {
         return $this->experience;
@@ -324,7 +276,6 @@ class Curriculum
     public function removeExperience(Experience $experience): static
     {
         if ($this->experience->removeElement($experience)) {
-            // set the owning side to null (unless already changed)
             if ($experience->getCurriculum() === $this) {
                 $experience->setCurriculum(null);
             }
@@ -333,9 +284,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Education>
-     */
     public function getEducation(): Collection
     {
         return $this->education;
@@ -354,7 +302,6 @@ class Curriculum
     public function removeEducation(Education $education): static
     {
         if ($this->education->removeElement($education)) {
-            // set the owning side to null (unless already changed)
             if ($education->getCurriculum() === $this) {
                 $education->setCurriculum(null);
             }
@@ -363,9 +310,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Technology>
-     */
     public function getTechnology(): Collection
     {
         return $this->technology;
@@ -384,7 +328,6 @@ class Curriculum
     public function removeTechnology(Technology $technology): static
     {
         if ($this->technology->removeElement($technology)) {
-            // set the owning side to null (unless already changed)
             if ($technology->getCurriculum() === $this) {
                 $technology->setCurriculum(null);
             }
@@ -393,9 +336,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Skill>
-     */
     public function getSkill(): Collection
     {
         return $this->skill;
@@ -414,7 +354,6 @@ class Curriculum
     public function removeSkill(Skill $skill): static
     {
         if ($this->skill->removeElement($skill)) {
-            // set the owning side to null (unless already changed)
             if ($skill->getCurriculum() === $this) {
                 $skill->setCurriculum(null);
             }
@@ -423,9 +362,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProject(): Collection
     {
         return $this->project;
@@ -444,7 +380,6 @@ class Curriculum
     public function removeProject(Project $project): static
     {
         if ($this->project->removeElement($project)) {
-            // set the owning side to null (unless already changed)
             if ($project->getCurriculum() === $this) {
                 $project->setCurriculum(null);
             }
@@ -453,9 +388,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Language>
-     */
     public function getLanguage(): Collection
     {
         return $this->language;
@@ -474,7 +406,6 @@ class Curriculum
     public function removeLanguage(Language $language): static
     {
         if ($this->language->removeElement($language)) {
-            // set the owning side to null (unless already changed)
             if ($language->getCurriculum() === $this) {
                 $language->setCurriculum(null);
             }
@@ -495,9 +426,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, Country>
-     */
     public function getExpectedCountry(): Collection
     {
         return $this->expectedCountry;
@@ -516,7 +444,6 @@ class Curriculum
     public function removeExpectedCountry(Country $expectedCountry): static
     {
         if ($this->expectedCountry->removeElement($expectedCountry)) {
-            // set the owning side to null (unless already changed)
             if ($expectedCountry->getExpectedCountry() === $this) {
                 $expectedCountry->setExpectedCountry(null);
             }
@@ -525,9 +452,6 @@ class Curriculum
         return $this;
     }
 
-    /**
-     * @return Collection<int, CurriculumI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -546,7 +470,6 @@ class Curriculum
     public function removeI18n(CurriculumI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getCurriculum() === $this) {
                 $i18n->setCurriculum(null);
             }

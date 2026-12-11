@@ -31,9 +31,6 @@ class Link
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $repositoryUrl = null;
 
-    /**
-     * @var Collection<int, LinkI18n>
-     */
     #[ORM\OneToMany(targetEntity: LinkI18n::class, mappedBy: 'link', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
@@ -101,9 +98,6 @@ class Link
         return $this;
     }
 
-    /**
-     * @return Collection<int, LinkI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -122,7 +116,6 @@ class Link
     public function removeI18n(LinkI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getLink() === $this) {
                 $i18n->setLink(null);
             }

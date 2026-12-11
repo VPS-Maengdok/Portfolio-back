@@ -32,21 +32,12 @@ class Experience
     #[ORM\ManyToOne(inversedBy: 'experiences')]
     private ?Company $company = null;
 
-    /**
-     * @var Collection<int, Skill>
-     */
     #[ORM\ManyToMany(targetEntity: Skill::class, inversedBy: 'experiences')]
     private Collection $skill;
 
-    /**
-     * @var Collection<int, Technology>
-     */
     #[ORM\ManyToMany(targetEntity: Technology::class, inversedBy: 'experiences')]
     private Collection $technology;
 
-    /**
-     * @var Collection<int, ExperienceI18n>
-     */
     #[ORM\OneToMany(targetEntity: ExperienceI18n::class, mappedBy: 'experience', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
@@ -113,9 +104,6 @@ class Experience
         return $this;
     }
 
-    /**
-     * @return Collection<int, Skill>
-     */
     public function getSkill(): Collection
     {
         return $this->skill;
@@ -137,9 +125,6 @@ class Experience
         return $this;
     }
 
-    /**
-     * @return Collection<int, Technology>
-     */
     public function getTechnology(): Collection
     {
         return $this->technology;
@@ -161,9 +146,6 @@ class Experience
         return $this;
     }
 
-    /**
-     * @return Collection<int, ExperienceI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -182,7 +164,6 @@ class Experience
     public function removeI18n(ExperienceI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getExperience() === $this) {
                 $i18n->setExperience(null);
             }

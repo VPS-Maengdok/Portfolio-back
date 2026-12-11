@@ -26,30 +26,18 @@ class Project
     #[ORM\Column]
     private ?bool $isHidden = null;
 
-    /**
-     * @var Collection<int, Technology>
-     */
     #[ORM\ManyToMany(targetEntity: Technology::class, inversedBy: 'projects')]
     private Collection $technology;
 
-    /**
-     * @var Collection<int, Tag>
-     */
     #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'projects')]
     private Collection $tag;
 
     #[ORM\ManyToOne(inversedBy: 'projects')]
     private ?Status $status = null;
 
-    /**
-     * @var Collection<int, Picture>
-     */
     #[ORM\OneToMany(targetEntity: Picture::class, mappedBy: 'project')]
     private Collection $picture;
 
-    /**
-     * @var Collection<int, Skill>
-     */
     #[ORM\ManyToMany(targetEntity: Skill::class, inversedBy: 'projects')]
     private Collection $skill;
 
@@ -59,15 +47,9 @@ class Project
     #[ORM\ManyToOne(inversedBy: 'projects')]
     private ?School $school = null;
 
-    /**
-     * @var Collection<int, Link>
-     */
     #[ORM\OneToMany(targetEntity: Link::class, mappedBy: 'project')]
     private Collection $link;
 
-    /**
-     * @var Collection<int, ProjectI18n>
-     */
     #[ORM\OneToMany(targetEntity: ProjectI18n::class, mappedBy: 'project', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
@@ -113,9 +95,6 @@ class Project
         return $this;
     }
 
-    /**
-     * @return Collection<int, Technology>
-     */
     public function getTechnology(): Collection
     {
         return $this->technology;
@@ -137,9 +116,6 @@ class Project
         return $this;
     }
 
-    /**
-     * @return Collection<int, Tag>
-     */
     public function getTag(): Collection
     {
         return $this->tag;
@@ -173,9 +149,6 @@ class Project
         return $this;
     }
 
-    /**
-     * @return Collection<int, Picture>
-     */
     public function getPicture(): Collection
     {
         return $this->picture;
@@ -194,7 +167,6 @@ class Project
     public function removePicture(Picture $picture): static
     {
         if ($this->picture->removeElement($picture)) {
-            // set the owning side to null (unless already changed)
             if ($picture->getProject() === $this) {
                 $picture->setProject(null);
             }
@@ -203,9 +175,6 @@ class Project
         return $this;
     }
 
-    /**
-     * @return Collection<int, Skill>
-     */
     public function getSkill(): Collection
     {
         return $this->skill;
@@ -251,9 +220,6 @@ class Project
         return $this;
     }
 
-    /**
-     * @return Collection<int, Link>
-     */
     public function getLink(): Collection
     {
         return $this->link;
@@ -272,7 +238,6 @@ class Project
     public function removeLink(Link $link): static
     {
         if ($this->link->removeElement($link)) {
-            // set the owning side to null (unless already changed)
             if ($link->getProject() === $this) {
                 $link->setProject(null);
             }
@@ -281,9 +246,6 @@ class Project
         return $this;
     }
 
-    /**
-     * @return Collection<int, ProjectI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -302,7 +264,6 @@ class Project
     public function removeI18n(ProjectI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getProject() === $this) {
                 $i18n->setProject(null);
             }

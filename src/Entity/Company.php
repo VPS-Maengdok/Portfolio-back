@@ -31,15 +31,9 @@ class Company
     #[ORM\ManyToOne(inversedBy: 'companies')]
     private ?Country $country = null;
 
-    /**
-     * @var Collection<int, Experience>
-     */
     #[ORM\OneToMany(targetEntity: Experience::class, mappedBy: 'company')]
     private Collection $experiences;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'company')]
     private Collection $projects;
 
@@ -102,9 +96,6 @@ class Company
         return $this;
     }
 
-    /**
-     * @return Collection<int, Experience>
-     */
     public function getExperiences(): Collection
     {
         return $this->experiences;
@@ -123,7 +114,6 @@ class Company
     public function removeExperience(Experience $experience): static
     {
         if ($this->experiences->removeElement($experience)) {
-            // set the owning side to null (unless already changed)
             if ($experience->getCompany() === $this) {
                 $experience->setCompany(null);
             }
@@ -132,9 +122,6 @@ class Company
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProjects(): Collection
     {
         return $this->projects;
@@ -153,7 +140,6 @@ class Company
     public function removeProject(Project $project): static
     {
         if ($this->projects->removeElement($project)) {
-            // set the owning side to null (unless already changed)
             if ($project->getCompany() === $this) {
                 $project->setCompany(null);
             }

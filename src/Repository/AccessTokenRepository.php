@@ -6,9 +6,6 @@ use App\Entity\AccessToken;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/**
- * @extends ServiceEntityRepository<AccessToken>
- */
 class AccessTokenRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
@@ -16,9 +13,6 @@ class AccessTokenRepository extends ServiceEntityRepository
         parent::__construct($registry, AccessToken::class);
     }
 
-    /**
-     * Trouve un token par sa valeur brute (celle du header Authorization).
-     */
     public function findValidToken(string $token): ?AccessToken
     {
         $qb = $this->createQueryBuilder('t');
@@ -32,9 +26,6 @@ class AccessTokenRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    /**
-     * Supprime tous les tokens expirés.
-     */
     public function removeExpiredTokens(): int
     {
         return $this->createQueryBuilder('t')

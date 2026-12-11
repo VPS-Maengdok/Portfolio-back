@@ -25,21 +25,12 @@ class Technology
     #[ORM\Column(length: 255)]
     private ?string $icon = null;
 
-    /**
-     * @var Collection<int, Experience>
-     */
     #[ORM\ManyToMany(targetEntity: Experience::class, mappedBy: 'technology')]
     private Collection $experiences;
 
-    /**
-     * @var Collection<int, Education>
-     */
     #[ORM\ManyToMany(targetEntity: Education::class, mappedBy: 'technology')]
     private Collection $educations;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\ManyToMany(targetEntity: Project::class, mappedBy: 'technology')]
     private Collection $projects;
 
@@ -82,9 +73,6 @@ class Technology
         return $this;
     }
 
-    /**
-     * @return Collection<int, Experience>
-     */
     public function getExperiences(): Collection
     {
         return $this->experiences;
@@ -109,9 +97,6 @@ class Technology
         return $this;
     }
 
-    /**
-     * @return Collection<int, Education>
-     */
     public function getEducations(): Collection
     {
         return $this->educations;
@@ -136,9 +121,6 @@ class Technology
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProjects(): Collection
     {
         return $this->projects;

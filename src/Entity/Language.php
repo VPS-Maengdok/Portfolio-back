@@ -19,9 +19,6 @@ class Language
     #[ORM\Column]
     private ?int $id = null;
 
-    /**
-     * @var Collection<int, LanguageI18n>
-     */
     #[ORM\OneToMany(targetEntity: LanguageI18n::class, mappedBy: 'language', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
@@ -38,9 +35,6 @@ class Language
         return $this->id;
     }
 
-    /**
-     * @return Collection<int, LanguageI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -59,7 +53,6 @@ class Language
     public function removeI18n(LanguageI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getLanguage() === $this) {
                 $i18n->setLanguage(null);
             }
