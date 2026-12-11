@@ -92,6 +92,20 @@ final class DtoValidationTest extends KernelTestCase
         self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
     }
 
+    public function testCompanyUrlRequiresATopLevelDomain(): void
+    {
+        $dto = new CompanyDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+
+        $dto->url = 'https://example.com/path';
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+
+        $dto->url = 'http://localhost';
+        self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
+    }
+
     public function testFalseBooleanIsAccepted(): void
     {
         $i18n = new ProjectI18nDTO();
