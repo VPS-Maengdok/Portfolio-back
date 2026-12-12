@@ -204,6 +204,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -219,6 +220,19 @@ jobs:
 
       - name: No hard-coded validation or exception message
         run: php .github/guards/guard.php messages --baseline=.github/guards/hard-coded-messages-baseline.txt
+
+      - name: The baseline never grows compared with the target branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          baseline=.github/guards/hard-coded-messages-baseline.txt
+          if git cat-file -e "origin/$BASE_REF:$baseline" 2>/dev/null; then
+            git show "origin/$BASE_REF:$baseline" > "$RUNNER_TEMP/base-baseline.txt"
+            php .github/guards/guard.php baseline-growth --baseline="$baseline" --base-file="$RUNNER_TEMP/base-baseline.txt"
+          else
+            echo "No baseline on $BASE_REF: nothing to compare"
+          fi
 
   commits:
     name: commit messages (Conventional Commits)

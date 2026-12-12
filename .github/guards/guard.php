@@ -198,11 +198,11 @@ function messageLiterals(string $source): array
 
 $arguments = array_slice($argv, 1);
 $guard = array_shift($arguments) ?? '';
-$options = ['root' => getcwd(), 'exclusions' => null, 'baseline' => null, 'write-baseline' => false];
+$options = ['root' => getcwd(), 'exclusions' => null, 'baseline' => null, 'base-file' => null, 'write-baseline' => false];
 $files = [];
 
 foreach ($arguments as $argument) {
-    if (preg_match('/^--(root|exclusions|baseline)=(.*)$/', $argument, $match) === 1) {
+    if (preg_match('/^--(root|exclusions|baseline|base-file)=(.*)$/', $argument, $match) === 1) {
         $options[$match[1]] = $match[2];
     } elseif ($argument === '--write-baseline') {
         $options['write-baseline'] = true;
@@ -213,7 +213,7 @@ foreach ($arguments as $argument) {
 
 $root = rtrim((string) $options['root'], '/');
 $exclusions = loadExclusions($options['exclusions'] ?? __DIR__ . '/pdf-lot-exclusions.txt');
-$files = array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => !in_array($file, $exclusions, true) && is_file($root . '/' . $file)));
+$files = $guard === 'baseline-growth' ? [] : array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => !in_array($file, $exclusions, true) && is_file($root . '/' . $file)));
 
 $violations = [];
 
@@ -281,8 +281,21 @@ switch ($guard) {
         }
         break;
 
+    case 'baseline-growth':
+        if ($options['baseline'] === null || $options['base-file'] === null) {
+            fail('baseline-growth needs --baseline and --base-file');
+        }
+        $countLines = static fn (string $path): int => count(loadExclusions($path));
+        $before = $countLines((string) $options['base-file']);
+        $after = $countLines((string) $options['baseline']);
+        echo "baseline lines: base {$before}, branch {$after}\n";
+        if ($after > $before) {
+            $violations[] = 'the baseline grew from ' . $before . ' to ' . $after . ' lines: fix the new literals instead of adding them';
+        }
+        break;
+
     default:
-        fail('usage: guard.php comments|dashes|messages [--root=DIR] [--exclusions=FILE] [--baseline=FILE] [--write-baseline] [files...]');
+        fail('usage: guard.php comments|dashes|messages|baseline-growth [--root=DIR] [--exclusions=FILE] [--baseline=FILE] [--write-baseline] [files...]');
 }
 
 if ($violations !== []) {

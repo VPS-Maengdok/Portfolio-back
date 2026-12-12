@@ -205,4 +205,25 @@ final class GuardScriptTest extends TestCase
 
         self::assertSame("src/A.php|Not here.\nsrc/A.php|Not here.\n", file_get_contents($baseline));
     }
+
+    public static function baselineSizes(): iterable
+    {
+        yield 'grows' => ["a\nb\nc\n", "a\nb\n", 1];
+        yield 'same size' => ["a\nb\n", "a\nb\n", 0];
+        yield 'shrinks' => ["a\n", "a\nb\n", 0];
+        yield 'empties' => ['', "a\nb\n", 0];
+        yield 'duplicate line counts' => ["a\na\n", "a\n", 1];
+        yield 'replaced entry keeps the size' => ["a\nz\n", "a\nb\n", 0];
+    }
+
+    #[DataProvider('baselineSizes')]
+    public function testBaselineMayShrinkButNeverGrow(string $branch, string $base, int $expectedStatus): void
+    {
+        file_put_contents($this->directory . '/branch.txt', $branch);
+        file_put_contents($this->directory . '/base.txt', $base);
+
+        [$status, $output] = $this->guard('baseline-growth', [], ['--baseline=' . $this->directory . '/branch.txt', '--base-file=' . $this->directory . '/base.txt']);
+
+        self::assertSame($expectedStatus, $status, $output);
+    }
 }
