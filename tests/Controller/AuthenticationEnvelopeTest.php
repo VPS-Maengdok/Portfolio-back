@@ -3,6 +3,7 @@
 namespace App\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class AuthenticationEnvelopeTest extends WebTestCase
@@ -13,6 +14,7 @@ final class AuthenticationEnvelopeTest extends WebTestCase
         yield 'user area' => ['GET', '/user/me'];
     }
 
+    #[Group('database')]
     #[DataProvider('protectedRequests')]
     public function testInvalidTokenReturnsEnvelopeWith401(string $method, string $uri): void
     {
