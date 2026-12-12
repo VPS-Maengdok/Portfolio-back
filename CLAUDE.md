@@ -53,7 +53,25 @@ All scripts are in `.github/guards/`. Run them from the repository root:
     docker compose exec portfolio_back php bin/phpunit tests/Service/PictureServiceTest.php
     docker compose exec portfolio_back php bin/phpunit --filter testName tests/Path/FileTest.php
 
-The PHP image needs the `gd` extension (the dev Dockerfile installs it). Other CI jobs: `lint:container`, `lint:yaml`, `composer audit`, production image build, gitleaks and the compose port scripts in `.github/scripts/`.
+The PHP image needs the `gd` extension (the dev Dockerfile installs it).
+
+### Functional tests on PostgreSQL
+
+Tests in `tests/Functional` (and the invalid token test of `AuthenticationEnvelopeTest`) use a real PostgreSQL database and belong to the PHPUnit group `database`. They extend `DatabaseTestCase`, which runs each test in a transaction rolled back at the end, disables the kernel reboot between requests, and refuses to run unless the database name ends with `_test`. The migrations seed the locales, the tests create everything else. Do not load production fixtures.
+
+Local run with Docker (the `portfolio_back` service reaches the shared PostgreSQL server of the `postgresql` network through the `DATABASE_URL` of `.env`; the test database is the same name with the `_test` suffix, `app_test` for the sample URL):
+
+    docker compose exec portfolio_back php bin/console doctrine:database:create --env=test --if-not-exists
+    docker compose exec portfolio_back php bin/console doctrine:migrations:migrate --env=test --no-interaction
+    docker compose exec portfolio_back php bin/phpunit
+    docker compose exec portfolio_back php bin/phpunit --group database
+    docker compose exec portfolio_back php bin/phpunit --exclude-group database
+
+The database role of `DATABASE_URL` must be allowed to create databases. Re-run the migrate command after pulling new migrations.
+
+In CI, the `checks` job starts a `postgres:17` service (user, password and database `app`, the `serverVersion` of `doctrine.yaml`), sets `DATABASE_URL` to it, creates the test database, applies the migrations and then runs the whole suite. Without a reachable database, only `--exclude-group database` can pass.
+
+Other CI jobs: `lint:container`, `lint:yaml`, `composer audit`, production image build, gitleaks and the compose port scripts in `.github/scripts/`.
 
 ## Batch procedure
 
