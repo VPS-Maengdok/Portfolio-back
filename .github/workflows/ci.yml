@@ -219,3 +219,25 @@ jobs:
 
       - name: No hard-coded validation or exception message
         run: php .github/guards/guard.php messages --baseline=.github/guards/hard-coded-messages-baseline.txt
+
+  commits:
+    name: commit messages (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: commitlint
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          npx --yes
+          --package @commitlint/cli@19.8.1
+          commitlint --config .commitlintrc.json --from "$PR_BASE" --to "$PR_HEAD" --verbose
