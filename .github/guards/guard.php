@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+const KEY_PATTERN = '/^[a-z0-9_]+(\.[a-z0-9_]+)+$/';
+const EM_DASH = "\u{2014}";
+const CLIENT_FACING_EXCEPTIONS = '/(HttpException|AuthenticationException|AccessDeniedException)$|^\\\\?Exception$/';
+const PHP_TOOL_DIRECTIVE = '/@(phpstan-ignore(-next-line|-line)?|psalm-suppress)\b/';
+const LINE_COMMENT_ALLOWED = '/^\s*(#!|###[<>]|#\s*(shellcheck\s|syntax=|escape=|check=))/';
+const INLINE_COMMENT_ALLOWED = '/^#\s*(v?\d+(\.\d+)*(-[\w.]+)?|shellcheck\s.*)$/';
+const COMMENT_FILE_PATTERN = '/(\.(ya?ml|sh|bash|twig|xml|dist|sample|test|gitignore|dockerignore)|Dockerfile|Caddyfile|\.env[\w.]*)$/';
+const TEXT_FILE_PATTERN = '/\.(php|ya?ml|sh|bash|twig|xml|dist|sample|test|json|md|gitignore|dockerignore)$|Dockerfile$|Caddyfile$|\.env[\w.]*$/';
+const MESSAGE_SCOPE = '#^src/#';
+
+function fail(string $message): never
+{
+    fwrite(STDERR, $message . "\n");
+    exit(2);
+}
+
+function listFiles(string $root, array $explicit): array
+{
+    if ($explicit !== []) {
+        return $explicit;
+    }
+
+    $output = [];
+    exec('git -C ' . escapeshellarg($root) . ' ls-files', $output, $status);
+    if ($status !== 0) {
+        fail('git ls-files failed');
+    }
+
+    return $output;
+}
+
+function loadExclusions(string $path): array
+{
+    if (!is_file($path)) {
+        return [];
+    }
+
+    return array_values(array_filter(array_map('trim', file($path, FILE_IGNORE_NEW_LINES)), static fn (string $line): bool => $line !== ''));
+}
+
+function stripQuoted(string $line): string
+{
+    return preg_replace('/"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'/', '""', $line);
+}
+
+function phpComments(string $source, string $path): array
+{
+    $found = [];
+
+    foreach (token_get_all($source) as $token) {
+        if (!is_array($token) || !in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+            continue;
+        }
+
+        $text = $token[1];
+        $isDtoVar = str_starts_with($path, 'src/DTO/') && $token[0] === T_DOC_COMMENT && preg_match('/^\/\*\*\s*(\*\s*)?@var\s[^@]*\*\/$/s', trim($text)) === 1;
+        if ($isDtoVar || preg_match(PHP_TOOL_DIRECTIVE, $text) === 1) {
+            continue;
+        }
+
+        $found[] = [$token[2], trim(strtok($text, "\n"))];
+    }
+
+    return $found;
+}
+
+function textComments(string $source, string $path): array
+{
+    $found = [];
+    $isTwig = str_ends_with($path, '.twig');
+    $isXml = str_ends_with($path, '.xml') || str_ends_with($path, '.dist');
+
+    foreach (explode("\n", $source) as $index => $line) {
+        $number = $index + 1;
+
+        if ($isTwig && str_contains($line, '{#')) {
+            $found[] = [$number, trim($line)];
+            continue;
+        }
+
+        if (($isTwig || $isXml) && str_contains($line, '<!--')) {
+            $found[] = [$number, trim($line)];
+            continue;
+        }
+
+        if ($isXml) {
+            continue;
+        }
+
+        if (preg_match('/^\s*#/', $line) === 1) {
+            if (preg_match(LINE_COMMENT_ALLOWED, $line) !== 1) {
+                $found[] = [$number, trim($line)];
+            }
+            continue;
+        }
+
+        if ($isTwig) {
+            continue;
+        }
+
+        $stripped = stripQuoted($line);
+        if (preg_match('/\s(#.*)$/', $stripped, $match) === 1 && preg_match(INLINE_COMMENT_ALLOWED, $match[1]) !== 1) {
+            $found[] = [$number, trim($line)];
+        }
+    }
+
+    return $found;
+}
+
+function messageLiterals(string $source): array
+{
+    $tokens = array_values(array_filter(token_get_all($source), static fn ($token): bool => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
+    $count = count($tokens);
+    $found = [];
+
+    $literal = static function ($token): ?string {
+        if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING) {
+            return substr($token[1], 1, -1);
+        }
+
+        if (is_array($token) && $token[0] === T_ENCAPSED_AND_WHITESPACE) {
+            return $token[1];
+        }
+
+        return null;
+    };
+
+    for ($i = 0; $i < $count; $i++) {
+        $token = $tokens[$i];
+
+        if (is_array($token) && $token[0] === T_STRING && $token[1] === 'message' && ($tokens[$i + 1] ?? null) === ':' && ($tokens[$i + 2] ?? null) !== ':') {
+            $value = $literal($tokens[$i + 2] ?? null);
+            if ($value !== null && $value !== '' && preg_match(KEY_PATTERN, $value) !== 1) {
+                $found[] = [$token[2], $value];
+            }
+            continue;
+        }
+
+        if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING && $token[1] === "'msg'" && is_array($tokens[$i + 1] ?? null) && $tokens[$i + 1][0] === T_DOUBLE_ARROW) {
+            $value = $literal($tokens[$i + 2] ?? null);
+            if ($value !== null && $value !== '' && preg_match(KEY_PATTERN, $value) !== 1) {
+                $found[] = [$token[2], $value];
+            }
+            continue;
+        }
+
+        if (!is_array($token) || $token[0] !== T_NEW) {
+            continue;
+        }
+
+        $name = '';
+        $j = $i + 1;
+        while (is_array($tokens[$j] ?? null) && in_array($tokens[$j][0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NS_SEPARATOR], true)) {
+            $name .= $tokens[$j][1];
+            $j++;
+        }
+
+        if ($name === '' || preg_match(CLIENT_FACING_EXCEPTIONS, $name) !== 1 || ($tokens[$j] ?? null) !== '(') {
+            continue;
+        }
+
+        $depth = 0;
+        for (; $j < $count; $j++) {
+            $current = $tokens[$j];
+            if ($current === '(') {
+                $depth++;
+            } elseif ($current === ')') {
+                $depth--;
+                if ($depth === 0) {
+                    break;
+                }
+            } else {
+                $value = $literal($current);
+                if ($value !== null && $value !== '' && preg_match(KEY_PATTERN, $value) !== 1 && !preg_match('/^[A-Z][a-z]+$/', $value)) {
+                    $found[] = [$current[2], $value];
+                }
+            }
+        }
+    }
+
+    return $found;
+}
+
+$arguments = array_slice($argv, 1);
+$guard = array_shift($arguments) ?? '';
+$options = ['root' => getcwd(), 'exclusions' => null, 'baseline' => null, 'write-baseline' => false];
+$files = [];
+
+foreach ($arguments as $argument) {
+    if (preg_match('/^--(root|exclusions|baseline)=(.*)$/', $argument, $match) === 1) {
+        $options[$match[1]] = $match[2];
+    } elseif ($argument === '--write-baseline') {
+        $options['write-baseline'] = true;
+    } else {
+        $files[] = $argument;
+    }
+}
+
+$root = rtrim((string) $options['root'], '/');
+$exclusions = loadExclusions($options['exclusions'] ?? __DIR__ . '/pdf-lot-exclusions.txt');
+$files = array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => !in_array($file, $exclusions, true) && is_file($root . '/' . $file)));
+
+$violations = [];
+
+switch ($guard) {
+    case 'comments':
+        foreach ($files as $file) {
+            $source = file_get_contents($root . '/' . $file);
+            if (str_ends_with($file, '.php')) {
+                $found = phpComments($source, $file);
+            } elseif (preg_match(COMMENT_FILE_PATTERN, $file) === 1 || str_starts_with(basename($file), '.')) {
+                $found = textComments($source, $file);
+            } else {
+                continue;
+            }
+            foreach ($found as [$line, $text]) {
+                $violations[] = "{$file}:{$line}: comment: {$text}";
+            }
+        }
+        break;
+
+    case 'dashes':
+        foreach ($files as $file) {
+            if (preg_match(TEXT_FILE_PATTERN, $file) !== 1) {
+                continue;
+            }
+            foreach (explode("\n", file_get_contents($root . '/' . $file)) as $index => $line) {
+                if (str_contains($line, EM_DASH)) {
+                    $violations[] = $file . ':' . ($index + 1) . ': em dash';
+                }
+            }
+        }
+        break;
+
+    case 'messages':
+        $current = [];
+        foreach ($files as $file) {
+            if (!str_ends_with($file, '.php') || preg_match(MESSAGE_SCOPE, $file) !== 1) {
+                continue;
+            }
+            foreach (messageLiterals(file_get_contents($root . '/' . $file)) as [, $value]) {
+                $current[] = $file . '|' . trim($value);
+            }
+        }
+        sort($current);
+
+        if ($options['write-baseline']) {
+            file_put_contents((string) $options['baseline'], $current === [] ? '' : implode("\n", $current) . "\n");
+            echo count($current) . " literal(s) written\n";
+            exit(0);
+        }
+
+        $baseline = $options['baseline'] !== null ? loadExclusions((string) $options['baseline']) : [];
+        $remaining = array_count_values($baseline);
+        foreach ($current as $entry) {
+            if (($remaining[$entry] ?? 0) > 0) {
+                $remaining[$entry]--;
+                continue;
+            }
+            $violations[] = "hard-coded message not in the baseline: {$entry}";
+        }
+        foreach ($remaining as $entry => $left) {
+            if ($left > 0) {
+                $violations[] = "stale baseline entry (remove it): {$entry}";
+            }
+        }
+        break;
+
+    default:
+        fail('usage: guard.php comments|dashes|messages [--root=DIR] [--exclusions=FILE] [--baseline=FILE] [--write-baseline] [files...]');
+}
+
+if ($violations !== []) {
+    fwrite(STDERR, implode("\n", $violations) . "\n");
+    fwrite(STDERR, count($violations) . " violation(s) for guard '{$guard}'\n");
+    exit(1);
+}
+
+echo "guard '{$guard}': ok (" . count($files) . " files)\n";
