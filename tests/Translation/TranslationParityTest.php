@@ -77,6 +77,23 @@ final class TranslationParityTest extends TestCase
         return $keys;
     }
 
+    public function testEveryTranslationFileBelongsToACoveredDomainAndLocale(): void
+    {
+        $files = array_map('basename', glob(dirname(__DIR__, 2) . '/translations/*') ?: []);
+        $expected = [];
+
+        foreach (array_keys(self::USAGE_PATTERNS) as $domain) {
+            foreach (self::LOCALES as $locale) {
+                $expected[] = "{$domain}.{$locale}.yaml";
+            }
+        }
+
+        sort($files);
+        sort($expected);
+
+        self::assertSame($expected, $files, 'Every translation file must be a covered domain defined in fr, en and ko');
+    }
+
     #[DataProvider('domains')]
     public function testAllLocalesDefineTheSameKeys(string $domain): void
     {
