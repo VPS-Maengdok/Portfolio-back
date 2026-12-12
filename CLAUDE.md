@@ -4,11 +4,12 @@ Read this file before changing anything. The CI enforces most of it.
 
 ## Stack and architecture
 
-- Symfony 7.4, PHP 8.4, PostgreSQL, Doctrine ORM and migrations, served by FrankenPHP in Docker.
+- Symfony 7.4, PostgreSQL, Doctrine ORM and migrations.
+- Production runs FrankenPHP 1.13.4 with PHP 8.4.27 (the base image of both Dockerfiles) behind Traefik.
 - Layers under `src/`: `Controller`, `Service`, `Repository`, `Entity`, `DTO` (and `DTO/I18n`), `Serializer`, `Listener`, `Security`.
 - Translated entity content lives in the `*I18n` entities; messages returned by the API live in the Symfony translations (`translations/messages.{fr,en,ko}.yaml` and `translations/validators.{fr,en,ko}.yaml`).
 - The JSON of the API uses camelCase.
-- This project has no administration interface. It exposes stable administration routes and an OpenAPI contract for the future Core API project.
+- This project has no administration interface. It exposes stable administration routes and an OpenAPI contract for the future Core API project. This is a decision of the project owner.
 - Fixtures are the "example" fixtures.
 
 ## Decisions already taken
@@ -41,7 +42,7 @@ All scripts are in `.github/guards/`. Run them from the repository root:
 - `comments`: the PHP tokenizer for `.php` files, line rules for YAML, shell, Twig, Dockerfile, env and XML files. An inline `#` after a value is only accepted as a version or a shellcheck directive.
 - `dashes`: no em dash in tracked text files.
 - `messages`: scope is `src/` only. It flags a string literal that is not a translation key (lowercase dotted, such as `error.not_found`) in a `message:` argument, in a `'msg' =>` entry, and in the arguments of `new X(...)` when X is an HTTP exception (`*HttpException`), an `AuthenticationException`, an `AccessDeniedException` or the plain `Exception`. A single capitalized word is accepted (for example the `Bearer` challenge). Internal exceptions such as `LogicException` are not checked because their message is never returned to a client. Messages built outside these calls, in logs or in Twig, are not covered.
-- The baseline file freezes the literals that existed before the guard. It can only shrink: when a literal is fixed, remove its line (a stale line fails the guard). Do not add lines.
+- The baseline file freezes the literals that existed before the guard. It can only shrink: when a literal is fixed, remove its line (a stale line fails the guard). Do not add lines: on pull requests, the `baseline-growth` step fails when the baseline has more lines than on the target branch. It does not detect an entry replaced by another one, and it is skipped when the target branch has no baseline yet.
 - `pdf-lot-exclusions.txt` lists the PDF templates that are skipped by every guard until the dedicated PDF batch. Delete the file with that batch.
 - `TranslationParityTest` checks that every translation file is a covered domain in the three locales, that all locales define the same keys, that no translation is empty, that every key used in `src/` exists, and that no key is unused.
 - `GuardScriptTest` tests the guards on fixtures.
