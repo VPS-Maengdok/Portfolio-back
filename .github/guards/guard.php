@@ -5,7 +5,7 @@ declare(strict_types=1);
 const KEY_PATTERN = '/^[a-z0-9_]+(\.[a-z0-9_]+)+$/';
 const EM_DASH = "\u{2014}";
 const CLIENT_FACING_EXCEPTIONS = '/(HttpException|AuthenticationException|AccessDeniedException)$|^\\\\?Exception$/';
-const PHP_TOOL_DIRECTIVE = '/@(phpstan-ignore(-next-line|-line)?|psalm-suppress)\b/';
+const PHP_TOOL_DIRECTIVE = '/^(\/\/|#|\/\*\*?)\s*@(phpstan-ignore(-next-line|-line)?|psalm-suppress)(\s+[A-Za-z][\w.\\\-]*(\s*,\s*[A-Za-z][\w.\\\-]*)*)?\s*(\*\/)?$/';
 const LINE_COMMENT_ALLOWED = '/^\s*(#!|###[<>]|#\s*(shellcheck\s|syntax=|escape=|check=))/';
 const INLINE_COMMENT_ALLOWED = '/^#\s*(v?\d+(\.\d+)*(-[\w.]+)?|shellcheck\s.*)$/';
 const COMMENT_FILE_PATTERN = '/(\.(ya?ml|sh|bash|twig|xml|dist|sample|test|gitignore|dockerignore)|Dockerfile|Caddyfile|\.env[\w.]*)$/';
@@ -58,7 +58,7 @@ function phpComments(string $source, string $path): array
 
         $text = $token[1];
         $isDtoVar = str_starts_with($path, 'src/DTO/') && $token[0] === T_DOC_COMMENT && preg_match('/^\/\*\*\s*(\*\s*)?@var\s[^@]*\*\/$/s', trim($text)) === 1;
-        if ($isDtoVar || preg_match(PHP_TOOL_DIRECTIVE, $text) === 1) {
+        if ($isDtoVar || preg_match(PHP_TOOL_DIRECTIVE, trim($text)) === 1) {
             continue;
         }
 
@@ -129,37 +129,48 @@ function messageLiterals(string $source): array
         return null;
     };
 
+    $valueAt = static function (int $index) use ($tokens, $literal): ?string {
+        if (($tokens[$index] ?? null) === '"') {
+            return $literal($tokens[$index + 1] ?? null);
+        }
+
+        return $literal($tokens[$index] ?? null);
+    };
+
     for ($i = 0; $i < $count; $i++) {
         $token = $tokens[$i];
 
         if (is_array($token) && $token[0] === T_STRING && $token[1] === 'message' && ($tokens[$i + 1] ?? null) === ':' && ($tokens[$i + 2] ?? null) !== ':') {
-            $value = $literal($tokens[$i + 2] ?? null);
+            $value = $valueAt($i + 2);
             if ($value !== null && $value !== '' && preg_match(KEY_PATTERN, $value) !== 1) {
                 $found[] = [$token[2], $value];
             }
             continue;
         }
 
-        if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING && $token[1] === "'msg'" && is_array($tokens[$i + 1] ?? null) && $tokens[$i + 1][0] === T_DOUBLE_ARROW) {
-            $value = $literal($tokens[$i + 2] ?? null);
+        if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING && in_array($token[1], ["'msg'", '"msg"'], true) && is_array($tokens[$i + 1] ?? null) && $tokens[$i + 1][0] === T_DOUBLE_ARROW) {
+            $value = $valueAt($i + 2);
             if ($value !== null && $value !== '' && preg_match(KEY_PATTERN, $value) !== 1) {
                 $found[] = [$token[2], $value];
             }
-            continue;
-        }
-
-        if (!is_array($token) || $token[0] !== T_NEW) {
             continue;
         }
 
         $name = '';
         $j = $i + 1;
-        while (is_array($tokens[$j] ?? null) && in_array($tokens[$j][0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NS_SEPARATOR], true)) {
-            $name .= $tokens[$j][1];
-            $j++;
+
+        $isFactory = is_array($token) && $token[0] === T_STRING && in_array($token[1], ['createNotFoundException', 'createAccessDeniedException'], true);
+
+        if ($isFactory) {
+            $name = $token[1];
+        } elseif (is_array($token) && $token[0] === T_NEW) {
+            while (is_array($tokens[$j] ?? null) && in_array($tokens[$j][0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NS_SEPARATOR], true)) {
+                $name .= $tokens[$j][1];
+                $j++;
+            }
         }
 
-        if ($name === '' || preg_match(CLIENT_FACING_EXCEPTIONS, $name) !== 1 || ($tokens[$j] ?? null) !== '(') {
+        if ($name === '' || (!$isFactory && preg_match(CLIENT_FACING_EXCEPTIONS, $name) !== 1) || ($tokens[$j] ?? null) !== '(') {
             continue;
         }
 

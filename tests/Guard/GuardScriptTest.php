@@ -46,6 +46,9 @@ final class GuardScriptTest extends TestCase
         yield 'php block comment' => ['src/A.php', "<?php\n/* note */\n"];
         yield 'php docblock outside dto' => ['src/A.php', "<?php\n/** @var int[] */\n\$a = [];\n"];
         yield 'php docblock with prose in dto' => ['src/DTO/A.php', "<?php\n/** Explains things. */\n"];
+        yield 'free comment containing a phpstan directive' => ['src/A.php', "<?php\n\$a = 1; // because of this, @phpstan-ignore-line\n"];
+        yield 'phpstan directive followed by prose' => ['src/A.php', "<?php\n// @phpstan-ignore-next-line the legacy API returns a string\n"];
+        yield 'psalm directive inside a sentence' => ['src/A.php', "<?php\n/* ok @psalm-suppress InvalidArgument here */\n"];
         yield 'yaml full line' => ['config/a.yaml', "key: value\n# note\n"];
         yield 'yaml inline' => ['config/a.yaml', "key: value # note\n"];
         yield 'shell comment' => ['bin/a.sh', "#!/bin/sh\n# note\necho ok\n"];
@@ -69,6 +72,8 @@ final class GuardScriptTest extends TestCase
         yield 'dto var docblock' => ['src/DTO/A.php', "<?php\n/** @var int[] */\npublic array \$ids;\n"];
         yield 'dto multi-line var docblock' => ['src/DTO/A.php', "<?php\n/**\n * @var int[]\n */\npublic array \$ids;\n"];
         yield 'phpstan directive' => ['src/A.php', "<?php\n\$a = 1; // @phpstan-ignore-line\n"];
+        yield 'phpstan directive with identifier' => ['src/A.php', "<?php\n\$a = 1; // @phpstan-ignore argument.type, return.type\n"];
+        yield 'psalm directive' => ['src/A.php', "<?php\n/** @psalm-suppress InvalidArgument */\n\$a = 1;\n"];
         yield 'php attribute' => ['src/A.php', "<?php\n#[Attr]\nclass A {}\n"];
         yield 'php string with hash' => ['src/A.php', "<?php\n\$a = '# not a comment // either';\n"];
         yield 'shebang' => ['bin/a.sh', "#!/usr/bin/env bash\necho ok\n"];
@@ -129,6 +134,10 @@ final class GuardScriptTest extends TestCase
         yield 'authentication exception' => ["<?php\nthrow new AuthenticationException('Invalid token');\n"];
         yield 'concatenated message' => ["<?php\nthrow new NotFoundHttpException(ucfirst(\$k) . ' not found.');\n"];
         yield 'interpolated message' => ["<?php\nthrow new NotFoundHttpException(\"Unknown key: \$k\");\n"];
+        yield 'double-quoted msg key' => ["<?php\n\$s = [\"msg\" => 'Done.'];\n"];
+        yield 'double-quoted msg value' => ["<?php\n\$s = ['msg' => \"Done.\"];\n"];
+        yield 'createNotFoundException literal' => ["<?php\nthrow \$this->createNotFoundException('Not here.');\n"];
+        yield 'createAccessDeniedException literal' => ["<?php\nthrow \$this->createAccessDeniedException('Forbidden thing.');\n"];
         yield 'msg literal' => ["<?php\n\$s = ['msg' => 'Done.'];\n"];
     }
 
@@ -146,6 +155,8 @@ final class GuardScriptTest extends TestCase
         yield 'translation key in exception' => ["<?php\nthrow new NotFoundHttpException('error.not_found');\n"];
         yield 'challenge scheme argument' => ["<?php\nthrow new UnauthorizedHttpException('Bearer', 'auth.invalid_token');\n"];
         yield 'internal exception' => ["<?php\nthrow new \\LogicException('Developer facing message.');\n"];
+        yield 'createNotFoundException key' => ["<?php\nthrow \$this->createNotFoundException('error.not_found');\n"];
+        yield 'createNotFoundException without message' => ["<?php\nthrow \$this->createNotFoundException();\n"];
         yield 'empty msg' => ["<?php\n\$s = ['msg' => ''];\n"];
         yield 'constant reference' => ["<?php\nthrow new ConflictHttpException(self::ERROR_DUPLICATE);\n"];
     }
@@ -169,5 +180,29 @@ final class GuardScriptTest extends TestCase
         [$status, $output] = $this->guard('messages', ['src/A.php' => "<?php\nthrow new NotFoundHttpException('error.not_found');\n"], ['--baseline=' . $baseline]);
         self::assertSame(1, $status);
         self::assertStringContainsString('stale baseline entry', $output);
+    }
+    public function testBaselineCountsEachOccurrenceOfARepeatedLiteral(): void
+    {
+        $baseline = $this->directory . '/baseline.txt';
+        file_put_contents($baseline, "src/A.php|Not here.\n");
+        $source = "<?php\nthrow new NotFoundHttpException('Not here.');\nthrow new NotFoundHttpException('Not here.');\n";
+
+        [$status, $output] = $this->guard('messages', ['src/A.php' => $source], ['--baseline=' . $baseline]);
+        self::assertSame(1, $status, $output);
+        self::assertStringContainsString('not in the baseline', $output);
+
+        file_put_contents($baseline, "src/A.php|Not here.\nsrc/A.php|Not here.\n");
+        [$status, $output] = $this->guard('messages', ['src/A.php' => $source], ['--baseline=' . $baseline]);
+        self::assertSame(0, $status, $output);
+    }
+
+    public function testWrittenBaselineKeepsOneLinePerOccurrence(): void
+    {
+        $baseline = $this->directory . '/baseline.txt';
+        $source = "<?php\nthrow new NotFoundHttpException('Not here.');\nthrow new NotFoundHttpException('Not here.');\n";
+
+        $this->guard('messages', ['src/A.php' => $source], ['--baseline=' . $baseline, '--write-baseline']);
+
+        self::assertSame("src/A.php|Not here.\nsrc/A.php|Not here.\n", file_get_contents($baseline));
     }
 }
