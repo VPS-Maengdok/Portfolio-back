@@ -1,8 +1,5 @@
-# Development image: same base and extensions as docker/prod.Dockerfile,
-# the repository is bind-mounted on /srv/app by docker-compose.yaml.
 FROM dunglas/frankenphp:1.13.4-php8.4.27-bookworm
 
-# opcache is built into the base image
 RUN install-php-extensions pdo_pgsql intl gd
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -27,12 +24,8 @@ RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini" \
 
 WORKDIR /srv/app
 
-# Same server config as prod: HTTP on 8080, document root public/,
-# uploads served as static files.
 COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 
-# Composer runs as www-data, whose home is not writable.
-# XDG_CACHE_HOME: writable cache dir for fontconfig (wkhtmltopdf) under www-data
 ENV APP_ENV=dev \
     SERVER_NAME=:8080 \
     COMPOSER_HOME=/tmp/composer \

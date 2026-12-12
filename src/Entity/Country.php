@@ -22,21 +22,12 @@ class Country
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $shortened = null;
 
-    /**
-     * @var Collection<int, CountryI18n>
-     */
     #[ORM\OneToMany(targetEntity: CountryI18n::class, mappedBy: 'country', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
-    /**
-     * @var Collection<int, School>
-     */
     #[ORM\OneToMany(targetEntity: School::class, mappedBy: 'country')]
     private Collection $schools;
 
-    /**
-     * @var Collection<int, Company>
-     */
     #[ORM\OneToMany(targetEntity: Company::class, mappedBy: 'country')]
     private Collection $companies;
 
@@ -70,9 +61,6 @@ class Country
         return $this;
     }
 
-    /**
-     * @return Collection<int, CountryI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -91,7 +79,6 @@ class Country
     public function removeI18n(CountryI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getCountry() === $this) {
                 $i18n->setCountry(null);
             }
@@ -100,9 +87,6 @@ class Country
         return $this;
     }
 
-    /**
-     * @return Collection<int, School>
-     */
     public function getSchools(): Collection
     {
         return $this->schools;
@@ -121,7 +105,6 @@ class Country
     public function removeSchool(School $school): static
     {
         if ($this->schools->removeElement($school)) {
-            // set the owning side to null (unless already changed)
             if ($school->getCountry() === $this) {
                 $school->setCountry(null);
             }
@@ -130,9 +113,6 @@ class Country
         return $this;
     }
 
-    /**
-     * @return Collection<int, Company>
-     */
     public function getCompanies(): Collection
     {
         return $this->companies;
@@ -151,7 +131,6 @@ class Country
     public function removeCompany(Company $company): static
     {
         if ($this->companies->removeElement($company)) {
-            // set the owning side to null (unless already changed)
             if ($company->getCountry() === $this) {
                 $company->setCountry(null);
             }

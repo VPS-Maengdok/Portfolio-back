@@ -1,9 +1,6 @@
 name: deploy
 run-name: deploy ${{ inputs.tag }}
 
-# Manual deploy of an image already pushed by release.yml.
-# Needs an approval on the "production" environment. Rollback = run this
-# workflow again with the previous sha- tag.
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +11,6 @@ on:
 
 permissions: {}
 
-# One deploy at a time for this repository; a running deploy is never cancelled.
 concurrency:
   group: deploy-production
   cancel-in-progress: false
@@ -43,15 +39,12 @@ jobs:
             exit 1
           fi
 
-      # The package is private: log in with the workflow token (read access).
       - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Authenticated lookup: fails if the tag does not exist or the token
-      # cannot read the package.
       - name: Check the image exists on GHCR
         env:
           TAG: ${{ inputs.tag }}
@@ -77,9 +70,6 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
           chmod 600 "$SSH_DIR/key" "$SSH_DIR/known_hosts"
 
-      # The key is restricted on the server to a forced command: the only thing
-      # sent is the tag. The server pulls the image, recreates the container and
-      # waits until it is healthy; exit code 0 = deployed and healthy.
       - name: Deploy
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -103,9 +93,6 @@ jobs:
 
       - name: Public checks
         run: |
-          # check <url> <expected HTTP code> [follow]: retries for about 60 seconds.
-          # With "follow", redirects are followed (max 5) and the final code is checked.
-          # The server-side deploy result is the "Deploy" step above (exit 0 = deployed and healthy).
           check() {
             local url=$1 expected=$2 follow=${3:-} host tries=${CHECK_TRIES:-15} delay=4
             local v4 v6 i code ip time eff nred out err hdr msg extra fmt
@@ -120,7 +107,6 @@ jobs:
             hdr=$(mktemp)
             err=$(mktemp)
 
-            # Resolve the host first: the runner has no IPv6, so an AAAA-only host is unreachable
             v4=$(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | paste -sd' ' - || true)
             v6=$(getent ahostsv6 "$host" | awk '{print $1}' | grep -vi '^::ffff:' | sort -u | paste -sd' ' - || true)
             echo "DNS $host: IPv4 = ${v4:-none}; IPv6 = ${v6:-none}"

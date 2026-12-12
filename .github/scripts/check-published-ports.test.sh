@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Tests for check-published-ports.sh using small compose fixtures (no daemon needed).
-# Run: ./.github/scripts/check-published-ports.test.sh   (needs bash, jq and docker compose v2)
 set -uo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/check-published-ports.sh"
@@ -9,14 +7,12 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 n=0
 
-# fixture <service name> <yaml lines of the service body> [image]: writes $tmp/fx<n>/docker-compose.prod.yaml
 fixture() {
   FX="$tmp/fx$((++n))"
   mkdir -p "$FX"
   printf 'services:\n  %s:\n    image: %s\n%s\n' "$1" "${3:-example/app:latest}" "$2" > "$FX/docker-compose.prod.yaml"
 }
 
-# run_check <expected exit code> <expected text in output, or "">
 run_check() {
   local want="$1" rc=0
   out="$(cd "$FX" && COMPOSE_FILE_PATH=docker-compose.prod.yaml "$script" 2>&1)" || rc=$?
@@ -78,14 +74,14 @@ fixture app '    ports: ["443:443"]'
 run_check 1 "FAIL app: all interfaces:443"
 
 case_ "env_file .env and \${IMAGE_TAG:?} work without a .env"
-# shellcheck disable=SC2016 # the ${...} must reach compose unexpanded
+# shellcheck disable=SC2016
 fixture app '    env_file:
       - .env
     ports: ["127.0.0.1:9000:9000"]' 'example/app:${IMAGE_TAG:?set IMAGE_TAG}'
 run_check 0 "1 published ports checked, 0 failures"
 
 case_ "DUMMY_ENV supplies extra required variables"
-# shellcheck disable=SC2016 # the ${...} must reach compose unexpanded
+# shellcheck disable=SC2016
 fixture app '    restart: always' 'example/app:${OTHER:?set OTHER}'
 out="$(cd "$FX" && DUMMY_ENV="OTHER=x" "$script" 2>&1)" || { echo "  FAIL: DUMMY_ENV not used"; echo "$out"; fails=$((fails + 1)); }
 

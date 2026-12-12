@@ -7,9 +7,6 @@ namespace DoctrineMigrations;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
-/**
- * Auto-generated Migration: Please modify to your needs!
- */
 final class Version20251217211104 extends AbstractMigration
 {
     public function getDescription(): string
@@ -19,14 +16,12 @@ final class Version20251217211104 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        // Locales
         $this->addSql("INSERT INTO locale (id, label, shortened, datetime_immutable) VALUES
         (1, 'Français', 'fr', NOW()),
         (2, 'English', 'en', NOW()),
         (3, '한국어', 'ko', NOW())
         ON CONFLICT DO NOTHING");
 
-        // Statuses
         $this->addSql("INSERT INTO status (id, datetime_immutable) VALUES
         (1, NOW()),(2, NOW()),(3, NOW()),
         (4, NOW()),(5, NOW()),(6, NOW()),
@@ -47,7 +42,6 @@ final class Version20251217211104 extends AbstractMigration
         (9, 3, '중단됨',            3, NOW())
         ON CONFLICT DO NOTHING");
 
-        // Tags
         $this->addSql("INSERT INTO tag (id, datetime_immutable) VALUES 
         (1,NOW()),(2,NOW()),(3,NOW()),(4,NOW()),(5,NOW()),
         (6,NOW()),(7,NOW()),(8,NOW()),(9,NOW()),(10,NOW()),
@@ -92,7 +86,6 @@ final class Version20251217211104 extends AbstractMigration
         (30,10, '기타',              3, NOW())
         ON CONFLICT DO NOTHING");
 
-        // Technologies
         $this->addSql("INSERT INTO technology (id, icon, label, datetime_immutable) VALUES
         (1,'PhpIcon',                      'PHP',                      NOW()),
         (2,'JavascriptIcon',               'JavaScript',               NOW()),
@@ -144,7 +137,6 @@ final class Version20251217211104 extends AbstractMigration
         (48,'DjangoIcon',                  'Django',                   NOW())
         ON CONFLICT DO NOTHING");
 
-        // Skills
         $this->addSql("INSERT INTO skill (id, datetime_immutable) VALUES
         (1,NOW()),(2,NOW()),(3,NOW()),(4,NOW()),(5,NOW()),
         (6,NOW()),(7,NOW()),(8,NOW()),(9,NOW()),(10,NOW()),
@@ -175,7 +167,6 @@ final class Version20251217211104 extends AbstractMigration
         (18,6, 'OpenAI',              3, NOW())
         ON CONFLICT DO NOTHING");
 
-        // Work Types
         $this->addSql("INSERT INTO work_type (id, datetime_immutable) VALUES
         (1,NOW()),(2,NOW()),(3,NOW()),
         (4,NOW()),(5,NOW()),(6,NOW()),
@@ -196,7 +187,6 @@ final class Version20251217211104 extends AbstractMigration
         (9, 3, '재택 근무',             3, NOW())
         ON CONFLICT DO NOTHING");
 
-        // Languages
         $this->addSql("INSERT INTO language (id, datetime_immutable) VALUES
         (1,NOW()),(2,NOW()),(3,NOW()),
         (4,NOW()),(5,NOW()),(6,NOW()),
@@ -217,7 +207,6 @@ final class Version20251217211104 extends AbstractMigration
         (9, 3, '한국어', 'ko',    'A2+',     3, NOW())
         ON CONFLICT DO NOTHING");
 
-        // Countries
         $this->addSql("INSERT INTO country (id, shortened, datetime_immutable) VALUES
         (1, 'fr', NOW()),(2, 'ko', NOW()),(3, 'jp', NOW()),(4, 'vn', NOW()),(5, 'cn', NOW()),
         (6, 'tw', NOW()),(7, 'sg', NOW()),(8, 'fr', NOW()),(9, 'ko', NOW()),(10, 'jp', NOW()),
@@ -282,34 +271,26 @@ final class Version20251217211104 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        // Countries
         $this->addSql("DELETE FROM country_i18n");
         $this->addSql("DELETE FROM country");
 
-        // Languages
         $this->addSql("DELETE FROM language_i18n");
         $this->addSql("DELETE FROM language");
 
-        // Work Types
         $this->addSql("DELETE FROM work_type_i18n");
         $this->addSql("DELETE FROM work_type");
 
-        // Skills
         $this->addSql("DELETE FROM skill_i18n");
         $this->addSql("DELETE FROM skill");
 
-        // Technologies
         $this->addSql("DELETE FROM technology");
 
-        // Tags
         $this->addSql("DELETE FROM tag_i18n");
         $this->addSql("DELETE FROM tag");
 
-        // Status
         $this->addSql("DELETE FROM status_i18n");
         $this->addSql("DELETE FROM status");
 
-        // Locales
         $this->addSql("DELETE FROM locale");
     }
 }

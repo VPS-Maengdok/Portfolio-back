@@ -19,27 +19,15 @@ class Skill
     #[ORM\Column]
     private ?int $id = null;
 
-    /**
-     * @var Collection<int, SkillI18n>
-     */
     #[ORM\OneToMany(targetEntity: SkillI18n::class, mappedBy: 'skill', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
-    /**
-     * @var Collection<int, Experience>
-     */
     #[ORM\ManyToMany(targetEntity: Experience::class, mappedBy: 'skill')]
     private Collection $experiences;
 
-    /**
-     * @var Collection<int, Education>
-     */
     #[ORM\ManyToMany(targetEntity: Education::class, mappedBy: 'skill')]
     private Collection $educations;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\ManyToMany(targetEntity: Project::class, mappedBy: 'skill')]
     private Collection $projects;
 
@@ -59,9 +47,6 @@ class Skill
         return $this->id;
     }
 
-    /**
-     * @return Collection<int, SkillI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -80,7 +65,6 @@ class Skill
     public function removeI18n(SkillI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getSkill() === $this) {
                 $i18n->setSkill(null);
             }
@@ -89,9 +73,6 @@ class Skill
         return $this;
     }
 
-    /**
-     * @return Collection<int, Experience>
-     */
     public function getExperiences(): Collection
     {
         return $this->experiences;
@@ -116,9 +97,6 @@ class Skill
         return $this;
     }
 
-    /**
-     * @return Collection<int, Education>
-     */
     public function getEducations(): Collection
     {
         return $this->educations;
@@ -143,9 +121,6 @@ class Skill
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProjects(): Collection
     {
         return $this->projects;

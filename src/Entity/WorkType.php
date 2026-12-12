@@ -19,9 +19,6 @@ class WorkType
     #[ORM\Column]
     private ?int $id = null;
 
-    /**
-     * @var Collection<int, WorkTypeI18n>
-     */
     #[ORM\OneToMany(targetEntity: WorkTypeI18n::class, mappedBy: 'workType', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
@@ -38,9 +35,6 @@ class WorkType
         return $this->id;
     }
 
-    /**
-     * @return Collection<int, WorkTypeI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -59,7 +53,6 @@ class WorkType
     public function removeI18n(WorkTypeI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getWorkType() === $this) {
                 $i18n->setWorkType(null);
             }

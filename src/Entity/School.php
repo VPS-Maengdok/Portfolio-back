@@ -31,15 +31,9 @@ class School
     #[ORM\ManyToOne(inversedBy: 'schools')]
     private ?Country $country = null;
 
-    /**
-     * @var Collection<int, Education>
-     */
     #[ORM\OneToMany(targetEntity: Education::class, mappedBy: 'school')]
     private Collection $education;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\OneToMany(targetEntity: Project::class, mappedBy: 'school')]
     private Collection $projects;
 
@@ -102,9 +96,6 @@ class School
         return $this;
     }
 
-    /**
-     * @return Collection<int, Education>
-     */
     public function getEducation(): Collection
     {
         return $this->education;
@@ -123,7 +114,6 @@ class School
     public function removeEducation(Education $education): static
     {
         if ($this->education->removeElement($education)) {
-            // set the owning side to null (unless already changed)
             if ($education->getSchool() === $this) {
                 $education->setSchool(null);
             }
@@ -132,9 +122,6 @@ class School
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProjects(): Collection
     {
         return $this->projects;
@@ -153,7 +140,6 @@ class School
     public function removeProject(Project $project): static
     {
         if ($this->projects->removeElement($project)) {
-            // set the owning side to null (unless already changed)
             if ($project->getSchool() === $this) {
                 $project->setSchool(null);
             }

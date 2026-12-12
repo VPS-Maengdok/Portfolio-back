@@ -37,7 +37,6 @@ class Locale
     #[ORM\OneToMany(mappedBy: 'locale', targetEntity: WorkTypeI18n::class)]
     private Collection $workTypeI18n;
 
-    /** @var Collection<int, CountryI18n> */
     #[ORM\OneToMany(mappedBy: 'locale', targetEntity: CountryI18n::class)]
     private Collection $countryI18n;
 
@@ -103,9 +102,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, TagI18n>
-     */
     public function getTagI18n(): Collection
     {
         return $this->tagI18n;
@@ -130,9 +126,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, statusI18n>
-     */
     public function getStatusI18n(): Collection
     {
         return $this->statusI18n;
@@ -157,9 +150,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, SkillI18n>
-     */
     public function getSkillI18n(): Collection
     {
         return $this->skillI18n;
@@ -184,9 +174,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, WorkTypeI18n>
-     */
     public function getWorkTypeI18n(): Collection
     {
         return $this->workTypeI18n;
@@ -211,9 +198,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, CountryI18n>
-     */
     public function getCountryI18n(): Collection
     {
         return $this->countryI18n;
@@ -238,9 +222,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, LinkI18n>
-     */
     public function getLinkI18n(): Collection
     {
         return $this->linkI18n;
@@ -265,9 +246,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, CurriculumI18n>
-     */
     public function getCurriculumI18n(): Collection
     {
         return $this->curriculumI18n;
@@ -292,9 +270,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, LanguageI18n>
-     */
     public function getlLnguageI18n(): Collection
     {
         return $this->languageI18n;
@@ -319,9 +294,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, ExperienceI18n>
-     */
     public function getExperienceI18n(): Collection
     {
         return $this->experienceI18n;
@@ -346,9 +318,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, EducationI18n>
-     */
     public function getEducationI18n(): Collection
     {
         return $this->educationI18n;
@@ -373,9 +342,6 @@ class Locale
         return $this;
     }
 
-    /**
-     * @return Collection<int, ProjectI18n>
-     */
     public function getProjectI18n(): Collection
     {
         return $this->projectI18n;

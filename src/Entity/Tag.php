@@ -19,15 +19,9 @@ class Tag
     #[ORM\Column]
     private ?int $id = null;
 
-    /**
-     * @var Collection<int, TagI18n>
-     */
     #[ORM\OneToMany(targetEntity: TagI18n::class, mappedBy: 'tag', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
 
-    /**
-     * @var Collection<int, Project>
-     */
     #[ORM\ManyToMany(targetEntity: Project::class, mappedBy: 'tag')]
     private Collection $projects;
 
@@ -42,9 +36,6 @@ class Tag
         return $this->id;
     }
 
-    /**
-     * @return Collection<int, TagI18n>
-     */
     public function getI18n(): Collection
     {
         return $this->i18n;
@@ -63,7 +54,6 @@ class Tag
     public function removeI18n(TagI18n $i18n): static
     {
         if ($this->i18n->removeElement($i18n)) {
-            // set the owning side to null (unless already changed)
             if ($i18n->getTag() === $this) {
                 $i18n->setTag(null);
             }
@@ -72,9 +62,6 @@ class Tag
         return $this;
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
     public function getProjects(): Collection
     {
         return $this->projects;

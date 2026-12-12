@@ -1,10 +1,5 @@
 version: 2
 
-# Weekly version updates, opened against develop (pull requests always go to develop).
-# Minor and patch updates are grouped into one pull request per ecosystem;
-# major updates come as separate pull requests.
-# Security updates are not affected by this file: GitHub opens them as soon as an
-# advisory is published.
 updates:
   - package-ecosystem: composer
     directory: /
