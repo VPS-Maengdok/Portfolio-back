@@ -33,7 +33,7 @@ class ProjectI18n
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $cvDescription = null;
 
-    #[ORM\ManyToOne(inversedBy: 'countryI18n')]
+    #[ORM\ManyToOne(inversedBy: 'projectI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
 

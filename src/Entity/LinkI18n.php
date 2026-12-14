@@ -20,14 +20,14 @@ class LinkI18n
     #[ORM\Column(length: 255)]
     private ?string $label = null;
 
-    #[ORM\ManyToOne(inversedBy: 'countryI18n')]
+    #[ORM\ManyToOne(inversedBy: 'linkI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
 
     #[ORM\ManyToOne(inversedBy: 'i18n')]
     private ?Link $link = null;
 
-    #[ORM\ManyToOne(inversedBy: 'i18n')]
+    #[ORM\ManyToOne]
     private ?Project $project = null;
 
     public function __construct()

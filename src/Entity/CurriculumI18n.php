@@ -23,7 +23,7 @@ class CurriculumI18n
     #[ORM\Column(length: 255)]
     private ?string $slug = null;
 
-    #[ORM\ManyToOne(inversedBy: 'countryI18n')]
+    #[ORM\ManyToOne(inversedBy: 'curriculumI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
 

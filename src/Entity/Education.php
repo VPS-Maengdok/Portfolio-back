@@ -32,7 +32,7 @@ class Education
     #[ORM\ManyToMany(targetEntity: Skill::class, inversedBy: 'educations')]
     private Collection $skill;
 
-    #[ORM\ManyToMany(targetEntity: Technology::class, inversedBy: 'education')]
+    #[ORM\ManyToMany(targetEntity: Technology::class, inversedBy: 'educations')]
     private Collection $technology;
 
     #[ORM\OneToMany(targetEntity: EducationI18n::class, mappedBy: 'education', cascade: ['persist'], orphanRemoval: true)]
