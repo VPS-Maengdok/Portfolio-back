@@ -69,7 +69,7 @@ Local run with Docker (the `portfolio_back` service reaches the shared PostgreSQ
 
 The database role of `DATABASE_URL` must be allowed to create databases. Re-run the migrate command after pulling new migrations.
 
-In CI, the `checks` job starts a `postgres:17` service (user, password and database `app`, the `serverVersion` of `doctrine.yaml`), sets `DATABASE_URL` to it, creates the test database, applies the migrations and then runs the whole suite. Without a reachable database, only `--exclude-group database` can pass.
+In CI, the `checks` job starts a `postgres:17` service (user, password and database `app`, the `serverVersion` of `doctrine.yaml`), sets `DATABASE_URL` to it, creates the test database, applies the migrations, runs `doctrine:schema:validate` and then runs the whole suite. Without a reachable database, only `--exclude-group database` can pass.
 
 Other CI jobs: `lint:container`, `lint:yaml`, `composer audit`, production image build, gitleaks and the compose port scripts in `.github/scripts/`.
 
