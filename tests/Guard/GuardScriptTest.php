@@ -151,20 +151,44 @@ final class GuardScriptTest extends TestCase
         self::assertSame(0, $status, $output);
     }
 
-    public function testHardCodedTemplateTextIsRejected(): void
+    public static function hardCodedTemplates(): iterable
     {
-        $template = "<html><body>\n<p>Hello</p>\n</body></html>\n";
+        yield 'text node' => ["<p>Hello</p>\n"];
+        yield 'alt attribute' => ["<img src=\"a.png\" alt=\"Portrait of me\">\n"];
+        yield 'title attribute' => ["<a href=\"#\" title='Open it'>{{ label }}</a>\n"];
+        yield 'aria-label attribute' => ["<button aria-label=\"Close\"></button>\n"];
+        yield 'placeholder attribute' => ["<input placeholder=\"Your name\">\n"];
+        yield 'string literal output' => ["<p>{{ 'Present' }}</p>\n"];
+        yield 'default filter literal' => ["<p>{{ value|default('N/A') }}</p>\n"];
+        yield 'ternary literal' => ["<p>{{ done ? 'Yes' : 'No' }}</p>\n"];
+        yield 'set literal' => ["{% set title = 'Welcome' %}\n"];
+        yield 'literal next to a translation' => ["<p>{{ 'resume.role'|trans({}, null, lang) ~ 'Extra' }}</p>\n"];
+    }
 
+    #[DataProvider('hardCodedTemplates')]
+    public function testHardCodedTemplateTextIsRejected(string $template): void
+    {
         [$status, $output] = $this->guard('messages', ['templates/a.html.twig' => $template], ['--baseline=/dev/null']);
 
         self::assertSame(1, $status, $output);
-        self::assertStringContainsString('templates/a.html.twig|Hello', $output);
+        self::assertStringContainsString('templates/a.html.twig|', $output);
     }
 
-    public function testTranslatedTemplateTextAndStylesPass(): void
+    public static function acceptedTemplates(): iterable
     {
-        $template = "<style>a { color: red; }</style>\n<p>{{ 'resume.role'|trans({}, null, lang) }}</p>\n{% if x %}<a href=\"{{ url }}\">{{ label }}</a>{% endif %}\n";
+        yield 'entities only' => ["<p>&nbsp;&amp;&#169;&#xA9;</p>\n"];
+        yield 'translated attributes' => ["<img alt=\"{{ 'resume.role'|trans({}, null, lang) }}\" title=\"{{ label }}\">\n"];
+        yield 'technical arguments' => ["{% set d = date|date('Y-m') %}{% set p = u|split('/')[0] %}<p>{{ items|join(', ') }}</p>\n"];
+        yield 'replace map' => ["{% set t = url|replace({'https://': '', 'http://': ''}) %}\n"];
+        yield 'comparison and macro call' => ["<p>{{ lang == 'ko' ? a : b }}{{ _self.field(x, 'description', true) }}</p>\n"];
+        yield 'translation with parameters' => ["<p>{{ 'resume.mobility'|trans({'%countries%': list|join(', ')}, null, lang) }}</p>\n"];
+        yield 'style block' => ["<style>a { font-family: 'DejaVu Sans'; }</style>\n"];
+        yield 'symbols only' => ["<p>@ | - /</p>{{ '/' ~ x }}{{ '' }}\n"];
+    }
 
+    #[DataProvider('acceptedTemplates')]
+    public function testTranslatedTemplatesPass(string $template): void
+    {
         [$status, $output] = $this->guard('messages', ['templates/a.html.twig' => $template], ['--baseline=/dev/null']);
 
         self::assertSame(0, $status, $output);

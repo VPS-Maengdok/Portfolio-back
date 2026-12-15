@@ -112,18 +112,89 @@ function textComments(string $source, string $path): array
     return $found;
 }
 
+function stripTwigCalls(string $expression): string
+{
+    while (preg_match('/(?:\|\s*(?:date|join|split|replace|trans)|\battribute|_self\.\w+)\s*\(/', $expression, $match, PREG_OFFSET_CAPTURE) === 1) {
+        $start = $match[0][1];
+        $end = $start + strlen($match[0][0]);
+        $length = strlen($expression);
+        $depth = 1;
+        $quote = null;
+
+        for (; $end < $length && $depth > 0; $end++) {
+            $char = $expression[$end];
+            if ($quote !== null) {
+                if ($char === '\\') {
+                    $end++;
+                } elseif ($char === $quote) {
+                    $quote = null;
+                }
+            } elseif ($char === '"' || $char === "'") {
+                $quote = $char;
+            } elseif ($char === '(') {
+                $depth++;
+            } elseif ($char === ')') {
+                $depth--;
+            }
+        }
+
+        $expression = substr($expression, 0, $start) . ' ' . substr($expression, $end);
+    }
+
+    return $expression;
+}
+
+function hasVisibleLetters(string $text): bool
+{
+    $text = preg_replace('/&(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);/', ' ', $text);
+
+    return preg_match('/\p{L}/u', $text) === 1;
+}
+
+function hasDisplayedLiteral(string $expression): bool
+{
+    $expression = preg_replace('/(?:==|!=)\s*(?:\'[^\']*\'|"[^"]*")/', ' ', stripTwigCalls($expression));
+    preg_match_all('/\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)"/', $expression, $matches);
+
+    foreach (array_merge($matches[1], $matches[2]) as $value) {
+        if ($value !== '' && preg_match('/\p{L}/u', $value) === 1 && preg_match(KEY_PATTERN, $value) !== 1) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 function templateLiterals(string $source): array
 {
+    $blank = static fn (array $match): string => preg_replace('/[^\n]/', ' ', $match[0]);
+    $source = preg_replace_callback('/<style\b.*?<\/style>|\{#.*?#\}/s', $blank, $source);
+    $lineOf = static fn (int $offset): int => substr_count($source, "\n", 0, $offset) + 1;
+    $summary = static fn (string $text): string => trim(preg_replace('/\s+/', ' ', $text));
     $found = [];
-    $blanked = preg_replace_callback(
-        '/<style\b.*?<\/style>|\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}|<[^>]*>/s',
-        static fn (array $match): string => preg_replace('/[^\n]/', ' ', $match[0]),
-        $source,
-    );
 
+    preg_match_all('/<[a-zA-Z][^>]*>/', $source, $tags, PREG_OFFSET_CAPTURE);
+    foreach ($tags[0] as [$tag, $offset]) {
+        preg_match_all('/\b(?:alt|title|aria-label|placeholder)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $tag, $attributes, PREG_SET_ORDER);
+        foreach ($attributes as $attribute) {
+            $value = preg_replace('/\{\{.*?\}\}|\{%.*?%\}/s', ' ', ($attribute[1] ?? '') . ($attribute[2] ?? ''));
+            if (hasVisibleLetters($value)) {
+                $found[] = [$lineOf($offset), $summary($attribute[0])];
+            }
+        }
+    }
+
+    preg_match_all('/\{\{.*?\}\}|\{%-?\s*set\b.*?%\}/s', $source, $expressions, PREG_OFFSET_CAPTURE);
+    foreach ($expressions[0] as [$expression, $offset]) {
+        if (hasDisplayedLiteral($expression)) {
+            $found[] = [$lineOf($offset), $summary($expression)];
+        }
+    }
+
+    $blanked = preg_replace_callback('/\{\{.*?\}\}|\{%.*?%\}|<[^>]*>/s', $blank, $source);
     foreach (explode("\n", $blanked) as $index => $line) {
-        if (preg_match('/\p{L}/u', $line) === 1) {
-            $found[] = [$index + 1, trim($line)];
+        if (hasVisibleLetters($line)) {
+            $found[] = [$index + 1, $summary($line)];
         }
     }
 
