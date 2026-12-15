@@ -2,8 +2,8 @@
 
 namespace App\Entity;
 
-use App\Repository\LocaleRepository;
 use App\Entity\Trait\TimestampableTrait;
+use App\Repository\LocaleRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -107,7 +107,7 @@ class Locale
         return $this->tagI18n;
     }
 
-    public function addTagI18n(tagI18n $tagI18n): static
+    public function addTagI18n(TagI18n $tagI18n): static
     {
         if (!$this->tagI18n->contains($tagI18n)) {
             $this->tagI18n->add($tagI18n);
@@ -116,7 +116,7 @@ class Locale
         return $this;
     }
 
-    public function removeTagI18n(tagI18n $tagI18n): static
+    public function removeTagI18n(TagI18n $tagI18n): static
     {
         if ($this->tagI18n->removeElement($tagI18n)) {
             if ($tagI18n->getLocale() === $this) {
@@ -236,7 +236,7 @@ class Locale
         return $this;
     }
 
-    public function removelinkI18n(LinkI18n $linkI18n): static
+    public function removeLinkI18n(LinkI18n $linkI18n): static
     {
         if ($this->linkI18n->removeElement($linkI18n)) {
             if ($linkI18n->getLocale() === $this) {
@@ -270,7 +270,7 @@ class Locale
         return $this;
     }
 
-    public function getlLnguageI18n(): Collection
+    public function getLanguageI18n(): Collection
     {
         return $this->languageI18n;
     }
