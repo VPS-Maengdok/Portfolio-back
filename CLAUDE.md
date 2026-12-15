@@ -17,6 +17,7 @@ Read this file before changing anything. The CI enforces most of it.
 - API envelope: `{request: {result, code, msg, key}, data}`, with the real HTTP status. `key` is a stable English translation key and the front translates it.
 - A quote request is saved in the database before any email is sent. Emails go through Symfony Messenger with a Doctrine transport.
 - The price estimate is recomputed on the server.
+- The native lazy objects of Doctrine (`enable_native_lazy_objects`) require PHP 8.4 or later; no `proxy_dir` and no `auto_generate_proxy_classes` are configured.
 
 ## Conventions enforced by the CI
 
