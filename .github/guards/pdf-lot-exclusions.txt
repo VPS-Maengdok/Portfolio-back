@@ -1,3 +1,0 @@
-templates/resume/printFR.html.twig
-templates/resume/printEN.html.twig
-templates/resume/printKO.html.twig

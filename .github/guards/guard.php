@@ -11,6 +11,7 @@ const INLINE_COMMENT_ALLOWED = '/^#\s*(v?\d+(\.\d+)*(-[\w.]+)?|shellcheck\s.*)$/
 const COMMENT_FILE_PATTERN = '/(\.(ya?ml|sh|bash|twig|xml|dist|sample|test|gitignore|dockerignore)|Dockerfile|Caddyfile|\.env[\w.]*)$/';
 const TEXT_FILE_PATTERN = '/\.(php|ya?ml|sh|bash|twig|xml|dist|sample|test|json|md|gitignore|dockerignore)$|Dockerfile$|Caddyfile$|\.env[\w.]*$/';
 const MESSAGE_SCOPE = '#^src/#';
+const TEMPLATE_SCOPE = '#^templates/.*\.twig$#';
 
 function fail(string $message): never
 {
@@ -105,6 +106,24 @@ function textComments(string $source, string $path): array
         $stripped = stripQuoted($line);
         if (preg_match('/\s(#.*)$/', $stripped, $match) === 1 && preg_match(INLINE_COMMENT_ALLOWED, $match[1]) !== 1) {
             $found[] = [$number, trim($line)];
+        }
+    }
+
+    return $found;
+}
+
+function templateLiterals(string $source): array
+{
+    $found = [];
+    $blanked = preg_replace_callback(
+        '/<style\b.*?<\/style>|\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}|<[^>]*>/s',
+        static fn (array $match): string => preg_replace('/[^\n]/', ' ', $match[0]),
+        $source,
+    );
+
+    foreach (explode("\n", $blanked) as $index => $line) {
+        if (preg_match('/\p{L}/u', $line) === 1) {
+            $found[] = [$index + 1, trim($line)];
         }
     }
 
@@ -212,7 +231,7 @@ foreach ($arguments as $argument) {
 }
 
 $root = rtrim((string) $options['root'], '/');
-$exclusions = loadExclusions($options['exclusions'] ?? __DIR__ . '/pdf-lot-exclusions.txt');
+$exclusions = $options['exclusions'] !== null ? loadExclusions((string) $options['exclusions']) : [];
 $files = $guard === 'baseline-growth' ? [] : array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => !in_array($file, $exclusions, true) && is_file($root . '/' . $file)));
 
 $violations = [];
@@ -250,6 +269,13 @@ switch ($guard) {
     case 'messages':
         $current = [];
         foreach ($files as $file) {
+            if (preg_match(TEMPLATE_SCOPE, $file) === 1) {
+                foreach (templateLiterals(file_get_contents($root . '/' . $file)) as [$line, $text]) {
+                    $current[] = $file . '|' . $text;
+                }
+                continue;
+            }
+
             if (!str_ends_with($file, '.php') || preg_match(MESSAGE_SCOPE, $file) !== 1) {
                 continue;
             }

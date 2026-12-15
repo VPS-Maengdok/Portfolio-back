@@ -169,6 +169,25 @@ final class GuardScriptTest extends TestCase
         self::assertSame(0, $status, $output);
     }
 
+    public function testHardCodedTemplateTextIsRejected(): void
+    {
+        $template = "<html><body>\n<p>Hello</p>\n</body></html>\n";
+
+        [$status, $output] = $this->guard('messages', ['templates/a.html.twig' => $template], ['--baseline=/dev/null']);
+
+        self::assertSame(1, $status, $output);
+        self::assertStringContainsString('templates/a.html.twig|Hello', $output);
+    }
+
+    public function testTranslatedTemplateTextAndStylesPass(): void
+    {
+        $template = "<style>a { color: red; }</style>\n<p>{{ 'resume.role'|trans({}, null, lang) }}</p>\n{% if x %}<a href=\"{{ url }}\">{{ label }}</a>{% endif %}\n";
+
+        [$status, $output] = $this->guard('messages', ['templates/a.html.twig' => $template], ['--baseline=/dev/null']);
+
+        self::assertSame(0, $status, $output);
+    }
+
     public function testBaselineAllowsKnownLiteralsAndFailsWhenStale(): void
     {
         $baseline = $this->directory . '/baseline.txt';
