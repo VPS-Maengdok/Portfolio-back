@@ -29,7 +29,7 @@ final class GuardScriptTest extends TestCase
         }
 
         $command = array_merge(
-            [PHP_BINARY, dirname(__DIR__, 2) . '/.github/guards/guard.php', $guard, '--root=' . $this->directory, '--exclusions=/dev/null'],
+            [PHP_BINARY, dirname(__DIR__, 2) . '/.github/guards/guard.php', $guard, '--root=' . $this->directory],
             $extra,
             array_keys($files),
         );
@@ -106,24 +106,6 @@ final class GuardScriptTest extends TestCase
         [$status, $output] = $this->guard('dashes', ['translations/a.yaml' => "key: \"a \u{2013} b - c\"\n"]);
 
         self::assertSame(0, $status, $output);
-    }
-
-    public function testExcludedFileIsSkipped(): void
-    {
-        $exclusions = $this->directory . '/exclusions.txt';
-        file_put_contents($exclusions, "templates/a.twig\n");
-        (new Filesystem())->mkdir($this->directory . '/templates');
-        file_put_contents($this->directory . '/templates/a.twig', "a \u{2014} b\n");
-
-        $process = proc_open(
-            [PHP_BINARY, dirname(__DIR__, 2) . '/.github/guards/guard.php', 'dashes', '--root=' . $this->directory, '--exclusions=' . $exclusions, 'templates/a.twig'],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-        );
-        stream_get_contents($pipes[1]);
-        stream_get_contents($pipes[2]);
-
-        self::assertSame(0, proc_close($process));
     }
 
     public static function hardCodedMessages(): iterable

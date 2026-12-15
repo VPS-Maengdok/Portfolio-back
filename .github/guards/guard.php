@@ -34,7 +34,7 @@ function listFiles(string $root, array $explicit): array
     return $output;
 }
 
-function loadExclusions(string $path): array
+function loadLines(string $path): array
 {
     if (!is_file($path)) {
         return [];
@@ -217,11 +217,11 @@ function messageLiterals(string $source): array
 
 $arguments = array_slice($argv, 1);
 $guard = array_shift($arguments) ?? '';
-$options = ['root' => getcwd(), 'exclusions' => null, 'baseline' => null, 'base-file' => null, 'write-baseline' => false];
+$options = ['root' => getcwd(), 'baseline' => null, 'base-file' => null, 'write-baseline' => false];
 $files = [];
 
 foreach ($arguments as $argument) {
-    if (preg_match('/^--(root|exclusions|baseline|base-file)=(.*)$/', $argument, $match) === 1) {
+    if (preg_match('/^--(root|baseline|base-file)=(.*)$/', $argument, $match) === 1) {
         $options[$match[1]] = $match[2];
     } elseif ($argument === '--write-baseline') {
         $options['write-baseline'] = true;
@@ -231,8 +231,7 @@ foreach ($arguments as $argument) {
 }
 
 $root = rtrim((string) $options['root'], '/');
-$exclusions = $options['exclusions'] !== null ? loadExclusions((string) $options['exclusions']) : [];
-$files = $guard === 'baseline-growth' ? [] : array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => !in_array($file, $exclusions, true) && is_file($root . '/' . $file)));
+$files = $guard === 'baseline-growth' ? [] : array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => is_file($root . '/' . $file)));
 
 $violations = [];
 
@@ -291,7 +290,7 @@ switch ($guard) {
             exit(0);
         }
 
-        $baseline = $options['baseline'] !== null ? loadExclusions((string) $options['baseline']) : [];
+        $baseline = $options['baseline'] !== null ? loadLines((string) $options['baseline']) : [];
         $remaining = array_count_values($baseline);
         foreach ($current as $entry) {
             if (($remaining[$entry] ?? 0) > 0) {
@@ -311,7 +310,7 @@ switch ($guard) {
         if ($options['baseline'] === null || $options['base-file'] === null) {
             fail('baseline-growth needs --baseline and --base-file');
         }
-        $countLines = static fn (string $path): int => count(loadExclusions($path));
+        $countLines = static fn (string $path): int => count(loadLines($path));
         $before = $countLines((string) $options['base-file']);
         $after = $countLines((string) $options['baseline']);
         echo "baseline lines: base {$before}, branch {$after}\n";
@@ -321,7 +320,7 @@ switch ($guard) {
         break;
 
     default:
-        fail('usage: guard.php comments|dashes|messages|baseline-growth [--root=DIR] [--exclusions=FILE] [--baseline=FILE] [--write-baseline] [files...]');
+        fail('usage: guard.php comments|dashes|messages|baseline-growth [--root=DIR] [--baseline=FILE] [--write-baseline] [files...]');
 }
 
 if ($violations !== []) {
