@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9744e69c19e184d62f2949f1389c1e0a",
+    "content-hash": "834248c052f9099ca10ec02c8cfac5e7",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -1136,16 +1136,16 @@
         },
         {
             "name": "knplabs/knp-snappy",
-            "version": "v1.7.3",
+            "version": "v1.7.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KnpLabs/snappy.git",
-                "reference": "f749a7d2e0f1260f4a0f96925323e34ede898f1f"
+                "reference": "ff51742b24addf7ae44f53e46719120efca04cc9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/f749a7d2e0f1260f4a0f96925323e34ede898f1f",
-                "reference": "f749a7d2e0f1260f4a0f96925323e34ede898f1f",
+                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/ff51742b24addf7ae44f53e46719120efca04cc9",
+                "reference": "ff51742b24addf7ae44f53e46719120efca04cc9",
                 "shasum": ""
             },
             "require": {
@@ -1197,9 +1197,10 @@
             ],
             "support": {
                 "issues": "https://github.com/KnpLabs/snappy/issues",
-                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.3"
+                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.5"
             },
-            "time": "2026-07-29T11:03:07+00:00"
+            "time": "2026-12-13T02:37:31+00:00",
+            "published-time": "2026-12-13T02:39:35+00:00"
         },
         {
             "name": "knplabs/knp-snappy-bundle",
@@ -8771,7 +8772,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.2",
+        "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*"
     },

@@ -20,7 +20,7 @@ class TagI18n
     #[ORM\Column(length: 255)]
     private ?string $label = null;
 
-    #[ORM\ManyToOne(inversedBy: 'countryI18n')]
+    #[ORM\ManyToOne(inversedBy: 'tagI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
 

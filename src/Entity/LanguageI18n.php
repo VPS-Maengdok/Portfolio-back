@@ -26,7 +26,7 @@ class LanguageI18n
     #[ORM\Column(length: 255)]
     private ?string $level = null;
 
-    #[ORM\ManyToOne(inversedBy: 'countryI18n')]
+    #[ORM\ManyToOne(inversedBy: 'languageI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
 

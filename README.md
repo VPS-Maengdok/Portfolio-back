@@ -34,11 +34,17 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 Every pull request, and every push to `main` and `develop`, runs
 `.github/workflows/ci.yml`:
 
-- `composer validate`, `composer install`, `lint:container` and `lint:yaml config`;
+- `checks` job, with a `postgres:17` service: `composer validate`, `composer install`,
+  `lint:container`, `lint:yaml config`, creation of the test database, the migrations,
+  `doctrine:schema:validate` and the whole PHPUnit suite;
 - `composer audit` on `composer.lock`: fails on a high or critical advisory
   (lower severities are listed, not blocking);
 - a build of the production image (`docker/prod.Dockerfile`), not pushed;
-- a gitleaks secret scan of the new commits.
+- a gitleaks secret scan of the new commits;
+- the tests of the GHCR cleanup and published ports scripts, and the check of `docker-compose.prod.yaml`;
+- the conventions job: no comments outside the documented exceptions, no em dash, no hard-coded
+  validation or exception message, and a baseline that never grows;
+- commitlint on the commit messages (Conventional Commits).
 
 Each push to `main` publishes the production image to GitHub Container Registry,
 tagged `sha-<commit>` (`release.yml`). Deploys are manual and need an approval

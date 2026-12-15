@@ -17,6 +17,7 @@ Read this file before changing anything. The CI enforces most of it.
 - API envelope: `{request: {result, code, msg, key}, data}`, with the real HTTP status. `key` is a stable English translation key and the front translates it.
 - A quote request is saved in the database before any email is sent. Emails go through Symfony Messenger with a Doctrine transport.
 - The price estimate is recomputed on the server.
+- The native lazy objects of Doctrine (`enable_native_lazy_objects`) require PHP 8.4 or later; no `proxy_dir` and no `auto_generate_proxy_classes` are configured.
 
 ## Conventions enforced by the CI
 
@@ -69,7 +70,7 @@ Local run with Docker (the `portfolio_back` service reaches the shared PostgreSQ
 
 The database role of `DATABASE_URL` must be allowed to create databases. Re-run the migrate command after pulling new migrations.
 
-In CI, the `checks` job starts a `postgres:17` service (user, password and database `app`, the `serverVersion` of `doctrine.yaml`), sets `DATABASE_URL` to it, creates the test database, applies the migrations and then runs the whole suite. Without a reachable database, only `--exclude-group database` can pass.
+In CI, the `checks` job starts a `postgres:17` service (user, password and database `app`, the `serverVersion` of `doctrine.yaml`), sets `DATABASE_URL` to it, creates the test database, applies the migrations, runs `doctrine:schema:validate` and then runs the whole suite. Without a reachable database, only `--exclude-group database` can pass.
 
 Other CI jobs: `lint:container`, `lint:yaml`, `composer audit`, production image build, gitleaks and the compose port scripts in `.github/scripts/`.
 
