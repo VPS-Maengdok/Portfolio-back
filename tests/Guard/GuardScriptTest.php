@@ -182,6 +182,7 @@ final class GuardScriptTest extends TestCase
         self::assertSame(1, $status);
         self::assertStringContainsString('stale baseline entry', $output);
     }
+
     public function testBaselineCountsEachOccurrenceOfARepeatedLiteral(): void
     {
         $baseline = $this->directory . '/baseline.txt';
