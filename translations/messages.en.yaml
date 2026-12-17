@@ -27,3 +27,11 @@ success:
     created: "Resource successfully created."
     updated: "Resource successfully updated."
     deleted: "Resource successfully deleted."
+relation:
+    not_found: "A related resource was not found."
+    curriculum_missing: "No curriculum exists yet, create one first."
+i18n:
+    locale_required: "The locale is required."
+    locale_not_found: "The locale does not exist."
+    duplicate: "A translation already exists for this locale."
+    not_found: "The translation was not found."

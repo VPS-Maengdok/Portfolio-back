@@ -47,16 +47,3 @@ src/Controller/WorkTypeController.php|Work Type not found.
 src/Controller/WorkTypeController.php|WorkType not found.
 src/Controller/WorkTypeController.php|WorkType not found.
 src/Security/AccessTokenHandler.php|Invalid token
-src/Service/I18nService.php|.
-src/Service/I18nService.php|.
-src/Service/I18nService.php|Invalid Locale id
-src/Service/I18nService.php|Locale is required.
-src/Service/I18nService.php|This
-src/Service/I18nService.php|already has an i18n with the locale
-src/Service/I18nService.php|i18n with id
-src/Service/I18nService.php|not found.
-src/Service/RelationService.php|Could not find the most recent curriculum, maybe you forgot to create a curriculum.
-src/Service/RelationService.php|Curriculum not found.
-src/Service/RelationService.php|Unknown Repository key:
-src/Service/RelationService.php|not found.
-src/Service/RelationService.php|not found.

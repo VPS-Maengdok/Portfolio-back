@@ -6,6 +6,7 @@ use App\Entity\Locale;
 use App\Repository\LocaleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class I18nService
@@ -64,11 +65,11 @@ final class I18nService
     private function getLocale(?int $id): Locale
     {
         if ($id === null) {
-            throw new BadRequestHttpException('Locale is required.');
+            throw new BadRequestHttpException('i18n.locale_required');
         }
 
         if (!$locale = $this->localeRepository->find($id)) {
-            throw new NotFoundHttpException("Invalid Locale id $id.");
+            throw new NotFoundHttpException('i18n.locale_not_found');
         }
 
         return $locale;
@@ -77,7 +78,7 @@ final class I18nService
     private function assertNoDuplicate(object $entity, object $i18nRepository, Locale $locale, string $entityName): void
     {
         if ($i18nRepository->findOneBy([$entityName => $entity, 'locale' => $locale])) {
-            throw new BadRequestHttpException("This $entityName already has an i18n with the locale {$locale->getShortened()}.");
+            throw new ConflictHttpException('i18n.duplicate');
         }
 
     }
@@ -85,7 +86,7 @@ final class I18nService
     private function getExistingI18n(object $entity, int $id, object $i18nRepository, string $entityName): object
     {
         if (!$existing = $i18nRepository->findOneBy(['id' => $id, $entityName => $entity])) {
-            throw new NotFoundHttpException(ucfirst($entityName) . " i18n with id $id not found.");
+            throw new NotFoundHttpException('i18n.not_found');
         }
 
         return $existing;

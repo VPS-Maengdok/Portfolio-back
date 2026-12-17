@@ -65,13 +65,13 @@ class RelationService {
     {
         if ($dto->curriculum) {
             if (!$curriculum = $this->curriculumRepository->find($dto->curriculum)) {
-                throw new NotFoundHttpException('Curriculum not found.');
+                throw new NotFoundHttpException('relation.not_found');
             }
 
             $entity->setCurriculum($curriculum);
         } else {
             if(!$curriculum = $this->curriculumRepository->findOneBy([], ['createdAt' => 'DESC'])) {
-                throw new NotFoundHttpException('Could not find the most recent curriculum, maybe you forgot to create a curriculum.');
+                throw new NotFoundHttpException('relation.curriculum_missing');
             }
 
             $entity->setCurriculum($curriculum);
@@ -134,7 +134,7 @@ class RelationService {
             'technology'        => $this->technologyRepository,
             'visaAvailableFor'  => $this->countryRepository,
             'workType'          => $this->workTypeRepository,
-            default             => throw new NotFoundHttpException("Unknown Repository key: $key"),
+            default             => throw new LogicException('Unknown repository key ' . $key),
         };
     }
 
@@ -145,7 +145,7 @@ class RelationService {
 
         foreach ($ids as $id) {
             if (!$result = $repository->findOneById($id)) {
-                throw new NotFoundHttpException(ucfirst($key) . ' not found.');
+                throw new NotFoundHttpException('relation.not_found');
             }
 
             $entity->$add($result);
@@ -158,7 +158,7 @@ class RelationService {
         $set = $this->getMethod('set' . ucfirst($key), $entity);
 
         if (!$related = $repository->find($id)) {
-            throw new NotFoundHttpException(ucfirst($key) . ' not found.');
+            throw new NotFoundHttpException('relation.not_found');
         }
 
         $entity->$set($related);
