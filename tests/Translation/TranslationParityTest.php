@@ -19,7 +19,7 @@ final class TranslationParityTest extends TestCase
             "/Response::HTTP_[A-Z_]+\s*=>\s*'([^']+)'/",
         ],
         'validators' => [
-            "/message:\s*'([^']+)'/",
+            "/(?:message|maxMessage|notInRangeMessage):\s*'([^']+)'/",
         ],
     ];
 
