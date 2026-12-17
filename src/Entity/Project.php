@@ -26,6 +26,9 @@ class Project
     #[ORM\Column]
     private ?bool $isHidden = null;
 
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $durationWeeks = null;
+
     #[ORM\ManyToMany(targetEntity: Technology::class, inversedBy: 'projects')]
     private Collection $technology;
 
@@ -79,6 +82,18 @@ class Project
     public function setCreationDate(?\DateTimeImmutable $creationDate): static
     {
         $this->creationDate = $creationDate;
+
+        return $this;
+    }
+
+    public function getDurationWeeks(): ?int
+    {
+        return $this->durationWeeks;
+    }
+
+    public function setDurationWeeks(?int $durationWeeks): static
+    {
+        $this->durationWeeks = $durationWeeks;
 
         return $this;
     }
