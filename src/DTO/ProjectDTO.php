@@ -15,10 +15,10 @@ final class ProjectDTO
     #[Assert\Type('bool')]
     public ?bool $isHidden;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Range(min: 1, max: 520, notInRangeMessage: 'project.duration_weeks.invalid')]
     public ?int $durationWeeks = null;
 
+    #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Positive]
     public ?int $status = null;
 
