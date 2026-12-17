@@ -9,7 +9,6 @@ use App\Serializer\SkillSerializer;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
 use App\Service\SkillService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class SkillController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Skill $skill, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$skill) {
-            throw new Exception('Skill not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -84,10 +79,6 @@ class SkillController extends AbstractController
         )] SkillDTO $dto,
         Skill $skill
     ): JsonResponse {
-        if (!$skill) {
-            throw new Exception('Skill not found.');
-        }
-
         $skillService = $this->skillService->update($skill, $dto);
         $serializer = $this->skillSerializer->update($skillService);
 
@@ -97,10 +88,6 @@ class SkillController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Skill $skill): JsonResponse
     {
-        if (!$skill) {
-            throw new Exception('Skill not found.');
-        }
-
         $this->skillService->delete($skill);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

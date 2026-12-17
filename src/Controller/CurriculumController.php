@@ -18,7 +18,6 @@ use App\Serializer\CurriculumSerializer;
 use App\Service\CurriculumService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -68,10 +67,6 @@ class CurriculumController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Curriculum $curriculum, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$curriculum) {
-            throw new Exception('Curriculum not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $limit = filter_var($request->query->get('limit'), FILTER_VALIDATE_INT) ?: null;
@@ -117,10 +112,6 @@ class CurriculumController extends AbstractController
         )] CurriculumDTO $dto,
         Curriculum $curriculum
     ): JsonResponse {
-        if (!$curriculum) {
-            throw new Exception('Curriculum not found.');
-        }
-
         $curriculumService = $this->curriculumService->update($curriculum, $dto);
         $serializer = $this->curriculumSerializer->update($curriculumService);
 
@@ -130,10 +121,6 @@ class CurriculumController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Curriculum $curriculum): JsonResponse
     {
-        if (!$curriculum) {
-            throw new Exception('Curriculum not found.');
-        }
-
         $this->curriculumService->delete($curriculum);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

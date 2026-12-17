@@ -8,7 +8,6 @@ use App\Repository\LocaleRepository;
 use App\Serializer\LocaleSerializer;
 use App\Service\LocaleService;
 use App\Service\Shared\ApiResponseService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -35,10 +34,6 @@ class LocaleController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Locale $locale): JsonResponse
     {
-        if (!$locale) {
-            throw new Exception('Locale not found.');
-        }
-
         $serializer = LocaleSerializer::details($locale);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -67,10 +62,6 @@ class LocaleController extends AbstractController
         Locale $locale
     ): JsonResponse
     {
-        if (!$locale) {
-            throw new Exception('Locale not found.');
-        }
-
         $localeService = $this->localeService->update($locale, $dto);
         $serializer = LocaleSerializer::update($localeService);
 
@@ -80,10 +71,6 @@ class LocaleController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Locale $locale): JsonResponse
     {
-        if (!$locale) {
-            throw new Exception('Locale not found.');
-        }
-
         $this->localeService->delete($locale);
         
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

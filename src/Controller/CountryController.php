@@ -9,7 +9,6 @@ use App\Serializer\CountrySerializer;
 use App\Service\CountryService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class CountryController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Country $country, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$country) {
-            throw new Exception('Company not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -80,10 +75,6 @@ class CountryController extends AbstractController
         )] CountryDTO $dto,
         Country $country
     ): JsonResponse {
-        if (!$country) {
-            throw new Exception('Country not found.');
-        }
-
         $countryService = $this->countryService->update($country, $dto);
         $serializer = $this->countrySerializer->update($countryService);
 
@@ -93,10 +84,6 @@ class CountryController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Country $country): JsonResponse
     {
-        if (!$country) {
-            throw new Exception('Country not found.');
-        }
-
         $this->countryService->delete($country);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

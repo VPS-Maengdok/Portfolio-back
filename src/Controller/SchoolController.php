@@ -9,7 +9,6 @@ use App\Serializer\SchoolSerializer;
 use App\Service\SchoolService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class SchoolController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, School $school, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$school) {
-            throw new Exception('School not found.');
-        }
-
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->schoolRepository->findOneWithLocale($school->getId(), $lang->getId());
 
@@ -77,10 +72,6 @@ class SchoolController extends AbstractController
         )] SchoolDTO $dto,
         School $school
     ): JsonResponse {
-        if (!$school) {
-            throw new Exception('School not found.');
-        }
-
         $schoolService = $this->schoolService->update($school, $dto);
         $serializer = $this->schoolSerializer->update($schoolService);
 
@@ -90,10 +81,6 @@ class SchoolController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(School $school): JsonResponse
     {
-        if (!$school) {
-            throw new Exception('School not found.');
-        }
-
         $this->schoolService->delete($school);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

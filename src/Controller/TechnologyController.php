@@ -8,7 +8,6 @@ use App\Repository\TechnologyRepository;
 use App\Serializer\TechnologySerializer;
 use App\Service\Shared\ApiResponseService;
 use App\Service\TechnologyService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -36,10 +35,6 @@ class TechnologyController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Technology $technology): JsonResponse
     {
-        if (!$technology) {
-            throw new Exception('Technology not found.');
-        }
-
         $serializer = $this->technologySerializer->details($technology);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -68,10 +63,6 @@ class TechnologyController extends AbstractController
         Technology $technology
     ): JsonResponse
     {
-        if (!$technology) {
-            throw new Exception('Technology not found.');
-        }
-
         $technologyService = $this->technologyService->update($technology, $dto);
         $serializer = $this->technologySerializer->update($technologyService);
 
@@ -81,10 +72,6 @@ class TechnologyController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Technology $technology): JsonResponse
     {
-        if (!$technology) {
-            throw new Exception('Technology not found.');
-        }
-
         $this->technologyService->delete($technology);
         
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

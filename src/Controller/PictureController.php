@@ -8,7 +8,6 @@ use App\Repository\PictureRepository;
 use App\Serializer\PictureSerializer;
 use App\Service\PictureService;
 use App\Service\Shared\ApiResponseService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,10 +37,6 @@ class PictureController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Picture $picture): JsonResponse
     {
-        if (!$picture) {
-            throw new Exception('Picture not found.');
-        }
-
         $data = $this->pictureRepository->findOneById($picture->getId());
         $serializer = PictureSerializer::details($data);
 
@@ -71,10 +66,6 @@ class PictureController extends AbstractController
         Picture $picture
     ): JsonResponse
     {
-        if (!$picture) {
-            throw new Exception('Picture not found.');
-        }
-
         $updatedPicture = $this->pictureService->update($picture, $dto, $file);
         $serializer = $this->pictureSerializer->update($updatedPicture);
 
@@ -84,10 +75,6 @@ class PictureController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Picture $picture): JsonResponse
     {
-        if (!$picture) {
-            throw new Exception('Picture not found.');
-        }
-
         $this->pictureService->delete($picture);
         
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

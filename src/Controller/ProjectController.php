@@ -9,7 +9,6 @@ use App\Serializer\ProjectSerializer;
 use App\Service\ProjectService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class ProjectController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Project $project, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$project) {
-            throw new Exception('Project not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -85,10 +80,6 @@ class ProjectController extends AbstractController
         )] ProjectDTO $dto,
         Project $project
     ): JsonResponse {
-        if (!$project) {
-            throw new Exception('Project not found.');
-        }
-
         $projectService = $this->projectService->update($project, $dto);
         $serializer = $this->projectSerializer->update($projectService);
 
@@ -98,10 +89,6 @@ class ProjectController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Project $project): JsonResponse
     {
-        if (!$project) {
-            throw new Exception('Project not found.');
-        }
-
         $this->projectService->delete($project);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

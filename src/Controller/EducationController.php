@@ -9,7 +9,6 @@ use App\Serializer\EducationSerializer;
 use App\Service\EducationService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class EducationController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Education $education, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$education) {
-            throw new Exception('Education not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -80,10 +75,6 @@ class EducationController extends AbstractController
         )] EducationDTO $dto,
         Education $education
     ): JsonResponse {
-        if (!$education) {
-            throw new Exception('Education not found.');
-        }
-
         $educationService = $this->educationService->update($education, $dto);
         $serializer = $this->educationSerializer->update($educationService);
 
@@ -93,10 +84,6 @@ class EducationController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Education $education): JsonResponse
     {
-        if (!$education) {
-            throw new Exception('Education not found.');
-        }
-
         $this->educationService->delete($education);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

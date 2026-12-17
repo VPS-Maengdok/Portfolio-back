@@ -19,7 +19,7 @@ class AccessTokenHandler implements AccessTokenHandlerInterface
             ->findOneBy(['token' => $accessToken]);
 
         if (!$token || $token->getExpiresAt() < new DateTimeImmutable()) {
-            throw new AuthenticationException('Invalid token');
+            throw new AuthenticationException('auth.invalid_token');
         }
 
         $userIdentifier = $token->getUser()->getUserIdentifier();

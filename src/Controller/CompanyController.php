@@ -9,7 +9,6 @@ use App\Serializer\CompanySerializer;
 use App\Service\Shared\ApiResponseService;
 use App\Service\CompanyService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class CompanyController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Company $company, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$company) {
-            throw new Exception('Company not found.');
-        }
-
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->companyRepository->findOneWithLocale($company->getId(), $lang->getId());
 
@@ -79,10 +74,6 @@ class CompanyController extends AbstractController
         Company $company
     ): JsonResponse
     {
-        if (!$company) {
-            throw new Exception('Company not found.');
-        }
-
         $companyService = $this->companyService->update($company, $dto);
         $serializer = $this->companySerializer->update($companyService);
 
@@ -92,10 +83,6 @@ class CompanyController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Company $company): JsonResponse
     {
-        if (!$company) {
-            throw new Exception('Company not found.');
-        }
-
         $this->companyService->delete($company);
         
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
