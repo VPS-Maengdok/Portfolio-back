@@ -101,12 +101,13 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
 
     public function testDurationAloneMakesTheCaseStudyAvailable(): void
     {
-        $this->createCaseStudyProject(6, []);
+        $project = $this->createCaseStudyProject(6, []);
 
         $this->client->request('GET', '/project/?locale=fr');
 
         self::assertResponseStatusCodeSame(200);
-        $caseStudy = $this->json()['data'][0]['caseStudy'];
+        $entries = array_values(array_filter($this->json()['data'], static fn (array $e): bool => $e['id'] === $project->getId()));
+        $caseStudy = $entries[0]['caseStudy'];
         self::assertSame(6, $caseStudy['durationWeeks']);
         self::assertNull($caseStudy['problem']);
     }
@@ -177,5 +178,42 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('error.validation_failed', $this->json()['request']['key']);
+    }
+
+    public function testCaseStudyIsReturnedInKorean(): void
+    {
+        $project = (new Project())
+            ->setIsHidden(false)
+            ->setCreationDate(new \DateTimeImmutable('2024-01-02'))
+            ->setDurationWeeks(1);
+        $this->em->persist($project);
+        $translation = (new ProjectI18n())
+            ->setLabel('Case ko')
+            ->setSlug('case-ko')
+            ->setLocale($this->locale('ko'))
+            ->setRole('개발자');
+        $project->addI18n($translation);
+        $this->em->persist($translation);
+        $this->em->flush();
+        $this->em->clear();
+
+        $this->client->request('GET', '/project/' . $project->getId() . '?locale=ko');
+
+        self::assertResponseStatusCodeSame(200);
+        $caseStudy = $this->json()['data']['caseStudy'];
+        self::assertSame('개발자', $caseStudy['role']);
+        self::assertSame(1, $caseStudy['durationWeeks']);
+    }
+
+    public function testAdminCreateRejectsADurationOfTheWrongType(): void
+    {
+        $token = $this->createToken(['ROLE_ADMIN']);
+
+        foreach (['abc', 1.5] as $duration) {
+            $this->send('POST', '/project/?locale=en', $this->adminPayload(['durationWeeks' => $duration]), $token);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame('error.validation_failed', $this->json()['request']['key']);
+        }
     }
 }
