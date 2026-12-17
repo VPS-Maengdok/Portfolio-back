@@ -5,3 +5,10 @@ picture:
 company:
     url:
         invalid: "올바른 URL이 아닙니다."
+
+project:
+    duration_weeks:
+        invalid: "기간은 1주에서 520주 사이의 정수여야 합니다."
+    case_study:
+        too_long: "이 텍스트가 너무 깁니다(최대 10000자)."
+        role_too_long: "역할이 너무 깁니다(최대 255자)."
