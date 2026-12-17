@@ -16,8 +16,8 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 
 ## Production image
 
-- `docker/prod.Dockerfile`: `dunglas/frankenphp` (PHP 8.4, Debian bookworm for
-  wkhtmltopdf), extensions `pdo_pgsql`, `intl`, `opcache`, runs as `www-data`.
+- `docker/prod.Dockerfile`: `dunglas/frankenphp` (PHP 8.4, Debian bookworm),
+  extensions `pdo_pgsql`, `intl`, `opcache`, runs as `www-data`.
 - No secret in the image: `.env`, `.env.dev` and `public/uploads` are excluded by
   `.dockerignore`; the image only contains a `.env` with `APP_ENV=prod`.
   Every real value comes from `env_file: .env` in `docker-compose.prod.yaml`.

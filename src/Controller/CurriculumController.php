@@ -18,12 +18,10 @@ use App\Serializer\CurriculumSerializer;
 use App\Service\CurriculumService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use App\Service\Shared\PdfGenerator;
 use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -161,37 +159,6 @@ class CurriculumController extends AbstractController
         );
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
     }
-
-    #[Route('/pdf/{id}', name: '_pdf', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function previewPDF(Curriculum $curriculum, Request $request, LocaleRequestService $localeRequestService, PdfGenerator $generator): Response
-    {
-        $disposition = $request->query->get('download') === '1'
-            ? 'attachment'
-            : 'inline';
-        $lang = $localeRequestService->getLocaleFromRequest($request);
-        $limit = filter_var($request->query->get('limit'), FILTER_VALIDATE_INT) ?: null;
-
-        $data = $this->curriculumRepository->findOneWithLocale($curriculum->getId(), $lang->getId());
-
-        if (!$data) {
-            throw new NotFoundHttpException();
-        }
-
-        $collections = $this->fetchCollections($curriculum->getId(), $lang->getId(), $limit);
-        $pdf = $generator->generate($data, $collections, $lang->getShortened());
-
-        return new Response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => sprintf(
-                '%s; filename="%s %s resume %s.pdf"',
-                $disposition,
-                $data->getFirstname(),
-                $data->getLastname(),
-                $lang->getShortened()
-            ),
-        ]);
-    }
-
 
     private function fetchCollections(int $curriculum, int $locale, ?int $limit = null): array
     {

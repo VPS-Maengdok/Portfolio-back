@@ -11,6 +11,7 @@ const INLINE_COMMENT_ALLOWED = '/^#\s*(v?\d+(\.\d+)*(-[\w.]+)?|shellcheck\s.*)$/
 const COMMENT_FILE_PATTERN = '/(\.(ya?ml|sh|bash|twig|xml|dist|sample|test|gitignore|dockerignore)|Dockerfile|Caddyfile|\.env[\w.]*)$/';
 const TEXT_FILE_PATTERN = '/\.(php|ya?ml|sh|bash|twig|xml|dist|sample|test|json|md|gitignore|dockerignore)$|Dockerfile$|Caddyfile$|\.env[\w.]*$/';
 const MESSAGE_SCOPE = '#^src/#';
+const TEMPLATE_SCOPE = '#^templates/.*\.twig$#';
 
 function fail(string $message): never
 {
@@ -33,7 +34,7 @@ function listFiles(string $root, array $explicit): array
     return $output;
 }
 
-function loadExclusions(string $path): array
+function loadLines(string $path): array
 {
     if (!is_file($path)) {
         return [];
@@ -105,6 +106,95 @@ function textComments(string $source, string $path): array
         $stripped = stripQuoted($line);
         if (preg_match('/\s(#.*)$/', $stripped, $match) === 1 && preg_match(INLINE_COMMENT_ALLOWED, $match[1]) !== 1) {
             $found[] = [$number, trim($line)];
+        }
+    }
+
+    return $found;
+}
+
+function stripTwigCalls(string $expression): string
+{
+    while (preg_match('/(?:\|\s*(?:date|join|split|replace|trans)|\battribute|_self\.\w+)\s*\(/', $expression, $match, PREG_OFFSET_CAPTURE) === 1) {
+        $start = $match[0][1];
+        $end = $start + strlen($match[0][0]);
+        $length = strlen($expression);
+        $depth = 1;
+        $quote = null;
+
+        for (; $end < $length && $depth > 0; $end++) {
+            $char = $expression[$end];
+            if ($quote !== null) {
+                if ($char === '\\') {
+                    $end++;
+                } elseif ($char === $quote) {
+                    $quote = null;
+                }
+            } elseif ($char === '"' || $char === "'") {
+                $quote = $char;
+            } elseif ($char === '(') {
+                $depth++;
+            } elseif ($char === ')') {
+                $depth--;
+            }
+        }
+
+        $expression = substr($expression, 0, $start) . ' ' . substr($expression, $end);
+    }
+
+    return $expression;
+}
+
+function hasVisibleLetters(string $text): bool
+{
+    $text = preg_replace('/&(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);/', ' ', $text);
+
+    return preg_match('/\p{L}/u', $text) === 1;
+}
+
+function hasDisplayedLiteral(string $expression): bool
+{
+    $expression = preg_replace('/(?:==|!=)\s*(?:\'[^\']*\'|"[^"]*")/', ' ', stripTwigCalls($expression));
+    preg_match_all('/\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)"/', $expression, $matches);
+
+    foreach (array_merge($matches[1], $matches[2]) as $value) {
+        if ($value !== '' && preg_match('/\p{L}/u', $value) === 1 && preg_match(KEY_PATTERN, $value) !== 1) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function templateLiterals(string $source): array
+{
+    $blank = static fn (array $match): string => preg_replace('/[^\n]/', ' ', $match[0]);
+    $source = preg_replace_callback('/<style\b.*?<\/style>|\{#.*?#\}/s', $blank, $source);
+    $lineOf = static fn (int $offset): int => substr_count($source, "\n", 0, $offset) + 1;
+    $summary = static fn (string $text): string => trim(preg_replace('/\s+/', ' ', $text));
+    $found = [];
+
+    preg_match_all('/<[a-zA-Z][^>]*>/', $source, $tags, PREG_OFFSET_CAPTURE);
+    foreach ($tags[0] as [$tag, $offset]) {
+        preg_match_all('/\b(?:alt|title|aria-label|placeholder)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $tag, $attributes, PREG_SET_ORDER);
+        foreach ($attributes as $attribute) {
+            $value = preg_replace('/\{\{.*?\}\}|\{%.*?%\}/s', ' ', ($attribute[1] ?? '') . ($attribute[2] ?? ''));
+            if (hasVisibleLetters($value)) {
+                $found[] = [$lineOf($offset), $summary($attribute[0])];
+            }
+        }
+    }
+
+    preg_match_all('/\{\{.*?\}\}|\{%-?\s*set\b.*?%\}/s', $source, $expressions, PREG_OFFSET_CAPTURE);
+    foreach ($expressions[0] as [$expression, $offset]) {
+        if (hasDisplayedLiteral($expression)) {
+            $found[] = [$lineOf($offset), $summary($expression)];
+        }
+    }
+
+    $blanked = preg_replace_callback('/\{\{.*?\}\}|\{%.*?%\}|<[^>]*>/s', $blank, $source);
+    foreach (explode("\n", $blanked) as $index => $line) {
+        if (hasVisibleLetters($line)) {
+            $found[] = [$index + 1, $summary($line)];
         }
     }
 
@@ -198,11 +288,11 @@ function messageLiterals(string $source): array
 
 $arguments = array_slice($argv, 1);
 $guard = array_shift($arguments) ?? '';
-$options = ['root' => getcwd(), 'exclusions' => null, 'baseline' => null, 'base-file' => null, 'write-baseline' => false];
+$options = ['root' => getcwd(), 'baseline' => null, 'base-file' => null, 'write-baseline' => false];
 $files = [];
 
 foreach ($arguments as $argument) {
-    if (preg_match('/^--(root|exclusions|baseline|base-file)=(.*)$/', $argument, $match) === 1) {
+    if (preg_match('/^--(root|baseline|base-file)=(.*)$/', $argument, $match) === 1) {
         $options[$match[1]] = $match[2];
     } elseif ($argument === '--write-baseline') {
         $options['write-baseline'] = true;
@@ -212,8 +302,7 @@ foreach ($arguments as $argument) {
 }
 
 $root = rtrim((string) $options['root'], '/');
-$exclusions = loadExclusions($options['exclusions'] ?? __DIR__ . '/pdf-lot-exclusions.txt');
-$files = $guard === 'baseline-growth' ? [] : array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => !in_array($file, $exclusions, true) && is_file($root . '/' . $file)));
+$files = $guard === 'baseline-growth' ? [] : array_values(array_filter(listFiles($root, $files), static fn (string $file): bool => is_file($root . '/' . $file)));
 
 $violations = [];
 
@@ -250,6 +339,13 @@ switch ($guard) {
     case 'messages':
         $current = [];
         foreach ($files as $file) {
+            if (preg_match(TEMPLATE_SCOPE, $file) === 1) {
+                foreach (templateLiterals(file_get_contents($root . '/' . $file)) as [$line, $text]) {
+                    $current[] = $file . '|' . $text;
+                }
+                continue;
+            }
+
             if (!str_ends_with($file, '.php') || preg_match(MESSAGE_SCOPE, $file) !== 1) {
                 continue;
             }
@@ -265,7 +361,7 @@ switch ($guard) {
             exit(0);
         }
 
-        $baseline = $options['baseline'] !== null ? loadExclusions((string) $options['baseline']) : [];
+        $baseline = $options['baseline'] !== null ? loadLines((string) $options['baseline']) : [];
         $remaining = array_count_values($baseline);
         foreach ($current as $entry) {
             if (($remaining[$entry] ?? 0) > 0) {
@@ -285,7 +381,7 @@ switch ($guard) {
         if ($options['baseline'] === null || $options['base-file'] === null) {
             fail('baseline-growth needs --baseline and --base-file');
         }
-        $countLines = static fn (string $path): int => count(loadExclusions($path));
+        $countLines = static fn (string $path): int => count(loadLines($path));
         $before = $countLines((string) $options['base-file']);
         $after = $countLines((string) $options['baseline']);
         echo "baseline lines: base {$before}, branch {$after}\n";
@@ -295,7 +391,7 @@ switch ($guard) {
         break;
 
     default:
-        fail('usage: guard.php comments|dashes|messages|baseline-growth [--root=DIR] [--exclusions=FILE] [--baseline=FILE] [--write-baseline] [files...]');
+        fail('usage: guard.php comments|dashes|messages|baseline-growth [--root=DIR] [--baseline=FILE] [--write-baseline] [files...]');
 }
 
 if ($violations !== []) {

@@ -29,7 +29,7 @@ final class GuardScriptTest extends TestCase
         }
 
         $command = array_merge(
-            [PHP_BINARY, dirname(__DIR__, 2) . '/.github/guards/guard.php', $guard, '--root=' . $this->directory, '--exclusions=/dev/null'],
+            [PHP_BINARY, dirname(__DIR__, 2) . '/.github/guards/guard.php', $guard, '--root=' . $this->directory],
             $extra,
             array_keys($files),
         );
@@ -108,24 +108,6 @@ final class GuardScriptTest extends TestCase
         self::assertSame(0, $status, $output);
     }
 
-    public function testExcludedFileIsSkipped(): void
-    {
-        $exclusions = $this->directory . '/exclusions.txt';
-        file_put_contents($exclusions, "templates/a.twig\n");
-        (new Filesystem())->mkdir($this->directory . '/templates');
-        file_put_contents($this->directory . '/templates/a.twig', "a \u{2014} b\n");
-
-        $process = proc_open(
-            [PHP_BINARY, dirname(__DIR__, 2) . '/.github/guards/guard.php', 'dashes', '--root=' . $this->directory, '--exclusions=' . $exclusions, 'templates/a.twig'],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-        );
-        stream_get_contents($pipes[1]);
-        stream_get_contents($pipes[2]);
-
-        self::assertSame(0, proc_close($process));
-    }
-
     public static function hardCodedMessages(): iterable
     {
         yield 'constraint message' => ["<?php\n#[Assert\\NotBlank(message: 'Must not be blank.')]\nclass A {}\n"];
@@ -169,6 +151,49 @@ final class GuardScriptTest extends TestCase
         self::assertSame(0, $status, $output);
     }
 
+    public static function hardCodedTemplates(): iterable
+    {
+        yield 'text node' => ["<p>Hello</p>\n"];
+        yield 'alt attribute' => ["<img src=\"a.png\" alt=\"Portrait of me\">\n"];
+        yield 'title attribute' => ["<a href=\"#\" title='Open it'>{{ label }}</a>\n"];
+        yield 'aria-label attribute' => ["<button aria-label=\"Close\"></button>\n"];
+        yield 'placeholder attribute' => ["<input placeholder=\"Your name\">\n"];
+        yield 'string literal output' => ["<p>{{ 'Present' }}</p>\n"];
+        yield 'default filter literal' => ["<p>{{ value|default('N/A') }}</p>\n"];
+        yield 'ternary literal' => ["<p>{{ done ? 'Yes' : 'No' }}</p>\n"];
+        yield 'set literal' => ["{% set title = 'Welcome' %}\n"];
+        yield 'literal next to a translation' => ["<p>{{ 'resume.role'|trans({}, null, lang) ~ 'Extra' }}</p>\n"];
+    }
+
+    #[DataProvider('hardCodedTemplates')]
+    public function testHardCodedTemplateTextIsRejected(string $template): void
+    {
+        [$status, $output] = $this->guard('messages', ['templates/a.html.twig' => $template], ['--baseline=/dev/null']);
+
+        self::assertSame(1, $status, $output);
+        self::assertStringContainsString('templates/a.html.twig|', $output);
+    }
+
+    public static function acceptedTemplates(): iterable
+    {
+        yield 'entities only' => ["<p>&nbsp;&amp;&#169;&#xA9;</p>\n"];
+        yield 'translated attributes' => ["<img alt=\"{{ 'resume.role'|trans({}, null, lang) }}\" title=\"{{ label }}\">\n"];
+        yield 'technical arguments' => ["{% set d = date|date('Y-m') %}{% set p = u|split('/')[0] %}<p>{{ items|join(', ') }}</p>\n"];
+        yield 'replace map' => ["{% set t = url|replace({'https://': '', 'http://': ''}) %}\n"];
+        yield 'comparison and macro call' => ["<p>{{ lang == 'ko' ? a : b }}{{ _self.field(x, 'description', true) }}</p>\n"];
+        yield 'translation with parameters' => ["<p>{{ 'resume.mobility'|trans({'%countries%': list|join(', ')}, null, lang) }}</p>\n"];
+        yield 'style block' => ["<style>a { font-family: 'DejaVu Sans'; }</style>\n"];
+        yield 'symbols only' => ["<p>@ | - /</p>{{ '/' ~ x }}{{ '' }}\n"];
+    }
+
+    #[DataProvider('acceptedTemplates')]
+    public function testTranslatedTemplatesPass(string $template): void
+    {
+        [$status, $output] = $this->guard('messages', ['templates/a.html.twig' => $template], ['--baseline=/dev/null']);
+
+        self::assertSame(0, $status, $output);
+    }
+
     public function testBaselineAllowsKnownLiteralsAndFailsWhenStale(): void
     {
         $baseline = $this->directory . '/baseline.txt';
@@ -181,6 +206,7 @@ final class GuardScriptTest extends TestCase
         self::assertSame(1, $status);
         self::assertStringContainsString('stale baseline entry', $output);
     }
+
     public function testBaselineCountsEachOccurrenceOfARepeatedLiteral(): void
     {
         $baseline = $this->directory . '/baseline.txt';

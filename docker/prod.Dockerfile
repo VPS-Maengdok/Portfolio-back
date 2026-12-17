@@ -16,11 +16,6 @@ FROM dunglas/frankenphp:1.13.4-php8.4.27-bookworm AS php
 
 RUN install-php-extensions pdo_pgsql intl
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      wkhtmltopdf \
-      fonts-noto-cjk \
-    && rm -rf /var/lib/apt/lists/*
-
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && { \
   echo "expose_php=Off"; \

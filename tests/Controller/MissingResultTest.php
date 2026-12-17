@@ -95,17 +95,4 @@ final class MissingResultTest extends TestCase
         $this->expectException(NotFoundHttpException::class);
         $this->controller('Curriculum')->detailsFirstCurriculum(Request::create('/'), $this->localeRequestService());
     }
-
-    public function testCurriculumPdfWithoutTranslationIsNotFound(): void
-    {
-        $curriculum = $this->withId(new \App\Entity\Curriculum(), 1);
-
-        $this->expectException(NotFoundHttpException::class);
-        $this->controller('Curriculum')->previewPDF(
-            $curriculum,
-            Request::create('/'),
-            $this->localeRequestService(),
-            (new \ReflectionClass(\App\Service\Shared\PdfGenerator::class))->newInstanceWithoutConstructor(),
-        );
-    }
 }
