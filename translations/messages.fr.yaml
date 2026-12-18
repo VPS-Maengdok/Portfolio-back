@@ -36,3 +36,7 @@ i18n:
     locale_not_found: "La langue n'existe pas."
     duplicate: "Une traduction existe déjà pour cette langue."
     not_found: "La traduction est introuvable."
+command:
+    access_token_purge:
+        description: "Supprime les jetons d'accès d'administration expirés."
+        done: "Jetons expirés supprimés : %count%."

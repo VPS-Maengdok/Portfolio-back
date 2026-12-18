@@ -36,3 +36,7 @@ i18n:
     locale_not_found: "The locale does not exist."
     duplicate: "A translation already exists for this locale."
     not_found: "The translation was not found."
+command:
+    access_token_purge:
+        description: "Delete the expired administration access tokens."
+        done: "Expired tokens deleted: %count%."

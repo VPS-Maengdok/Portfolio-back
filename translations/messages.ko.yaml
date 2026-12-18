@@ -36,3 +36,7 @@ i18n:
     locale_not_found: "해당 언어가 존재하지 않습니다."
     duplicate: "이 언어의 번역이 이미 존재합니다."
     not_found: "번역을 찾을 수 없습니다."
+command:
+    access_token_purge:
+        description: "만료된 관리자 액세스 토큰을 삭제합니다."
+        done: "삭제된 만료 토큰 수: %count%."

@@ -14,6 +14,7 @@ final class TranslationParityTest extends TestCase
     private const USAGE_PATTERNS = [
         'messages' => [
             "/'msg'\s*=>\s*'([^']+)'/",
+            "/->trans\(\s*'([^']+)'/",
             "/Exception\(\s*(?:'[A-Za-z]+',\s*)?'([^']+)'/",
             "/const\s+(?:ERROR_[A-Z_]+|GENERIC_MESSAGE)\s*=\s*'([^']+)'/",
             "/Response::HTTP_[A-Z_]+\s*=>\s*'([^']+)'/",
