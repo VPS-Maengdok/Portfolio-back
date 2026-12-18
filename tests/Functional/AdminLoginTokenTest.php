@@ -82,6 +82,16 @@ final class AdminLoginTokenTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(200);
     }
 
+    public function testExpiredTokenIsRejected(): void
+    {
+        $rawToken = $this->createToken(['ROLE_ADMIN'], '-1 hour');
+
+        $this->client->request('GET', '/user/me?locale=en', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $rawToken]);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame('auth.invalid_token', $this->json()['request']['key']);
+    }
+
     public function testStoredHashIsNotAcceptedAsAToken(): void
     {
         $user = $this->createAdmin();
