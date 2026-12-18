@@ -72,6 +72,7 @@ final class ProjectService
     {
         return $project
             ->setCreationDate($dto->creationDate)
+            ->setDurationWeeks($dto->durationWeeks)
             ->setIsHidden($dto->isHidden);
     }
 
@@ -83,6 +84,17 @@ final class ProjectService
             ->setDescription($dto->description)
             ->setShortDescription($dto->shortDescription)
             ->setCvDescription($dto->cvDescription)
+            ->setProblem($this->blankToNull($dto->problem))
+            ->setSolution($this->blankToNull($dto->solution))
+            ->setResult($this->blankToNull($dto->result))
+            ->setRole($this->blankToNull($dto->role))
             ->setLocale($locale);
+    }
+
+    private function blankToNull(?string $value): ?string
+    {
+        $value = null === $value ? null : trim($value);
+
+        return $value === '' ? null : $value;
     }
 }

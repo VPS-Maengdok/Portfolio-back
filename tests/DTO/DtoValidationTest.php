@@ -127,4 +127,69 @@ final class DtoValidationTest extends KernelTestCase
         $dto->isHidden = null;
         self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
     }
+
+    private function caseStudyProject(): ProjectDTO
+    {
+        $i18n = new ProjectI18nDTO();
+        $i18n->label = 'a';
+        $i18n->slug = 'a';
+        $i18n->description = 'd';
+        $i18n->shortDescription = 's';
+        $i18n->cvDescription = 'c';
+        $i18n->locale = 1;
+
+        $dto = new ProjectDTO();
+        $dto->creationDate = new \DateTimeImmutable('2024-01-01');
+        $dto->isHidden = false;
+        $dto->status = 1;
+        $dto->i18n = [$i18n];
+
+        return $dto;
+    }
+
+    public function testCaseStudyFieldsAreOptional(): void
+    {
+        self::assertCount(0, $this->validator()->validate($this->caseStudyProject(), null, self::CREATE));
+    }
+
+    public function testCaseStudyFieldsAreAcceptedWhenValid(): void
+    {
+        $dto = $this->caseStudyProject();
+        $dto->durationWeeks = 12;
+        $dto->i18n[0]->problem = 'Problem';
+        $dto->i18n[0]->solution = 'Solution';
+        $dto->i18n[0]->result = 'Result';
+        $dto->i18n[0]->role = 'Lead developer';
+
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+    }
+
+    public function testDurationWeeksOutOfRangeIsRejectedWithATranslationKey(): void
+    {
+        foreach ([0, -3, 521] as $weeks) {
+            $dto = $this->caseStudyProject();
+            $dto->durationWeeks = $weeks;
+
+            $violations = $this->validator()->validate($dto, null, self::CREATE);
+
+            self::assertCount(1, $violations);
+            self::assertSame('durationWeeks', $violations[0]->getPropertyPath());
+            self::assertSame('project.duration_weeks.invalid', $violations[0]->getMessageTemplate());
+        }
+    }
+
+    public function testTooLongCaseStudyTextsAreRejected(): void
+    {
+        $dto = $this->caseStudyProject();
+        $dto->i18n[0]->problem = str_repeat('a', 10001);
+        $dto->i18n[0]->role = str_repeat('a', 256);
+
+        $templates = [];
+        foreach ($this->validator()->validate($dto, null, self::CREATE) as $violation) {
+            $templates[] = $violation->getMessageTemplate();
+        }
+        sort($templates);
+
+        self::assertSame(['project.case_study.role_too_long', 'project.case_study.too_long'], $templates);
+    }
 }

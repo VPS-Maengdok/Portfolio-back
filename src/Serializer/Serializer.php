@@ -86,7 +86,7 @@ class Serializer
         return $result;
     }
 
-    private function first18nWithLocale(Collection $i18n, ?int $localeId): ?object
+    protected function first18nWithLocale(Collection $i18n, ?int $localeId): ?object
     {
         if (!$i18n || $localeId === null) {
             return $this->first18nIteration($i18n);

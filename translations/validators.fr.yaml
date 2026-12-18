@@ -5,3 +5,10 @@ picture:
 company:
     url:
         invalid: "URL invalide."
+
+project:
+    duration_weeks:
+        invalid: "La durée doit être un nombre entier de semaines compris entre 1 et 520."
+    case_study:
+        too_long: "Ce texte est trop long (10000 caractères maximum)."
+        role_too_long: "Le rôle est trop long (255 caractères maximum)."

@@ -33,6 +33,18 @@ class ProjectI18n
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $cvDescription = null;
 
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $problem = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $solution = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $result = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $role = null;
+
     #[ORM\ManyToOne(inversedBy: 'projectI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
@@ -91,6 +103,54 @@ class ProjectI18n
     public function setCvDescription(?string $cvDescription): static
     {
         $this->cvDescription = $cvDescription;
+
+        return $this;
+    }
+
+    public function getProblem(): ?string
+    {
+        return $this->problem;
+    }
+
+    public function setProblem(?string $problem): static
+    {
+        $this->problem = $problem;
+
+        return $this;
+    }
+
+    public function getSolution(): ?string
+    {
+        return $this->solution;
+    }
+
+    public function setSolution(?string $solution): static
+    {
+        $this->solution = $solution;
+
+        return $this;
+    }
+
+    public function getResult(): ?string
+    {
+        return $this->result;
+    }
+
+    public function setResult(?string $result): static
+    {
+        $this->result = $result;
+
+        return $this;
+    }
+
+    public function getRole(): ?string
+    {
+        return $this->role;
+    }
+
+    public function setRole(?string $role): static
+    {
+        $this->role = $role;
 
         return $this;
     }
