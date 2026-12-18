@@ -23,6 +23,7 @@ auth:
     invalid_token: "인증 토큰이 올바르지 않습니다."
     unauthorized: "이 리소스에 접근할 권한이 없습니다."
     disconnected: "로그아웃되었습니다."
+    logged_in: "로그인되었습니다."
 success:
     created: "리소스가 생성되었습니다."
     updated: "리소스가 수정되었습니다."
