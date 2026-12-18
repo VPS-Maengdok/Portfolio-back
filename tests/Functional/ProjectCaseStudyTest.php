@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Curriculum;
 use App\Entity\Project;
 use App\Entity\ProjectI18n;
 use PHPUnit\Framework\Attributes\Group;
@@ -37,6 +38,20 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
         $this->em->clear();
 
         return $project;
+    }
+
+    private function createCurriculum(): void
+    {
+        $curriculum = (new Curriculum())
+            ->setFirstname('Example')
+            ->setLastname('Person')
+            ->setCity('Example city')
+            ->setIsFreelance(false)
+            ->setIsAvailable(true)
+            ->setHasVisa(false);
+        $this->em->persist($curriculum);
+        $this->em->flush();
+        $this->em->clear();
     }
 
     private function adminPayload(array $overrides = []): string
@@ -124,6 +139,7 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
 
     public function testAdminCreateStoresAndReturnsEveryCaseStudyField(): void
     {
+        $this->createCurriculum();
         $token = $this->createToken(['ROLE_ADMIN']);
 
         $this->send('POST', '/project/?locale=en', $this->adminPayload([
@@ -145,6 +161,7 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
 
     public function testAdminUpdateCanClearTheCaseStudy(): void
     {
+        $this->createCurriculum();
         $token = $this->createToken(['ROLE_ADMIN']);
         $project = $this->createCaseStudyProject(5, ['problem' => 'Probleme']);
         $this->send('GET', '/project/' . $project->getId() . '?fromForm=true', '', $token);
