@@ -35,7 +35,7 @@ class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
         $this->em->persist($accessToken);
         $this->em->flush();
 
-        return $this->apiResponse->getApiResponse(
+        $response = $this->apiResponse->getApiResponse(
             Response::HTTP_OK,
             ['result' => 'success', 'msg' => 'auth.logged_in'],
             [
@@ -43,5 +43,9 @@ class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
                 'expiresAt' => $accessToken->getExpiresAt()->format(DATE_ATOM),
             ],
         );
+
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 }

@@ -47,6 +47,15 @@ final class AdminLoginTokenTest extends DatabaseTestCase
         self::assertNotEmpty($body['data']['expiresAt']);
     }
 
+    public function testLoginResponseIsNotCacheable(): void
+    {
+        $user = $this->createAdmin();
+
+        $this->login($user->getEmail(), self::PASSWORD);
+
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
+    }
+
     public function testOnlyTheHashOfTheTokenIsStored(): void
     {
         $user = $this->createAdmin();
