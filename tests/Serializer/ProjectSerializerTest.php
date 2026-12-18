@@ -52,6 +52,29 @@ final class ProjectSerializerTest extends TestCase
         self::assertArrayNotHasKey('caseStudy', $this->serializer()->details($this->project(), false, 'cv'));
     }
 
+    public function testListFormatExposesTheBooleanInsteadOfTheObject(): void
+    {
+        $payload = $this->serializer()->details($this->project(), false, 'list');
+
+        self::assertTrue($payload['hasCaseStudy']);
+        self::assertArrayNotHasKey('caseStudy', $payload);
+    }
+
+    public function testListFormatReportsAnEmptyCaseStudyAsFalse(): void
+    {
+        $payload = $this->serializer()->details((new Project())->setIsHidden(false), false, 'list');
+
+        self::assertFalse($payload['hasCaseStudy']);
+    }
+
+    public function testCvFormatHasNeitherTheObjectNorTheBoolean(): void
+    {
+        $payload = $this->serializer()->details($this->project(), false, 'cv');
+
+        self::assertArrayNotHasKey('hasCaseStudy', $payload);
+        self::assertArrayNotHasKey('caseStudy', $payload);
+    }
+
     public function testDetailsFormatHasTheCaseStudy(): void
     {
         $caseStudy = $this->serializer()->details($this->project())['caseStudy'];
