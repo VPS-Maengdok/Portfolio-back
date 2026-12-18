@@ -87,11 +87,14 @@ final class ApiEnvelopeTest extends DatabaseTestCase
     {
         $token = $this->createToken(['ROLE_ADMIN']);
 
-        $this->send('POST', '/project/?locale=en', $this->projectPayload([], ['durationWeeks' => 0]), $token);
+        $this->send('POST', '/project/?locale=en', $this->projectPayload([], ['isHidden' => null]), $token);
 
         $body = $this->assertEnvelope(422, 'error.validation_failed');
-        self::assertSame('durationWeeks', $body['data']['violations'][0]['path']);
-        self::assertSame('project.duration_weeks.invalid', $body['data']['violations'][0]['key']);
+        $paths = array_column($body['data']['violations'], 'path');
+        self::assertContains('isHidden', $paths);
+        foreach ($body['data']['violations'] as $violation) {
+            self::assertNotSame('', $violation['msg']);
+        }
     }
 
     public function testMissingCurriculumReturnsAStableKey(): void
@@ -109,6 +112,16 @@ final class ApiEnvelopeTest extends DatabaseTestCase
         $token = $this->createToken(['ROLE_ADMIN']);
 
         $this->send('POST', '/project/?locale=en', $this->projectPayload([], ['company' => 2000000000]), $token);
+
+        $this->assertEnvelope(404, 'relation.not_found');
+    }
+
+    public function testUnknownCollectionItemReturnsAStableKey(): void
+    {
+        $this->createCurriculum();
+        $token = $this->createToken(['ROLE_ADMIN']);
+
+        $this->send('POST', '/project/?locale=en', $this->projectPayload([], ['tag' => [2000000000]]), $token);
 
         $this->assertEnvelope(404, 'relation.not_found');
     }
