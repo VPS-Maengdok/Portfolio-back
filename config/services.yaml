@@ -1,5 +1,6 @@
 parameters:
     app.upload_dir: '%kernel.project_dir%/public/uploads'
+    app.access_token_ttl: 'P30D'
 
 services:
     _defaults:
