@@ -84,6 +84,14 @@ final class ProjectSerializerTest extends TestCase
         self::assertNull($caseStudy['role']);
     }
 
+    public function testAlternatesAreExposedOnlyWhenProvided(): void
+    {
+        $alternates = [['locale' => 'en', 'slug' => 'label'], ['locale' => 'fr', 'slug' => 'libelle']];
+
+        self::assertArrayNotHasKey('alternates', $this->serializer()->details($this->project()));
+        self::assertSame($alternates, $this->serializer()->details($this->project(), false, 'details', null, $alternates)['alternates']);
+    }
+
     public function testEmptyCaseStudyIsNull(): void
     {
         $project = (new Project())->setIsHidden(false);
