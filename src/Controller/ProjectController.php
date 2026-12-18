@@ -30,7 +30,7 @@ class ProjectController extends AbstractController
     public function list(Request $request, LocaleRequestService $localeRepository): JsonResponse
     {
         $lang = $localeRepository->getLocaleFromRequest($request);
-        $data = $this->projectRepository->findAllWithLocale($lang->getId());
+        $data = $this->projectRepository->findAllWithLocale($lang->getId(), includeHidden: $this->isGranted('ROLE_ADMIN'));
         $serializer = $this->projectSerializer->list($data, 'list', $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -43,7 +43,7 @@ class ProjectController extends AbstractController
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
             $this->projectRepository->findOneById($project->getId()) :
-            $this->projectRepository->findOneWithLocale($project->getId(), $lang->getId());
+            $this->projectRepository->findOneWithLocale($project->getId(), $lang->getId(), $this->isGranted('ROLE_ADMIN'));
 
         if (!$data) {
             throw new NotFoundHttpException();
