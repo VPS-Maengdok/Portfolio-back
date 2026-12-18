@@ -83,7 +83,9 @@ abstract class DatabaseTestCase extends WebTestCase
             ->setEmail('user-' . bin2hex(random_bytes(6)) . '@example.test')
             ->setPassword('not-a-real-hash')
             ->setRoles($roles);
+        $rawToken = bin2hex(random_bytes(32));
         $token = (new AccessToken())
+            ->setTokenHash(AccessToken::hash($rawToken))
             ->setUser($user)
             ->setExpiresAt((new \DateTimeImmutable())->modify($lifetime));
         $this->em->persist($user);
@@ -91,7 +93,7 @@ abstract class DatabaseTestCase extends WebTestCase
         $this->em->flush();
         $this->em->clear();
 
-        return $token->getToken();
+        return $rawToken;
     }
 
     protected function json(): array

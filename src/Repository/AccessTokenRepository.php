@@ -13,14 +13,17 @@ class AccessTokenRepository extends ServiceEntityRepository
         parent::__construct($registry, AccessToken::class);
     }
 
-    public function findValidToken(string $token): ?AccessToken
+    public function findByRawToken(string $rawToken): ?AccessToken
     {
-        $qb = $this->createQueryBuilder('t');
+        return $this->findOneBy(['tokenHash' => AccessToken::hash($rawToken)]);
+    }
 
-        return $qb
-            ->andWhere('t.token = :token')
+    public function findValidToken(string $rawToken): ?AccessToken
+    {
+        return $this->createQueryBuilder('t')
+            ->andWhere('t.tokenHash = :hash')
             ->andWhere('t.expiresAt > :now')
-            ->setParameter('token', $token)
+            ->setParameter('hash', AccessToken::hash($rawToken))
             ->setParameter('now', new \DateTimeImmutable())
             ->getQuery()
             ->getOneOrNullResult();

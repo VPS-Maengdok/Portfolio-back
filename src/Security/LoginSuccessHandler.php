@@ -17,9 +17,10 @@ class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
     public function onAuthenticationSuccess(Request $request, TokenInterface $token): JsonResponse
     {
         $user = $token->getUser();
+        $rawToken = bin2hex(random_bytes(32));
 
         $accessToken = new AccessToken();
-        $accessToken->setToken(bin2hex(random_bytes(32)));
+        $accessToken->setTokenHash(AccessToken::hash($rawToken));
         $accessToken->setUser($user);
         $accessToken->setExpiresAt((new DateTimeImmutable())->modify('+1 month'));
 
@@ -27,7 +28,7 @@ class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
         $this->em->flush();
 
         return new JsonResponse([
-            'token' => $accessToken->getToken(),
+            'token' => $rawToken,
             'expiresAt' => $accessToken->getExpiresAt()->format(DATE_ATOM),
         ]);
     }
