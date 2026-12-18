@@ -9,7 +9,6 @@ use App\Serializer\LanguageSerializer;
 use App\Service\LanguageService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class LanguageController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Language $language, LocaleRequestService $localeRequestService, LanguageRepository $languageRepository): JsonResponse
     {
-        if (!$language) {
-            throw new Exception('Language not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -84,10 +79,6 @@ class LanguageController extends AbstractController
         )] LanguageDTO $dto,
         Language $language
     ): JsonResponse {
-        if (!$language) {
-            throw new Exception('Language not found.');
-        }
-
         $languageService = $this->languageService->update($language, $dto);
         $serializer = $this->languageSerializer->update($languageService);
 
@@ -97,10 +88,6 @@ class LanguageController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Language $language): JsonResponse
     {
-        if (!$language) {
-            throw new Exception('Language not found.');
-        }
-
         $this->languageService->delete($language);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

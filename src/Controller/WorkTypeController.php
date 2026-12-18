@@ -9,7 +9,6 @@ use App\Serializer\WorkTypeSerializer;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
 use App\Service\WorkTypeService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class WorkTypeController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, WorkType $workType, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$workType) {
-            throw new Exception('Work Type not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -80,10 +75,6 @@ class WorkTypeController extends AbstractController
         )] WorkTypeDTO $dto,
         WorkType $workType
     ): JsonResponse {
-        if (!$workType) {
-            throw new Exception('WorkType not found.');
-        }
-
         $workTypeService = $this->workTypeService->update($workType, $dto);
         $serializer = $this->workTypeSerializer->update($workTypeService);
 
@@ -93,10 +84,6 @@ class WorkTypeController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(WorkType $workType): JsonResponse
     {
-        if (!$workType) {
-            throw new Exception('WorkType not found.');
-        }
-
         $this->workTypeService->delete($workType);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

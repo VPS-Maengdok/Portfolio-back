@@ -9,7 +9,6 @@ use App\Serializer\ExperienceSerializer;
 use App\Service\ExperienceService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class ExperienceController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Experience $experience, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$experience) {
-            throw new Exception('Experience not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -80,10 +75,6 @@ class ExperienceController extends AbstractController
         )] ExperienceDTO $dto,
         Experience $experience
     ): JsonResponse {
-        if (!$experience) {
-            throw new Exception('Experience not found.');
-        }
-
         $experienceService = $this->experienceService->update($experience, $dto);
         $serializer = $this->experienceSerializer->update($experienceService);
 
@@ -93,10 +84,6 @@ class ExperienceController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Experience $experience): JsonResponse
     {
-        if (!$experience) {
-            throw new Exception('Experience not found.');
-        }
-
         $this->experienceService->delete($experience);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

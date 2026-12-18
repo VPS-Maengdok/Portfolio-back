@@ -9,7 +9,6 @@ use App\Serializer\StatusSerializer;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
 use App\Service\StatusService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class StatusController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Status $status, LocaleRequestService $localeRequestService, StatusRepository $statusRepository): JsonResponse
     {
-        if (!$status) {
-            throw new Exception('Status not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -80,10 +75,6 @@ class StatusController extends AbstractController
         )] StatusDTO $dto,
         Status $status
     ): JsonResponse {
-        if (!$status) {
-            throw new Exception('Status not found.');
-        }
-
         $statusService = $this->statusService->update($status, $dto);
         $serializer = $this->statusSerializer->update($statusService);
 
@@ -93,10 +84,6 @@ class StatusController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Status $status): JsonResponse
     {
-        if (!$status) {
-            throw new Exception('Status not found.');
-        }
-
         $this->statusService->delete($status);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

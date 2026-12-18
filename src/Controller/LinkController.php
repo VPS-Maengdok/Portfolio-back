@@ -9,7 +9,6 @@ use App\Serializer\LinkSerializer;
 use App\Service\LinkService;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,10 +40,6 @@ class LinkController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Link $link, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$link) {
-            throw new Exception('Link not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -81,10 +76,6 @@ class LinkController extends AbstractController
         )] LinkDTO $dto,
         Link $link
     ): JsonResponse {
-        if (!$link) {
-            throw new Exception('Link not found.');
-        }
-
         $linkService = $this->linkService->update($link, $dto);
         $serializer = $this->linkSerializer->update($linkService);
 
@@ -94,10 +85,6 @@ class LinkController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Link $link): JsonResponse
     {
-        if (!$link) {
-            throw new Exception('Link not found.');
-        }
-
         $this->linkService->delete($link);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);

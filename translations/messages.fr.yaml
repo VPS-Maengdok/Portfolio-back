@@ -27,3 +27,11 @@ success:
     created: "Ressource créée avec succès."
     updated: "Ressource mise à jour avec succès."
     deleted: "Ressource supprimée avec succès."
+relation:
+    not_found: "Une ressource liée est introuvable."
+    curriculum_missing: "Aucun CV n'existe encore, créez-en un d'abord."
+i18n:
+    locale_required: "La langue est obligatoire."
+    locale_not_found: "La langue n'existe pas."
+    duplicate: "Une traduction existe déjà pour cette langue."
+    not_found: "La traduction est introuvable."

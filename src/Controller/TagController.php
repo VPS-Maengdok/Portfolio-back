@@ -9,7 +9,6 @@ use App\Serializer\TagSerializer;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
 use App\Service\TagService;
-use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,10 +39,6 @@ class TagController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Request $request, Tag $tag, LocaleRequestService $localeRequestService): JsonResponse
     {
-        if (!$tag) {
-            throw new Exception('Tag not found.');
-        }
-
         $isFromForm = filter_var($request->query->get('fromForm'), FILTER_VALIDATE_BOOL);
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
@@ -80,10 +75,6 @@ class TagController extends AbstractController
         )] TagDTO $dto,
         Tag $tag
     ): JsonResponse {
-        if (!$tag) {
-            throw new Exception('Tag not found.');
-        }
-
         $tagService = $this->tagService->update($tag, $dto);
         $serializer = $this->tagSerializer->update($tagService);
 
@@ -93,10 +84,6 @@ class TagController extends AbstractController
     #[Route('/{id}', name: '_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(Tag $tag): JsonResponse
     {
-        if (!$tag) {
-            throw new Exception('Tag not found.');
-        }
-
         $this->tagService->delete($tag);
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted']);
