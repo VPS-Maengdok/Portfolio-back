@@ -30,6 +30,7 @@ abstract class DatabaseTestCase extends WebTestCase
         self::assertStringEndsWith('_test', (string) $connection->fetchOne('SELECT current_database()'), 'Functional tests must never run on a non test database');
 
         $connection->beginTransaction();
+        $connection->executeStatement('DELETE FROM access_token');
     }
 
     protected function tearDown(): void
