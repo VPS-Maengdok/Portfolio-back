@@ -46,6 +46,7 @@ paths:
       summary: First curriculum having a translation in the requested language
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The curriculum with its collections.
@@ -58,6 +59,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/Curriculum'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -71,6 +76,7 @@ paths:
       summary: Curriculums having a translation in the requested language
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The curriculums with their collections.
@@ -85,6 +91,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Curriculum'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -95,7 +105,7 @@ paths:
       operationId: getCurriculum
       summary: Curriculum with its collections
       description: |
-        Hidden projects are left out of `project` unless the caller is an administrator.
+        Hidden projects, and the links attached to them, are left out of `project` and `link` unless the caller is an administrator.
         `limit` caps the number of projects, educations and experiences; an invalid or zero value is ignored.
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -140,6 +150,7 @@ paths:
         Projects without a translation in the requested language are absent; there is no fallback language.
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The projects, newest first.
@@ -154,6 +165,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/ProjectList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -180,7 +195,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/ProjectDetails'
+                        oneOf:
+                          - $ref: '#/components/schemas/ProjectDetails'
+                          - $ref: '#/components/schemas/ProjectAdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -206,6 +223,7 @@ paths:
           schema:
             type: string
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The project.
@@ -218,6 +236,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ProjectDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -266,6 +288,7 @@ paths:
       summary: List of experience
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -280,6 +303,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Experience'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -324,6 +351,7 @@ paths:
       summary: List of education
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -338,6 +366,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Education'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -382,6 +414,7 @@ paths:
       summary: List of skill
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -396,6 +429,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Skill'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -440,6 +477,7 @@ paths:
       summary: List of language
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -454,6 +492,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Language'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -498,6 +540,7 @@ paths:
       summary: List of work-type
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -512,6 +555,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/WorkType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -554,6 +601,8 @@ paths:
       x-audience: admin-tooling
       operationId: listTechnology
       summary: List of technology
+      parameters:
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -568,6 +617,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Technology'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -580,6 +633,7 @@ paths:
       summary: Detail of technology
       parameters:
         - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The detail.
@@ -592,6 +646,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/Technology'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -604,8 +662,10 @@ paths:
       x-audience: admin-tooling
       operationId: listLink
       summary: List of link
+      description: Links attached to a hidden project are absent unless the caller is an administrator.
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -620,6 +680,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Link'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -630,6 +694,7 @@ paths:
       x-audience: admin-tooling
       operationId: getLink
       summary: Detail of link
+      description: Not found when the link is attached to a hidden project, unless the caller is an administrator.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/Locale'
@@ -664,6 +729,7 @@ paths:
       summary: List of company
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -678,6 +744,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Company'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -691,6 +761,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The detail.
@@ -703,6 +774,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/Company'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -717,6 +792,7 @@ paths:
       summary: List of school
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -731,6 +807,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/School'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -744,6 +824,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The detail.
@@ -756,6 +837,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/School'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -770,6 +855,7 @@ paths:
       summary: List of country
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -784,6 +870,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Country'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -828,6 +918,7 @@ paths:
       summary: List of status
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -842,6 +933,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Status'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -886,6 +981,7 @@ paths:
       summary: List of tag
       parameters:
         - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -900,6 +996,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -942,6 +1042,8 @@ paths:
       x-audience: admin-tooling
       operationId: listLocale
       summary: List of locale
+      parameters:
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -956,6 +1058,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Locale'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -968,6 +1074,7 @@ paths:
       summary: Detail of locale
       parameters:
         - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The detail.
@@ -980,6 +1087,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/Locale'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -992,6 +1103,9 @@ paths:
       x-audience: admin-tooling
       operationId: listPicture
       summary: List of picture
+      description: Pictures attached to a hidden project are absent unless the caller is an administrator.
+      parameters:
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The list.
@@ -1006,6 +1120,10 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Picture'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -1016,8 +1134,10 @@ paths:
       x-audience: admin-tooling
       operationId: getPicture
       summary: Detail of picture
+      description: Not found when the picture is attached to a hidden project, unless the caller is an administrator.
       parameters:
         - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/FromFormGate'
       responses:
         '200':
           description: The detail.
@@ -1030,6 +1150,10 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/Picture'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
@@ -1054,6 +1178,17 @@ components:
       schema:
         type: integer
         minimum: 1
+    FromFormGate:
+      name: fromForm
+      in: query
+      required: false
+      x-admin-only: true
+      description: |
+        Not used by this route, but a truthy value is still reserved to administrators:
+        401 error.unauthorized without credentials, 403 error.forbidden without the right role.
+      schema:
+        type: boolean
+        default: false
     FromForm:
       name: fromForm
       in: query
@@ -1539,6 +1674,37 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Alternate'
+    ProjectAdminForm:
+      x-admin-only: true
+      description: Shape returned by GET /project/{id} with fromForm. Every translation is listed, without caseStudy and alternates.
+      allOf:
+        - $ref: '#/components/schemas/ProjectBase'
+        - type: object
+          required: [i18n, durationWeeks]
+          properties:
+            durationWeeks:
+              type: [integer, 'null']
+            i18n:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/I18nSlug'
+                  - type: object
+                    properties:
+                      description:
+                        type: [string, 'null']
+                      shortDescription:
+                        type: [string, 'null']
+                      cvDescription:
+                        type: [string, 'null']
+                      problem:
+                        type: [string, 'null']
+                      solution:
+                        type: [string, 'null']
+                      result:
+                        type: [string, 'null']
+                      role:
+                        type: [string, 'null']
     ProjectCv:
       allOf:
         - $ref: '#/components/schemas/ProjectBase'
