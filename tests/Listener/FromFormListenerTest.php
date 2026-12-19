@@ -32,6 +32,7 @@ final class FromFormListenerTest extends TestCase
         yield 'anonymous without fromForm' => ['/project/1', 'project_details', false];
         yield 'anonymous with fromForm false' => ['/project/1?fromForm=false', 'project_details', false];
         yield 'anonymous on the public link search' => ['/link/search?label=x&fromForm=true', 'link_search', false];
+        yield 'anonymous on the health route' => ['/health?fromForm=true', 'health', false];
     }
 
     #[DataProvider('allowedRequests')]

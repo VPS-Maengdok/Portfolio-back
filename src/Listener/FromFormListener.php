@@ -11,7 +11,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 0)]
 final class FromFormListener
 {
-    private const PUBLIC_ROUTES = ['link_search'];
+    private const PUBLIC_ROUTES = ['link_search', 'health'];
 
     public function __construct(private readonly AuthorizationCheckerInterface $authorizationChecker) {}
 

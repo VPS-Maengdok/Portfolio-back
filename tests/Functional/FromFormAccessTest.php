@@ -86,4 +86,12 @@ final class FromFormAccessTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertSame('error.not_found', $this->json()['request']['key']);
     }
+
+    public function testHealthStaysPublicWithFromForm(): void
+    {
+        $this->client->request('GET', '/health?fromForm=true');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(['status' => 'ok'], $this->json());
+    }
 }
