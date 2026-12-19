@@ -128,7 +128,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Curriculum'
+                        oneOf:
+                          - $ref: '#/components/schemas/Curriculum'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -332,7 +334,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Experience'
+                        oneOf:
+                          - $ref: '#/components/schemas/Experience'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -395,7 +399,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Education'
+                        oneOf:
+                          - $ref: '#/components/schemas/Education'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -458,7 +464,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Skill'
+                        oneOf:
+                          - $ref: '#/components/schemas/Skill'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -521,7 +529,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Language'
+                        oneOf:
+                          - $ref: '#/components/schemas/Language'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -584,7 +594,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/WorkType'
+                        oneOf:
+                          - $ref: '#/components/schemas/WorkType'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -710,7 +722,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Link'
+                        oneOf:
+                          - $ref: '#/components/schemas/Link'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -899,7 +913,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Country'
+                        oneOf:
+                          - $ref: '#/components/schemas/Country'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -962,7 +978,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Status'
+                        oneOf:
+                          - $ref: '#/components/schemas/Status'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1025,7 +1043,9 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/Tag'
+                        oneOf:
+                          - $ref: '#/components/schemas/Tag'
+                          - $ref: '#/components/schemas/AdminForm'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1674,6 +1694,21 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Alternate'
+    AdminForm:
+      x-admin-only: true
+      description: |
+        Shape of the detail routes with fromForm, reserved to administrators.
+        Same properties as the regular response, except that `i18n` lists every translation
+        (each item carries the translated fields of the resource) instead of the one of the requested language.
+      type: object
+      required: [id, i18n]
+      properties:
+        id:
+          type: integer
+        i18n:
+          type: array
+          items:
+            $ref: '#/components/schemas/I18n'
     ProjectAdminForm:
       x-admin-only: true
       description: Shape returned by GET /project/{id} with fromForm. Every translation is listed, without caseStudy and alternates.
