@@ -179,4 +179,39 @@ final class HiddenProjectRelationsTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertContains($ofHidden->getId(), $this->ids($this->json()['data']['link']));
     }
+
+    public function testLinkSearchFindsAFreeLink(): void
+    {
+        $label = 'search-' . bin2hex(random_bytes(4));
+        $free = $this->createLinkFor(null, null, $label);
+
+        $this->client->request('GET', '/link/search?locale=en&label=' . $label);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($free->getId(), $this->json()['data']['id']);
+    }
+
+    public function testLinkSearchIgnoresALinkAttachedToAProjectEvenWhenNotFlagged(): void
+    {
+        $visible = $this->createProject('Visible', 'visible', 'en');
+        $label = 'search-' . bin2hex(random_bytes(4));
+        $this->createLinkFor($visible, null, $label, false);
+
+        $this->client->request('GET', '/link/search?locale=en&label=' . $label);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('error.not_found', $this->json()['request']['key']);
+    }
+
+    public function testLinkSearchIgnoresALinkOfAHiddenProject(): void
+    {
+        $hidden = $this->createProject('Hidden', 'hidden', 'en');
+        $this->hideProject($hidden);
+        $label = 'search-' . bin2hex(random_bytes(4));
+        $this->createLinkFor($hidden, null, $label, false);
+
+        $this->client->request('GET', '/link/search?locale=en&label=' . $label);
+
+        self::assertResponseStatusCodeSame(404);
+    }
 }

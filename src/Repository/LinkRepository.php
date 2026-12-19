@@ -67,6 +67,7 @@ class LinkRepository extends ServiceEntityRepository
             ->andWhere('i18n.label = :label')
             ->andWhere('locale.id = :localeId')
             ->andWhere('l.isProject = false')
+            ->andWhere('l.project IS NULL')
             ->setParameter('label', $label)
             ->setParameter('localeId', $locale)
             ->getQuery()

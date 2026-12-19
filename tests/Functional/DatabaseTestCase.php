@@ -135,10 +135,10 @@ abstract class DatabaseTestCase extends WebTestCase
         return $curriculum;
     }
 
-    protected function createLinkFor(?Project $project, ?Curriculum $curriculum, string $label): Link
+    protected function createLinkFor(?Project $project, ?Curriculum $curriculum, string $label, ?bool $isProject = null): Link
     {
         $link = (new Link())
-            ->setIsProject($project !== null)
+            ->setIsProject($isProject ?? $project !== null)
             ->setUrl('https://example.test/' . $label)
             ->setRepositoryUrl('https://example.test/repository/' . $label);
         $translation = (new LinkI18n())->setLabel($label)->setLocale($this->locale('en'));
