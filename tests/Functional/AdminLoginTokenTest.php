@@ -5,7 +5,6 @@ namespace App\Tests\Functional;
 use App\Entity\AccessToken;
 use App\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[Group('database')]
 final class AdminLoginTokenTest extends DatabaseTestCase
@@ -19,7 +18,7 @@ final class AdminLoginTokenTest extends DatabaseTestCase
             ->setLastname('Admin')
             ->setEmail('admin-' . bin2hex(random_bytes(6)) . '@example.test')
             ->setRoles(['ROLE_ADMIN']);
-        $user->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, self::PASSWORD));
+        $user->setPassword(password_hash(self::PASSWORD, PASSWORD_DEFAULT, ['cost' => 4]));
         $this->em->persist($user);
         $this->em->flush();
 
