@@ -159,7 +159,7 @@ class CurriculumController extends AbstractController
             'workType' => $this->workTypeRepository->findAllWithLocale($locale, $curriculum),
             'language' => $this->languageRepository->findAllWithLocale($locale, $curriculum),
             'technology' => $this->technologyRepository->findAllForCurriculum($curriculum),
-            'link' => $this->linkRepository->findAllWithLocale($locale, $curriculum),
+            'link' => $this->linkRepository->findAllWithLocale($locale, $curriculum, $this->isGranted('ROLE_ADMIN')),
         ];
     }
 }
