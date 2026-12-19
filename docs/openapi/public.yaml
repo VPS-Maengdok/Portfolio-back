@@ -1,0 +1,1617 @@
+openapi: 3.1.0
+info:
+  title: Portfolio public API
+  version: 1.0.0
+  description: |
+    Public read contract of the portfolio back. Every JSON response except GET /health is wrapped in the envelope
+    `{request: {result, code, msg, key}, data}` and carries the real HTTP status.
+    The `key` of an error is a stable English translation key; `msg` is its translation.
+    The language of `msg` follows the Accept-Language header (default fr), while the language of the data
+    follows the `locale` query parameter (default en).
+    Lists and details are not paginated. Only GET /curriculum/{id} accepts `limit`.
+    Dates use Y-m-d. The `createdAt` of a picture uses Y-m-d H:i:s.
+    `i18n.locale` is the numeric identifier of the language, see GET /locale/.
+    `i18n` is an empty array when the translation is missing.
+servers:
+  - url: https://back.maengdok.fr
+tags:
+  - name: health
+  - name: curriculum
+  - name: project
+  - name: link
+  - name: admin-tooling
+    description: Read routes kept for the administration tooling, sharing the schemas of the public ones.
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness probe, outside of the envelope
+      responses:
+        '200':
+          description: The service is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /curriculum/first:
+    get:
+      tags: [curriculum]
+      operationId: getFirstCurriculum
+      summary: First curriculum having a translation in the requested language
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The curriculum with its collections.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Curriculum'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /curriculum/:
+    get:
+      tags: [curriculum]
+      operationId: listCurriculums
+      summary: Curriculums having a translation in the requested language
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The curriculums with their collections.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Curriculum'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /curriculum/{id}:
+    get:
+      tags: [curriculum]
+      operationId: getCurriculum
+      summary: Curriculum with its collections
+      description: |
+        Hidden projects are left out of `project` unless the caller is an administrator.
+        `limit` caps the number of projects, educations and experiences; an invalid or zero value is ignored.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The curriculum.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Curriculum'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /project/:
+    get:
+      tags: [project]
+      operationId: listProjects
+      summary: Visible projects having a translation in the requested language
+      description: |
+        Hidden projects are absent unless the caller is an administrator.
+        Each entry carries `hasCaseStudy` and never `caseStudy`.
+        Projects without a translation in the requested language are absent; there is no fallback language.
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The projects, newest first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProjectList'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /project/{id}:
+    get:
+      tags: [project]
+      operationId: getProject
+      summary: Project detail
+      description: |
+        Not found when the project is hidden (for non administrators), unknown, or has no translation in the requested language.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The project with its case study and the alternates of every available language.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProjectDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /project/by-slug/{slug}:
+    get:
+      tags: [project]
+      operationId: getProjectBySlug
+      summary: Project detail by slug
+      description: |
+        The slug is looked up in the language given by `locale`. A slug of another language is not found.
+        The response is the same as GET /project/{id} without `fromForm`.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProjectDetails'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /link/search:
+    get:
+      tags: [link]
+      operationId: searchLink
+      summary: Link by label
+      description: Public. The `label` of the translation in the requested language must match.
+      parameters:
+        - name: label
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The link.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /experience/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listExperience
+      summary: List of experience
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Experience'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /experience/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getExperience
+      summary: Detail of experience
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Experience'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /education/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listEducation
+      summary: List of education
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Education'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /education/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getEducation
+      summary: Detail of education
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Education'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /skill/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listSkill
+      summary: List of skill
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Skill'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /skill/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getSkill
+      summary: Detail of skill
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Skill'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /language/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listLanguage
+      summary: List of language
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Language'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /language/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getLanguage
+      summary: Detail of language
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Language'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /work-type/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listWorkType
+      summary: List of work-type
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/WorkType'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /work-type/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getWorkType
+      summary: Detail of work-type
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/WorkType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /technology/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listTechnology
+      summary: List of technology
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Technology'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /technology/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getTechnology
+      summary: Detail of technology
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Technology'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /link/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listLink
+      summary: List of link
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Link'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /link/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getLink
+      summary: Detail of link
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Link'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /company/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listCompany
+      summary: List of company
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Company'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /company/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getCompany
+      summary: Detail of company
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Company'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /school/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listSchool
+      summary: List of school
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/School'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /school/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getSchool
+      summary: Detail of school
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/School'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /country/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listCountry
+      summary: List of country
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Country'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /country/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getCountry
+      summary: Detail of country
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Country'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /status/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listStatus
+      summary: List of status
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Status'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /status/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getStatus
+      summary: Detail of status
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Status'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tag/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listTag
+      summary: List of tag
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Tag'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tag/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getTag
+      summary: Detail of tag
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /locale/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listLocale
+      summary: List of locale
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Locale'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /locale/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getLocale
+      summary: Detail of locale
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Locale'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /picture/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listPicture
+      summary: List of picture
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Picture'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /picture/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getPicture
+      summary: Detail of picture
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Picture'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  parameters:
+    Locale:
+      name: locale
+      in: query
+      required: false
+      description: Language of the data. Any other value falls back to en.
+      schema:
+        type: string
+        enum: [fr, en, ko]
+        default: en
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    FromForm:
+      name: fromForm
+      in: query
+      required: false
+      x-admin-only: true
+      description: |
+        Reserved to administrators (ROLE_ADMIN). Returns the raw record with every translation in `i18n`, as an array.
+        Without credentials the answer is 401 error.unauthorized, without the right role 403 error.forbidden.
+      schema:
+        type: boolean
+        default: false
+  responses:
+    BadRequest:
+      description: Invalid request (error.bad_request).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Authentication required (error.unauthorized). The response carries `WWW-Authenticate Bearer`.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Access denied (error.forbidden).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: |
+        Resource not found (error.not_found): unknown id or slug, hidden project, or no translation in the requested language.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    MethodNotAllowed:
+      description: Method not allowed (error.method_not_allowed).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: Internal error (error.internal).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    Envelope:
+      type: object
+      required: [request, data]
+      properties:
+        request:
+          type: object
+          required: [result, code, msg]
+          additionalProperties: true
+          description: Debug fields (datetime, uri, method, from, file, line) may appear in the dev and test environments.
+          properties:
+            result:
+              type: string
+            code:
+              type: integer
+            msg:
+              type: string
+              description: Empty on a GET success, translated message otherwise.
+            key:
+              type: string
+              pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'
+              description: Stable English translation key, absent when `msg` is empty.
+        data: {}
+    ErrorData:
+      oneOf:
+        - type: array
+          maxItems: 0
+        - type: object
+          required: [violations]
+          properties:
+            violations:
+              type: array
+              items:
+                type: object
+                required: [path, msg]
+                properties:
+                  path:
+                    type: string
+                  msg:
+                    type: string
+                  key:
+                    type: string
+    ErrorEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [request]
+          properties:
+            request:
+              type: object
+              required: [key]
+            data:
+              $ref: '#/components/schemas/ErrorData'
+    I18n:
+      type: object
+      required: [id, label, locale]
+      properties:
+        id:
+          type: integer
+        label:
+          type: [string, 'null']
+        locale:
+          type: integer
+          description: Numeric identifier of the language.
+    EmptyI18n:
+      type: array
+      maxItems: 0
+    I18nSlug:
+      allOf:
+        - $ref: '#/components/schemas/I18n'
+        - type: object
+          properties:
+            slug:
+              type: [string, 'null']
+    I18nProjectList:
+      allOf:
+        - $ref: '#/components/schemas/I18nSlug'
+        - type: object
+          properties:
+            shortDescription:
+              type: [string, 'null']
+    I18nProjectDetails:
+      allOf:
+        - $ref: '#/components/schemas/I18nSlug'
+        - type: object
+          properties:
+            description:
+              type: [string, 'null']
+    I18nProjectCv:
+      allOf:
+        - $ref: '#/components/schemas/I18nSlug'
+        - type: object
+          properties:
+            cvDescription:
+              type: [string, 'null']
+    I18nLanguage:
+      allOf:
+        - $ref: '#/components/schemas/I18n'
+        - type: object
+          properties:
+            shortened:
+              type: [string, 'null']
+            level:
+              type: [string, 'null']
+    I18nExperience:
+      allOf:
+        - $ref: '#/components/schemas/I18nSlug'
+        - type: object
+          properties:
+            description:
+              type: [string, 'null']
+    I18nEducation:
+      allOf:
+        - $ref: '#/components/schemas/I18nSlug'
+        - type: object
+          properties:
+            diploma:
+              type: [string, 'null']
+            description:
+              type: [string, 'null']
+    Locale:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: [string, 'null']
+        shortened:
+          type: [string, 'null']
+    Country:
+      type: object
+      properties:
+        id:
+          type: integer
+        shortened:
+          type: [string, 'null']
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
+    Company:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: [string, 'null']
+        url:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        country:
+          oneOf:
+            - $ref: '#/components/schemas/Country'
+            - type: 'null'
+    School:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: [string, 'null']
+        url:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        country:
+          oneOf:
+            - $ref: '#/components/schemas/Country'
+            - type: 'null'
+    Status:
+      type: object
+      properties:
+        id:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
+    Skill:
+      type: object
+      properties:
+        id:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
+        curriculum:
+          type: [integer, 'null']
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
+    WorkType:
+      type: object
+      properties:
+        id:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
+        curriculum:
+          type: [integer, 'null']
+    Language:
+      type: object
+      properties:
+        id:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18nLanguage'
+            - $ref: '#/components/schemas/EmptyI18n'
+        curriculum:
+          type: [integer, 'null']
+    Technology:
+      type: object
+      properties:
+        id:
+          type: integer
+        icon:
+          type: [string, 'null']
+        label:
+          type: [string, 'null']
+        curriculum:
+          type: [integer, 'null']
+    Link:
+      type: object
+      properties:
+        id:
+          type: integer
+        icon:
+          type: [string, 'null']
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
+        url:
+          type: [string, 'null']
+        repositoryUrl:
+          type: [string, 'null']
+        isProject:
+          type: boolean
+        project:
+          type: [integer, 'null']
+        curriculum:
+          type: [integer, 'null']
+    Picture:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: [string, 'null']
+        slug:
+          type: [string, 'null']
+        path:
+          type: [string, 'null']
+        mimeType:
+          type: [string, 'null']
+        bytesSize:
+          type: [integer, 'null']
+        width:
+          type: [integer, 'null']
+        height:
+          type: [integer, 'null']
+        sha256:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          description: Format Y-m-d H:i:s.
+    Experience:
+      type: object
+      properties:
+        id:
+          type: integer
+        isCurrentWork:
+          type: [boolean, 'null']
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18nExperience'
+            - $ref: '#/components/schemas/EmptyI18n'
+        company:
+          oneOf:
+            - $ref: '#/components/schemas/Company'
+            - type: 'null'
+        skill:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        technology:
+          type: array
+          items:
+            $ref: '#/components/schemas/Technology'
+        startingDate:
+          type: [string, 'null']
+          format: date
+        endingDate:
+          type: [string, 'null']
+          format: date
+        curriculum:
+          type: [integer, 'null']
+    Education:
+      type: object
+      properties:
+        id:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18nEducation'
+            - $ref: '#/components/schemas/EmptyI18n'
+        school:
+          oneOf:
+            - $ref: '#/components/schemas/School'
+            - type: 'null'
+        skill:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        technology:
+          type: array
+          items:
+            $ref: '#/components/schemas/Technology'
+        startingDate:
+          type: [string, 'null']
+          format: date
+        endingDate:
+          type: [string, 'null']
+          format: date
+        curriculum:
+          type: [integer, 'null']
+    CaseStudy:
+      type: [object, 'null']
+      description: Null when the five values are null.
+      properties:
+        durationWeeks:
+          type: [integer, 'null']
+        problem:
+          type: [string, 'null']
+        solution:
+          type: [string, 'null']
+        result:
+          type: [string, 'null']
+        role:
+          type: [string, 'null']
+    Alternate:
+      type: object
+      required: [locale, slug]
+      properties:
+        locale:
+          type: string
+          enum: [fr, en, ko]
+        slug:
+          type: string
+    ProjectBase:
+      type: object
+      properties:
+        id:
+          type: integer
+        isHidden:
+          type: [boolean, 'null']
+        company:
+          oneOf:
+            - $ref: '#/components/schemas/Company'
+            - type: 'null'
+        school:
+          oneOf:
+            - $ref: '#/components/schemas/School'
+            - type: 'null'
+        status:
+          oneOf:
+            - $ref: '#/components/schemas/Status'
+            - type: 'null'
+        skill:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        technology:
+          type: array
+          items:
+            $ref: '#/components/schemas/Technology'
+        tag:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        picture:
+          type: array
+          items:
+            $ref: '#/components/schemas/Picture'
+        link:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+        creationDate:
+          type: [string, 'null']
+          format: date
+        curriculum:
+          type: [integer, 'null']
+    ProjectList:
+      allOf:
+        - $ref: '#/components/schemas/ProjectBase'
+        - type: object
+          required: [hasCaseStudy]
+          properties:
+            i18n:
+              oneOf:
+                - $ref: '#/components/schemas/I18nProjectList'
+                - $ref: '#/components/schemas/EmptyI18n'
+            hasCaseStudy:
+              type: boolean
+    ProjectDetails:
+      allOf:
+        - $ref: '#/components/schemas/ProjectBase'
+        - type: object
+          required: [caseStudy, alternates]
+          properties:
+            i18n:
+              oneOf:
+                - $ref: '#/components/schemas/I18nProjectDetails'
+                - $ref: '#/components/schemas/EmptyI18n'
+            caseStudy:
+              $ref: '#/components/schemas/CaseStudy'
+            alternates:
+              type: array
+              items:
+                $ref: '#/components/schemas/Alternate'
+    ProjectCv:
+      allOf:
+        - $ref: '#/components/schemas/ProjectBase'
+        - type: object
+          properties:
+            i18n:
+              oneOf:
+                - $ref: '#/components/schemas/I18nProjectCv'
+                - $ref: '#/components/schemas/EmptyI18n'
+    Curriculum:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstname:
+          type: [string, 'null']
+        lastname:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        isFreelance:
+          type: [boolean, 'null']
+        freelanceCompanyName:
+          type: [string, 'null']
+        isAvailable:
+          type: [boolean, 'null']
+        hasVisa:
+          type: [boolean, 'null']
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18nSlug'
+            - $ref: '#/components/schemas/EmptyI18n'
+        location:
+          oneOf:
+            - $ref: '#/components/schemas/Country'
+            - type: 'null'
+        visaAvailableFor:
+          type: array
+          items:
+            $ref: '#/components/schemas/Country'
+        expectedCountry:
+          type: array
+          items:
+            $ref: '#/components/schemas/Country'
+        workType:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkType'
+        link:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/Experience'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/Education'
+        technology:
+          type: array
+          items:
+            $ref: '#/components/schemas/Technology'
+        skill:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        project:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCv'
+        language:
+          type: array
+          items:
+            $ref: '#/components/schemas/Language'
