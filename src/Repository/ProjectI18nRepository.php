@@ -14,18 +14,23 @@ class ProjectI18nRepository extends ServiceEntityRepository
         parent::__construct($registry, ProjectI18n::class);
     }
 
-    public function findProjectIdBySlug(string $slug, int $locale): ?int
+    public function findProjectIdBySlug(string $slug, int $locale, bool $includeHidden = false): ?int
     {
-        $id = $this->createQueryBuilder('i')
+        $qb = $this->createQueryBuilder('i')
             ->select('IDENTITY(i.project)')
+            ->innerJoin('i.project', 'slug_project')
             ->andWhere('i.slug = :slug')
             ->andWhere('IDENTITY(i.locale) = :locale')
             ->setParameter('slug', $slug)
             ->setParameter('locale', $locale)
             ->orderBy('i.id', 'ASC')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
+            ->setMaxResults(1);
+
+        if (!$includeHidden) {
+            $qb->andWhere('slug_project.isHidden = false');
+        }
+
+        $id = $qb->getQuery()->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
 
         return $id === null ? null : (int) $id;
     }

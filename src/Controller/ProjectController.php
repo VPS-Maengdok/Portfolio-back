@@ -51,7 +51,7 @@ class ProjectController extends AbstractController
     public function detailsBySlug(string $slug, Request $request, LocaleRequestService $localeRequestService): JsonResponse
     {
         $lang = $localeRequestService->getLocaleFromRequest($request);
-        $projectId = $this->projectI18nRepository->findProjectIdBySlug($slug, $lang->getId());
+        $projectId = $this->projectI18nRepository->findProjectIdBySlug($slug, $lang->getId(), $this->isGranted('ROLE_ADMIN'));
 
         if ($projectId === null) {
             throw new NotFoundHttpException();
