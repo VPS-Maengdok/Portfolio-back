@@ -30,6 +30,7 @@ abstract class DatabaseTestCase extends WebTestCase
         self::assertStringEndsWith('_test', (string) $connection->fetchOne('SELECT current_database()'), 'Functional tests must never run on a non test database');
 
         $connection->beginTransaction();
+        $connection->executeStatement('DELETE FROM access_token');
     }
 
     protected function tearDown(): void
@@ -83,7 +84,9 @@ abstract class DatabaseTestCase extends WebTestCase
             ->setEmail('user-' . bin2hex(random_bytes(6)) . '@example.test')
             ->setPassword('not-a-real-hash')
             ->setRoles($roles);
+        $rawToken = bin2hex(random_bytes(32));
         $token = (new AccessToken())
+            ->setTokenHash(AccessToken::hash($rawToken))
             ->setUser($user)
             ->setExpiresAt((new \DateTimeImmutable())->modify($lifetime));
         $this->em->persist($user);
@@ -91,7 +94,7 @@ abstract class DatabaseTestCase extends WebTestCase
         $this->em->flush();
         $this->em->clear();
 
-        return $token->getToken();
+        return $rawToken;
     }
 
     protected function json(): array

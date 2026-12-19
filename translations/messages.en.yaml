@@ -23,6 +23,7 @@ auth:
     invalid_token: "Invalid authentication token."
     unauthorized: "You do not have access to this resource."
     disconnected: "Successfully disconnected."
+    logged_in: "Successfully logged in."
 success:
     created: "Resource successfully created."
     updated: "Resource successfully updated."
@@ -35,3 +36,7 @@ i18n:
     locale_not_found: "The locale does not exist."
     duplicate: "A translation already exists for this locale."
     not_found: "The translation was not found."
+command:
+    access_token_purge:
+        description: "Delete the expired administration access tokens."
+        done: "Expired tokens deleted: %count%."

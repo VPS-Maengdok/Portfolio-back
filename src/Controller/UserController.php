@@ -67,7 +67,7 @@ class UserController extends AbstractController
 
         $rawToken = trim(substr($authHeader, 7));
 
-        $tokenEntity = $this->accessTokenRepository->findOneBy(['token' => $rawToken]);
+        $tokenEntity = $this->accessTokenRepository->findByRawToken($rawToken);
 
         if (!$tokenEntity || $tokenEntity->getUser() !== $user) {
             throw new UnauthorizedHttpException('Bearer', 'auth.invalid_token');

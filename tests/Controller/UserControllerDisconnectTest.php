@@ -62,14 +62,14 @@ final class UserControllerDisconnectTest extends TestCase
 
     private function tokenOwnedBy(User $user): AccessToken
     {
-        return (new AccessToken())->setToken('abc123')->setUser($user);
+        return (new AccessToken())->setTokenHash(AccessToken::hash('abc123'))->setUser($user);
     }
 
     public function testDisconnectRemovesTheCurrentToken(): void
     {
         $this->authenticate($this->user);
         $token = $this->tokenOwnedBy($this->user);
-        $this->tokens->method('findOneBy')->with(['token' => 'abc123'])->willReturn($token);
+        $this->tokens->method('findByRawToken')->with('abc123')->willReturn($token);
         $this->em->expects(self::once())->method('remove')->with($token);
         $this->em->expects(self::once())->method('flush');
 
@@ -109,7 +109,7 @@ final class UserControllerDisconnectTest extends TestCase
     public function testUnknownTokenIsRejected(): void
     {
         $this->authenticate($this->user);
-        $this->tokens->method('findOneBy')->willReturn(null);
+        $this->tokens->method('findByRawToken')->willReturn(null);
         $this->em->expects(self::never())->method('remove');
 
         $this->expectException(UnauthorizedHttpException::class);
@@ -122,7 +122,7 @@ final class UserControllerDisconnectTest extends TestCase
     {
         $this->authenticate($this->user);
         $other = (new User())->setEmail('other@example.test');
-        $this->tokens->method('findOneBy')->willReturn($this->tokenOwnedBy($other));
+        $this->tokens->method('findByRawToken')->willReturn($this->tokenOwnedBy($other));
         $this->em->expects(self::never())->method('remove');
 
         $this->expectException(UnauthorizedHttpException::class);

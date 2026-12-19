@@ -6,6 +6,7 @@ use App\Repository\AccessTokenRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: AccessTokenRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_access_token_hash', columns: ['token_hash'])]
 class AccessToken
 {
     #[ORM\Id]
@@ -13,8 +14,8 @@ class AccessToken
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 128, unique: true)]
-    private string $token;
+    #[ORM\Column(length: 64)]
+    private string $tokenHash;
 
     #[ORM\Column]
     private \DateTimeImmutable $expiresAt;
@@ -23,10 +24,9 @@ class AccessToken
     #[ORM\JoinColumn(nullable: false)]
     private User $user;
 
-    public function __construct()
+    public static function hash(string $rawToken): string
     {
-        $this->token = bin2hex(random_bytes(32));
-        $this->expiresAt = (new \DateTimeImmutable())->modify('+1 day');
+        return hash('sha256', $rawToken);
     }
 
     public function getId(): ?int
@@ -34,14 +34,14 @@ class AccessToken
         return $this->id;
     }
 
-    public function getToken(): string
+    public function getTokenHash(): string
     {
-        return $this->token;
+        return $this->tokenHash;
     }
 
-    public function setToken(string $token): self
+    public function setTokenHash(string $tokenHash): self
     {
-        $this->token = $token;
+        $this->tokenHash = $tokenHash;
         return $this;
     }
 
