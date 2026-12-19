@@ -99,15 +99,14 @@ final class ProjectVisibilityTest extends DatabaseTestCase
         $hidden = $this->createProject('Hidden', 'hidden', 'en');
         $this->hideProject($hidden);
         $curriculum = $this->createCurriculumWith($visible, $hidden);
+        $this->em->getConnection()->executeStatement('DELETE FROM curriculum_i18n WHERE curriculum_id <> ' . (int) $curriculum->getId());
 
         $this->client->request('GET', '/curriculum/first?locale=en');
 
         self::assertResponseStatusCodeSame(200);
         $data = $this->json()['data'];
-        self::assertNotContains($hidden->getId(), $this->ids($data['project']));
-        if ($data['id'] === $curriculum->getId()) {
-            self::assertSame([$visible->getId()], $this->ids($data['project']));
-        }
+        self::assertSame($curriculum->getId(), $data['id']);
+        self::assertSame([$visible->getId()], $this->ids($data['project']));
     }
 
     public function testEmbeddedProjectsUseTheCvFormat(): void

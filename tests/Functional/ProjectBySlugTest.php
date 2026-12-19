@@ -104,11 +104,12 @@ final class ProjectBySlugTest extends DatabaseTestCase
 
     public function testDuplicatedSlugWithAHiddenProjectResolvesToTheVisibleOneForThePublic(): void
     {
-        $hidden = $this->createLocalizedProject(['en' => 'shared-slug']);
+        $slug = 'shared-' . bin2hex(random_bytes(4));
+        $hidden = $this->createLocalizedProject(['en' => $slug]);
         $this->hideProject($hidden);
-        $visible = $this->createLocalizedProject(['en' => 'shared-slug']);
+        $visible = $this->createLocalizedProject(['en' => $slug]);
 
-        $this->client->request('GET', '/project/by-slug/shared-slug?locale=en');
+        $this->client->request('GET', '/project/by-slug/' . $slug . '?locale=en');
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame($visible->getId(), $this->json()['data']['id']);
@@ -116,11 +117,12 @@ final class ProjectBySlugTest extends DatabaseTestCase
 
     public function testDuplicatedSlugResolvesToTheLowestIdForAnAdministrator(): void
     {
-        $hidden = $this->createLocalizedProject(['en' => 'shared-slug']);
+        $slug = 'shared-' . bin2hex(random_bytes(4));
+        $hidden = $this->createLocalizedProject(['en' => $slug]);
         $this->hideProject($hidden);
-        $this->createLocalizedProject(['en' => 'shared-slug']);
+        $this->createLocalizedProject(['en' => $slug]);
 
-        $this->client->request('GET', '/project/by-slug/shared-slug?locale=en', server: $this->adminHeaders());
+        $this->client->request('GET', '/project/by-slug/' . $slug . '?locale=en', server: $this->adminHeaders());
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame($hidden->getId(), $this->json()['data']['id']);
