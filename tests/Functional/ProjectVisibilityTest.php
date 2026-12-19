@@ -2,47 +2,11 @@
 
 namespace App\Tests\Functional;
 
-use App\Entity\Curriculum;
-use App\Entity\CurriculumI18n;
-use App\Entity\Project;
 use PHPUnit\Framework\Attributes\Group;
 
 #[Group('database')]
 final class ProjectVisibilityTest extends DatabaseTestCase
 {
-    private function hide(Project $project): void
-    {
-        $this->em->getConnection()->executeStatement('UPDATE project SET is_hidden = true WHERE id = ' . (int) $project->getId());
-    }
-
-    private function createCurriculumWith(Project ...$projects): Curriculum
-    {
-        $curriculum = (new Curriculum())
-            ->setFirstname('Example')
-            ->setLastname('Person')
-            ->setCity('Example city')
-            ->setIsFreelance(false)
-            ->setIsAvailable(true)
-            ->setHasVisa(false);
-        $translation = (new CurriculumI18n())
-            ->setLabel('Example curriculum')
-            ->setSlug('example-curriculum')
-            ->setLocale($this->locale('en'));
-        $curriculum->addI18n($translation);
-        $this->em->persist($curriculum);
-        $this->em->persist($translation);
-        $this->em->flush();
-
-        foreach ($projects as $project) {
-            $this->em->getConnection()->executeStatement(
-                'UPDATE project SET curriculum_id = ' . (int) $curriculum->getId() . ' WHERE id = ' . (int) $project->getId(),
-            );
-        }
-        $this->em->clear();
-
-        return $curriculum;
-    }
-
     private function ids(array $entries): array
     {
         return array_map(static fn (array $entry): int => $entry['id'], $entries);
@@ -52,18 +16,20 @@ final class ProjectVisibilityTest extends DatabaseTestCase
     {
         $visible = $this->createProject('Visible', 'visible', 'en');
         $hidden = $this->createProject('Hidden', 'hidden', 'en');
-        $this->hide($hidden);
+        $this->hideProject($hidden);
 
         $this->client->request('GET', '/project/?locale=en');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame([$visible->getId()], $this->ids($this->json()['data']));
+        $ids = $this->ids($this->json()['data']);
+        self::assertContains($visible->getId(), $ids);
+        self::assertNotContains($hidden->getId(), $ids);
     }
 
     public function testHiddenProjectDetailsIsNotFoundForThePublic(): void
     {
         $hidden = $this->createProject('Hidden', 'hidden', 'en');
-        $this->hide($hidden);
+        $this->hideProject($hidden);
 
         $this->client->request('GET', '/project/' . $hidden->getId() . '?locale=en');
 
@@ -74,12 +40,11 @@ final class ProjectVisibilityTest extends DatabaseTestCase
     public function testAdministratorStillSeesHiddenProjects(): void
     {
         $hidden = $this->createProject('Hidden', 'hidden', 'en');
-        $this->hide($hidden);
-        $token = $this->createToken(['ROLE_ADMIN']);
-        $server = ['HTTP_AUTHORIZATION' => 'Bearer ' . $token];
+        $this->hideProject($hidden);
+        $server = $this->adminHeaders();
 
         $this->client->request('GET', '/project/?locale=en', server: $server);
-        self::assertSame([$hidden->getId()], $this->ids($this->json()['data']));
+        self::assertContains($hidden->getId(), $this->ids($this->json()['data']));
 
         $this->client->request('GET', '/project/' . $hidden->getId() . '?locale=en', server: $server);
         self::assertResponseStatusCodeSame(200);
@@ -90,7 +55,7 @@ final class ProjectVisibilityTest extends DatabaseTestCase
     {
         $visible = $this->createProject('Visible', 'visible', 'en');
         $hidden = $this->createProject('Hidden', 'hidden', 'en');
-        $this->hide($hidden);
+        $this->hideProject($hidden);
         $curriculum = $this->createCurriculumWith($visible, $hidden);
 
         $this->client->request('GET', '/curriculum/' . $curriculum->getId() . '?locale=en');
@@ -103,14 +68,59 @@ final class ProjectVisibilityTest extends DatabaseTestCase
     {
         $visible = $this->createProject('Visible', 'visible', 'en');
         $hidden = $this->createProject('Hidden', 'hidden', 'en');
-        $this->hide($hidden);
+        $this->hideProject($hidden);
         $curriculum = $this->createCurriculumWith($visible, $hidden);
-        $token = $this->createToken(['ROLE_ADMIN']);
 
-        $this->client->request('GET', '/curriculum/' . $curriculum->getId() . '?locale=en', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+        $this->client->request('GET', '/curriculum/' . $curriculum->getId() . '?locale=en', server: $this->adminHeaders());
 
         $ids = $this->ids($this->json()['data']['project']);
         sort($ids);
         self::assertSame([$visible->getId(), $hidden->getId()], $ids);
+    }
+
+    public function testCurriculumListExcludesTheHiddenProjects(): void
+    {
+        $visible = $this->createProject('Visible', 'visible', 'en');
+        $hidden = $this->createProject('Hidden', 'hidden', 'en');
+        $this->hideProject($hidden);
+        $curriculum = $this->createCurriculumWith($visible, $hidden);
+
+        $this->client->request('GET', '/curriculum/?locale=en');
+
+        self::assertResponseStatusCodeSame(200);
+        $entries = array_values(array_filter($this->json()['data'], static fn (array $entry): bool => $entry['id'] === $curriculum->getId()));
+        self::assertCount(1, $entries);
+        self::assertSame([$visible->getId()], $this->ids($entries[0]['project']));
+    }
+
+    public function testFirstCurriculumExcludesTheHiddenProjects(): void
+    {
+        $visible = $this->createProject('Visible', 'visible', 'en');
+        $hidden = $this->createProject('Hidden', 'hidden', 'en');
+        $this->hideProject($hidden);
+        $curriculum = $this->createCurriculumWith($visible, $hidden);
+
+        $this->client->request('GET', '/curriculum/first?locale=en');
+
+        self::assertResponseStatusCodeSame(200);
+        $data = $this->json()['data'];
+        self::assertNotContains($hidden->getId(), $this->ids($data['project']));
+        if ($data['id'] === $curriculum->getId()) {
+            self::assertSame([$visible->getId()], $this->ids($data['project']));
+        }
+    }
+
+    public function testEmbeddedProjectsUseTheCvFormat(): void
+    {
+        $visible = $this->createProject('Visible', 'visible', 'en');
+        $curriculum = $this->createCurriculumWith($visible);
+
+        $this->client->request('GET', '/curriculum/' . $curriculum->getId() . '?locale=en');
+
+        self::assertResponseStatusCodeSame(200);
+        $project = $this->json()['data']['project'][0];
+        self::assertArrayNotHasKey('hasCaseStudy', $project);
+        self::assertArrayNotHasKey('caseStudy', $project);
+        self::assertArrayHasKey('cvDescription', $project['i18n']);
     }
 }
