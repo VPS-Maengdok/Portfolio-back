@@ -114,7 +114,7 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
         ], $this->json()['data']['caseStudy']);
     }
 
-    public function testDurationAloneMakesTheCaseStudyAvailable(): void
+    public function testDurationAloneSetsHasCaseStudy(): void
     {
         $project = $this->createCaseStudyProject(6, []);
 
@@ -122,19 +122,29 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
 
         self::assertResponseStatusCodeSame(200);
         $entries = array_values(array_filter($this->json()['data'], static fn (array $e): bool => $e['id'] === $project->getId()));
-        $caseStudy = $entries[0]['caseStudy'];
-        self::assertSame(6, $caseStudy['durationWeeks']);
-        self::assertNull($caseStudy['problem']);
+        self::assertTrue($entries[0]['hasCaseStudy']);
+        self::assertArrayNotHasKey('caseStudy', $entries[0]);
     }
 
-    public function testListExposesTheCaseStudy(): void
+    public function testListExposesTheBooleanInsteadOfTheCaseStudy(): void
     {
         $project = $this->createCaseStudyProject(3, ['result' => 'Resultat']);
 
         $this->client->request('GET', '/project/?locale=fr');
 
         $entries = array_values(array_filter($this->json()['data'], static fn (array $e): bool => $e['id'] === $project->getId()));
-        self::assertSame('Resultat', $entries[0]['caseStudy']['result']);
+        self::assertTrue($entries[0]['hasCaseStudy']);
+        self::assertArrayNotHasKey('caseStudy', $entries[0]);
+    }
+
+    public function testListReportsAnEmptyCaseStudyAsFalse(): void
+    {
+        $project = $this->createCaseStudyProject(null, []);
+
+        $this->client->request('GET', '/project/?locale=fr');
+
+        $entries = array_values(array_filter($this->json()['data'], static fn (array $e): bool => $e['id'] === $project->getId()));
+        self::assertFalse($entries[0]['hasCaseStudy']);
     }
 
     public function testAdminCreateStoresAndReturnsEveryCaseStudyField(): void

@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 
 #[Route('/picture', name: 'picture')]
@@ -28,7 +29,7 @@ class PictureController extends AbstractController
     #[Route('/', name: '_list', methods: ['GET'])]
     public function list(): JsonResponse
     {
-        $data = $this->pictureRepository->findAll();
+        $data = $this->pictureRepository->findAllVisible($this->isGranted('ROLE_ADMIN'));
         $serializer = PictureSerializer::list($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -37,7 +38,12 @@ class PictureController extends AbstractController
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function details(Picture $picture): JsonResponse
     {
-        $data = $this->pictureRepository->findOneById($picture->getId());
+        $data = $this->pictureRepository->findOneVisible($picture->getId(), $this->isGranted('ROLE_ADMIN'));
+
+        if (!$data) {
+            throw new NotFoundHttpException();
+        }
+
         $serializer = PictureSerializer::details($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);

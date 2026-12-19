@@ -13,7 +13,7 @@ class ProjectRepository extends ServiceEntityRepository
         parent::__construct($registry, Project::class);
     }
 
-    public function findAllWithLocale(int $locale, ?int $curriculum = null, ?int $limit = null): array
+    public function findAllWithLocale(int $locale, ?int $curriculum = null, ?int $limit = null, bool $includeHidden = false): array
     {
         $qb = $this->createQueryBuilder('p')
             ->select(
@@ -54,6 +54,10 @@ class ProjectRepository extends ServiceEntityRepository
             ->setParameter('localeId', $locale)
             ->orderBy('p.creationDate', 'DESC');
     
+        if (!$includeHidden) {
+            $qb->andWhere('p.isHidden = false');
+        }
+
         if ($curriculum) {
             $qb->andWhere('p.curriculum = :curriculumId')
                ->setParameter('curriculumId', $curriculum);
@@ -65,9 +69,9 @@ class ProjectRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $project, int $locale): ?Project
+    public function findOneWithLocale(int $project, int $locale, bool $includeHidden = false): ?Project
     {
-        return $this->createQueryBuilder('p')
+        $qb = $this->createQueryBuilder('p')
             ->select(
                 'DISTINCT p',
                 'i18n','loc',
@@ -105,8 +109,12 @@ class ProjectRepository extends ServiceEntityRepository
             ->leftJoin('p.technology', 'technology')
             ->leftJoin('p.picture', 'picture')
 
-            ->setParameter('localeId', $locale)
-            ->getQuery()
-            ->getOneOrNullResult();
+            ->setParameter('localeId', $locale);
+
+        if (!$includeHidden) {
+            $qb->andWhere('p.isHidden = false');
+        }
+
+        return $qb->getQuery()->getOneOrNullResult();
     }
 }

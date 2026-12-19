@@ -31,7 +31,7 @@ class LinkController extends AbstractController
     public function list(Request $request, LocaleRequestService $localeRepository): JsonResponse
     {
         $lang = $localeRepository->getLocaleFromRequest($request);
-        $data = $this->linkRepository->findAllWithLocale($lang->getId());
+        $data = $this->linkRepository->findAllWithLocale($lang->getId(), includeHidden: $this->isGranted('ROLE_ADMIN'));
         $serializer = $this->linkSerializer->list($data);
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -44,7 +44,7 @@ class LinkController extends AbstractController
         $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
             $this->linkRepository->findOneById($link->getId()) :
-            $this->linkRepository->findOneWithLocale($link->getId(), $lang->getId());
+            $this->linkRepository->findOneWithLocale($link->getId(), $lang->getId(), $this->isGranted('ROLE_ADMIN'));
 
         if (!$data) {
             throw new NotFoundHttpException();

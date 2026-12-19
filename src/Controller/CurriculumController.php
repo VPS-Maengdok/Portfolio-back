@@ -152,14 +152,14 @@ class CurriculumController extends AbstractController
         return [
             'visa' => $this->countryRepository->findAllWithLocale($locale, $curriculum),
             'expectedCountry' => $this->countryRepository->findAllWithLocale($locale, $curriculum, true),
-            'project' => $this->projectRepository->findAllWithLocale($locale, $curriculum, $limit),
+            'project' => $this->projectRepository->findAllWithLocale($locale, $curriculum, $limit, $this->isGranted('ROLE_ADMIN')),
             'education' => $this->educationRepository->findAllWithLocale($locale, $curriculum, $limit),
             'experience' => $this->experienceRepository->findAllWithLocale($locale, $curriculum, $limit),
             'skill' => $this->skillRepository->findAllWithLocale($locale, $curriculum),
             'workType' => $this->workTypeRepository->findAllWithLocale($locale, $curriculum),
             'language' => $this->languageRepository->findAllWithLocale($locale, $curriculum),
             'technology' => $this->technologyRepository->findAllForCurriculum($curriculum),
-            'link' => $this->linkRepository->findAllWithLocale($locale, $curriculum),
+            'link' => $this->linkRepository->findAllWithLocale($locale, $curriculum, $this->isGranted('ROLE_ADMIN')),
         ];
     }
 }

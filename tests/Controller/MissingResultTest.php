@@ -8,8 +8,10 @@ use App\Repository\LocaleRepository;
 use App\Service\Shared\LocaleRequestService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class MissingResultTest extends TestCase
 {
@@ -74,6 +76,10 @@ final class MissingResultTest extends TestCase
     public function testDetailsWithoutTranslationIsNotFound(string $name): void
     {
         $controller = $this->controller($name);
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturn(false);
+        $controller->setContainer(new ServiceLocator(['security.authorization_checker' => static fn () => $checker]));
+
         $arguments = [];
 
         foreach ((new \ReflectionMethod($controller, 'details'))->getParameters() as $parameter) {

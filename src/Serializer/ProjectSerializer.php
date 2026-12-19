@@ -32,6 +32,7 @@ final class ProjectSerializer extends Serializer
         ?bool $everyLocale = false,
         ?string $format = 'details',
         ?int $localeId = null,
+        ?array $alternates = null,
     ): array {
         $payload = [
             'id' => $project->getId(),
@@ -63,8 +64,14 @@ final class ProjectSerializer extends Serializer
 
         if ($everyLocale) {
             $payload['durationWeeks'] = $project->getDurationWeeks();
+        } elseif ($format === 'list') {
+            $payload['hasCaseStudy'] = $this->caseStudy($project, $localeId) !== null;
         } elseif ($format !== 'cv') {
             $payload['caseStudy'] = $this->caseStudy($project, $localeId);
+        }
+
+        if ($alternates !== null) {
+            $payload['alternates'] = $alternates;
         }
 
         return $payload;

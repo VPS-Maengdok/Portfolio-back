@@ -13,7 +13,7 @@ class LinkRepository extends ServiceEntityRepository
         parent::__construct($registry, Link::class);
     }
 
-    public function findAllWithLocale(int $locale, ?int $curriculum = null): array
+    public function findAllWithLocale(int $locale, ?int $curriculum = null, bool $includeHidden = false): array
     {
         $req = $this->createQueryBuilder('l')
             ->select('l')
@@ -22,7 +22,12 @@ class LinkRepository extends ServiceEntityRepository
             ->leftJoin('i18n.locale', 'locale')
             ->addSelect('locale')
             ->andWhere('locale.id = :localeId')
-            ->setParameter('localeId', $locale);
+            ->setParameter('localeId', $locale)
+            ->leftJoin('l.project', 'link_project');
+
+        if (!$includeHidden) {
+            $req->andWhere('(link_project.id IS NULL OR link_project.isHidden = false)');
+        }
 
         if ($curriculum) {
             $req->andWhere('l.curriculum = :curriculumId')
@@ -32,9 +37,9 @@ class LinkRepository extends ServiceEntityRepository
         return $req->getQuery()->getResult();
     }
 
-    public function findOneWithLocale(int $link, int $locale): ?Link
+    public function findOneWithLocale(int $link, int $locale, bool $includeHidden = false): ?Link
     {
-        return $this->createQueryBuilder('l')
+        $qb = $this->createQueryBuilder('l')
             ->select('l')
             ->andWhere('l.id = :linkId')
             ->setParameter('linkId', $link)
@@ -44,8 +49,13 @@ class LinkRepository extends ServiceEntityRepository
             ->addSelect('locale')
             ->andWhere('locale.id = :localeId')
             ->setParameter('localeId', $locale)
-            ->getQuery()
-            ->getOneOrNullResult();
+            ->leftJoin('l.project', 'link_project');
+
+        if (!$includeHidden) {
+            $qb->andWhere('(link_project.id IS NULL OR link_project.isHidden = false)');
+        }
+
+        return $qb->getQuery()->getOneOrNullResult();
     }
 
     public function findOneByI18nLabel(string $label, int $locale)
@@ -57,6 +67,7 @@ class LinkRepository extends ServiceEntityRepository
             ->andWhere('i18n.label = :label')
             ->andWhere('locale.id = :localeId')
             ->andWhere('l.isProject = false')
+            ->andWhere('l.project IS NULL')
             ->setParameter('label', $label)
             ->setParameter('localeId', $locale)
             ->getQuery()
