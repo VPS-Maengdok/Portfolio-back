@@ -259,6 +259,23 @@ jobs:
             echo "No baseline on $BASE_REF: nothing to compare"
           fi
 
+  contract:
+    name: OpenAPI contract lint (spectral)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: spectral lint docs/openapi/public.yaml
+        run: >-
+          npx --yes
+          --package @stoplight/spectral-cli@6.15.0
+          spectral lint docs/openapi/public.yaml --ruleset .spectral.yaml --fail-severity=error
+
   commits:
     name: commit messages (Conventional Commits)
     if: github.event_name == 'pull_request'
