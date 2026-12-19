@@ -1289,6 +1289,7 @@ components:
       oneOf:
         - type: array
           maxItems: 0
+          items: {}
         - type: object
           required: [violations]
           properties:
@@ -1329,6 +1330,7 @@ components:
     EmptyI18n:
       type: array
       maxItems: 0
+      items: {}
     I18nSlug:
       allOf:
         - $ref: '#/components/schemas/I18n'
