@@ -101,4 +101,28 @@ final class ProjectBySlugTest extends DatabaseTestCase
 
         self::assertArrayNotHasKey('alternates', $this->json()['data'][0]);
     }
+
+    public function testDuplicatedSlugWithAHiddenProjectResolvesToTheVisibleOneForThePublic(): void
+    {
+        $hidden = $this->createLocalizedProject(['en' => 'shared-slug']);
+        $this->hideProject($hidden);
+        $visible = $this->createLocalizedProject(['en' => 'shared-slug']);
+
+        $this->client->request('GET', '/project/by-slug/shared-slug?locale=en');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($visible->getId(), $this->json()['data']['id']);
+    }
+
+    public function testDuplicatedSlugResolvesToTheLowestIdForAnAdministrator(): void
+    {
+        $hidden = $this->createLocalizedProject(['en' => 'shared-slug']);
+        $this->hideProject($hidden);
+        $this->createLocalizedProject(['en' => 'shared-slug']);
+
+        $this->client->request('GET', '/project/by-slug/shared-slug?locale=en', server: $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($hidden->getId(), $this->json()['data']['id']);
+    }
 }
