@@ -3,7 +3,6 @@ version: 2
 updates:
   - package-ecosystem: composer
     directory: /
-    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -11,7 +10,16 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore(deps)
+    ignore:
+      - dependency-name: "symfony/*"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
     groups:
+      composer-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       composer-minor-patch:
         update-types:
           - minor
@@ -19,7 +27,6 @@ updates:
 
   - package-ecosystem: docker
     directory: /docker
-    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -27,7 +34,15 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: chore(docker)
+    ignore:
+      - dependency-name: dunglas/frankenphp
+        update-types:
+          - version-update:semver-major
     groups:
+      docker-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       docker-minor-patch:
         update-types:
           - minor
@@ -35,7 +50,6 @@ updates:
 
   - package-ecosystem: docker-compose
     directory: /
-    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -44,6 +58,10 @@ updates:
     commit-message:
       prefix: chore(docker)
     groups:
+      compose-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       compose-minor-patch:
         update-types:
           - minor
@@ -51,7 +69,6 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -60,6 +77,10 @@ updates:
     commit-message:
       prefix: chore(ci)
     groups:
+      actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       actions-minor-patch:
         update-types:
           - minor
