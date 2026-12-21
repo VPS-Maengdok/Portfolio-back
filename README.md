@@ -31,7 +31,7 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 
 ## CI
 
-Every pull request, and every push to `main` and `develop`, runs
+Every pull request, and every push to `main`, runs
 `.github/workflows/ci.yml`:
 
 - `checks` job, with a `postgres:17` service: `composer validate`, `composer install`,
@@ -48,7 +48,7 @@ Every pull request, and every push to `main` and `develop`, runs
 
 Each push to `main` publishes the production image to GitHub Container Registry,
 tagged `sha-<commit>` (`release.yml`). Deploys are manual and need an approval
-(`deploy.yml`). Dependabot opens weekly update pull requests against `develop`.
+(`deploy.yml`). Dependabot opens weekly update pull requests against `main`.
 
 ## Operations
 
