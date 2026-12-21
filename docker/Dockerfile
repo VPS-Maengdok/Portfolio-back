@@ -1,4 +1,4 @@
-FROM dunglas/frankenphp:1.13.4-php8.4.27-bookworm
+FROM dunglas/frankenphp:1.13.5-php8.4.27-bookworm
 
 RUN install-php-extensions pdo_pgsql intl gd
 
