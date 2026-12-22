@@ -1188,6 +1188,7 @@ paths:
       operationId: listServiceOffers
       summary: Service offers of the catalog
       description: |
+        Only active offers are returned, administrators see every offer.
         Ordered by `position`. `priceFrom` is an indicative amount in euros read from the database.
         `period` is `month` for a monthly offer and null otherwise. `isExample` marks sample data.
         An offer without a translation in the requested language is still listed, with an empty `i18n`.
@@ -1221,6 +1222,7 @@ paths:
       tags: [service-offer]
       operationId: getServiceOffer
       summary: Service offer detail
+      description: Not found when the offer is inactive, except for administrators.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/Locale'
@@ -1255,6 +1257,7 @@ paths:
       operationId: listServiceOptions
       summary: Quote options of the catalog
       description: |
+        Only active options are returned, administrators see every option.
         Ordered by `kind`, then `position`. Prices, durations and multipliers are read from the database.
         An option without a translation in the requested language is still listed, with an empty `i18n`.
         An unknown `kind` is a 400 error.bad_request.
@@ -1295,6 +1298,7 @@ paths:
       tags: [service-option]
       operationId: getServiceOption
       summary: Quote option detail
+      description: Not found when the option is inactive, except for administrators.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/Locale'
@@ -1847,7 +1851,7 @@ components:
         `delay` carries a `multiplier` and a `weeksFactor`. The other fields are null.
     ServiceOfferBase:
       type: object
-      required: [id, priceFrom, period, isHighlighted, isExample, position]
+      required: [id, priceFrom, period, isHighlighted, isExample, isActive, position]
       properties:
         id:
           type: integer
@@ -1860,6 +1864,8 @@ components:
         isHighlighted:
           type: boolean
         isExample:
+          type: boolean
+        isActive:
           type: boolean
         position:
           type: integer
@@ -1897,7 +1903,7 @@ components:
                 $ref: '#/components/schemas/ServiceOfferI18n'
     ServiceOptionBase:
       type: object
-      required: [id, kind, code, price, weeks, multiplier, weeksFactor, isExample, position]
+      required: [id, kind, code, price, weeks, multiplier, weeksFactor, isExample, isActive, position]
       properties:
         id:
           type: integer
@@ -1916,6 +1922,8 @@ components:
         weeksFactor:
           type: [number, 'null']
         isExample:
+          type: boolean
+        isActive:
           type: boolean
         position:
           type: integer

@@ -230,4 +230,14 @@ final class PublicApiContractTest extends KernelTestCase
             self::assertArrayHasKey($name, $translated[$group] ?? [], sprintf('The key %s expected for %s is not translated', $key, $code));
         }
     }
+
+    public function testCatalogSchemasDeclareTheActiveFlag(): void
+    {
+        foreach (['ServiceOfferBase', 'ServiceOptionBase'] as $name) {
+            $schema = $this->document['components']['schemas'][$name];
+
+            self::assertContains('isActive', $schema['required'], $name);
+            self::assertSame('boolean', $schema['properties']['isActive']['type'], $name);
+        }
+    }
 }
