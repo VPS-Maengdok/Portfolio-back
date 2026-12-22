@@ -44,6 +44,9 @@ class ServiceOption
     private bool $isExample = false;
 
     #[ORM\Column]
+    private bool $isActive = true;
+
+    #[ORM\Column]
     private int $position = 0;
 
     #[ORM\OneToMany(targetEntity: ServiceOptionI18n::class, mappedBy: 'serviceOption', cascade: ['persist'], orphanRemoval: true)]
@@ -127,6 +130,18 @@ class ServiceOption
     public function setWeeksFactor(?string $weeksFactor): static
     {
         $this->weeksFactor = $weeksFactor;
+
+        return $this;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->isActive;
+    }
+
+    public function setIsActive(bool $isActive): static
+    {
+        $this->isActive = $isActive;
 
         return $this;
     }

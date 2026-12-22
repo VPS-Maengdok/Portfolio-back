@@ -32,6 +32,9 @@ class ServiceOffer
     private bool $isExample = false;
 
     #[ORM\Column]
+    private bool $isActive = true;
+
+    #[ORM\Column]
     private int $position = 0;
 
     #[ORM\OneToMany(targetEntity: ServiceOfferI18n::class, mappedBy: 'serviceOffer', cascade: ['persist'], orphanRemoval: true)]
@@ -79,6 +82,18 @@ class ServiceOffer
     public function setIsHighlighted(bool $isHighlighted): static
     {
         $this->isHighlighted = $isHighlighted;
+
+        return $this;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->isActive;
+    }
+
+    public function setIsActive(bool $isActive): static
+    {
+        $this->isActive = $isActive;
 
         return $this;
     }

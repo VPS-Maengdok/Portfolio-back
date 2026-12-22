@@ -8,6 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ServiceOfferI18nRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_service_offer_i18n_locale', columns: ['service_offer_id', 'locale_id'])]
 #[ORM\HasLifecycleCallbacks]
 class ServiceOfferI18n
 {
