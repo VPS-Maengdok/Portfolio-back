@@ -113,6 +113,25 @@ final class ServiceOptionDtoTest extends KernelTestCase
         self::assertSame('service_offer.period.invalid', $this->messages($dto)['period'] ?? null);
     }
 
+    public function testTheSameLocaleTwiceIsRejectedAndDistinctLocalesPass(): void
+    {
+        $first = new ServiceOptionI18nDTO();
+        $first->label = 'One';
+        $first->locale = 1;
+        $second = new ServiceOptionI18nDTO();
+        $second->label = 'Two';
+        $second->locale = 2;
+        $third = clone $first;
+
+        $distinct = $this->option('complexity', ['multiplier' => 1]);
+        $distinct->i18n = [$first, $second];
+        self::assertSame([], $this->messages($distinct));
+
+        $repeated = $this->option('complexity', ['multiplier' => 1]);
+        $repeated->i18n = [$first, $second, $third];
+        self::assertSame('i18n.duplicate_locale', $this->messages($repeated)['i18n[2].locale'] ?? null);
+    }
+
     public function testDecimalIsStoredWithTwoDigits(): void
     {
         self::assertSame('1.50', ServiceOptionService::decimal(1.5));
