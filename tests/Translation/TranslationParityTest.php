@@ -21,6 +21,7 @@ final class TranslationParityTest extends TestCase
         ],
         'validators' => [
             "/(?:message|maxMessage|notInRangeMessage):\s*'([^']+)'/",
+            "/buildViolation\(\s*'([^']+)'/",
         ],
     ];
 
