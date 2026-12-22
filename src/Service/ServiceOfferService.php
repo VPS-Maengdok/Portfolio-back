@@ -8,7 +8,9 @@ use App\Entity\Locale;
 use App\Entity\ServiceOffer;
 use App\Entity\ServiceOfferI18n;
 use App\Repository\ServiceOfferI18nRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 final class ServiceOfferService
 {
@@ -30,7 +32,7 @@ final class ServiceOfferService
             fn (ServiceOfferI18n $i18n, ServiceOfferI18nDTO $i18nDTO, Locale $locale) => $this->hydrateI18n($i18n, $i18nDTO, $locale)
         );
 
-        $this->em->flush();
+        $this->flush();
 
         return $offer;
     }
@@ -48,7 +50,7 @@ final class ServiceOfferService
             $this->serviceOfferI18nRepository
         );
 
-        $this->em->flush();
+        $this->flush();
 
         return $offer;
     }
@@ -56,7 +58,16 @@ final class ServiceOfferService
     public function delete(ServiceOffer $offer): void
     {
         $this->em->remove($offer);
-        $this->em->flush();
+        $this->flush();
+    }
+
+    private function flush(): void
+    {
+        try {
+            $this->em->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            throw new ConflictHttpException('i18n.duplicate', $exception);
+        }
     }
 
     private function hydrate(ServiceOffer $offer, ServiceOfferDTO $dto): ServiceOffer

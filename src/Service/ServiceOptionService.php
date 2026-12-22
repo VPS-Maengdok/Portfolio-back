@@ -10,6 +10,7 @@ use App\Entity\ServiceOptionI18n;
 use App\Enum\ServiceOptionKind;
 use App\Repository\ServiceOptionI18nRepository;
 use App\Repository\ServiceOptionRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -36,7 +37,7 @@ final class ServiceOptionService
             fn (ServiceOptionI18n $i18n, ServiceOptionI18nDTO $i18nDTO, Locale $locale) => $this->hydrateI18n($i18n, $i18nDTO, $locale)
         );
 
-        $this->em->flush();
+        $this->flush();
 
         return $option;
     }
@@ -56,7 +57,7 @@ final class ServiceOptionService
             $this->serviceOptionI18nRepository
         );
 
-        $this->em->flush();
+        $this->flush();
 
         return $option;
     }
@@ -64,12 +65,23 @@ final class ServiceOptionService
     public function delete(ServiceOption $option): void
     {
         $this->em->remove($option);
-        $this->em->flush();
+        $this->flush();
     }
 
     public static function decimal(int|float|null $value): ?string
     {
         return $value === null ? null : number_format((float) $value, 2, '.', '');
+    }
+
+    private function flush(): void
+    {
+        try {
+            $this->em->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            $key = str_contains($exception->getMessage(), 'uniq_service_option_kind_code') ? 'service_option.duplicate_code' : 'i18n.duplicate';
+
+            throw new ConflictHttpException($key, $exception);
+        }
     }
 
     private function assertUniqueCode(ServiceOptionDTO $dto, ?ServiceOption $current): void
