@@ -66,7 +66,9 @@ final class ServiceOfferService
         try {
             $this->em->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            throw new ConflictHttpException('i18n.duplicate', $exception);
+            throw str_contains($exception->getMessage(), 'uniq_service_offer_i18n_locale')
+                ? new ConflictHttpException('i18n.duplicate', $exception)
+                : $exception;
         }
     }
 

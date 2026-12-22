@@ -78,9 +78,13 @@ final class ServiceOptionService
         try {
             $this->em->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            $key = str_contains($exception->getMessage(), 'uniq_service_option_kind_code') ? 'service_option.duplicate_code' : 'i18n.duplicate';
+            $message = $exception->getMessage();
 
-            throw new ConflictHttpException($key, $exception);
+            throw match (true) {
+                str_contains($message, 'uniq_service_option_kind_code') => new ConflictHttpException('service_option.duplicate_code', $exception),
+                str_contains($message, 'uniq_service_option_i18n_locale') => new ConflictHttpException('i18n.duplicate', $exception),
+                default => $exception,
+            };
         }
     }
 
