@@ -31,7 +31,7 @@ class ServiceOfferController extends AbstractController
     public function list(Request $request): JsonResponse
     {
         $lang = $this->localeRequestService->getLocaleFromRequest($request);
-        $data = $this->serviceOfferRepository->findAllWithLocale($lang->getId());
+        $data = $this->serviceOfferRepository->findAllWithLocale($lang->getId(), includeInactive: $this->isGranted('ROLE_ADMIN'));
         $serializer = $this->serviceOfferSerializer->list($data, $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -44,7 +44,7 @@ class ServiceOfferController extends AbstractController
         $lang = $this->localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
             $this->serviceOfferRepository->findOneWithEveryLocale($id) :
-            $this->serviceOfferRepository->findOneWithLocale($id, $lang->getId());
+            $this->serviceOfferRepository->findOneWithLocale($id, $lang->getId(), $this->isGranted('ROLE_ADMIN'));
 
         if (!$data) {
             throw new NotFoundHttpException();

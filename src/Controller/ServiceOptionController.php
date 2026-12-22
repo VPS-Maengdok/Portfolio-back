@@ -43,7 +43,7 @@ class ServiceOptionController extends AbstractController
             }
         }
 
-        $data = $this->serviceOptionRepository->findAllWithLocale($lang->getId(), $kind);
+        $data = $this->serviceOptionRepository->findAllWithLocale($lang->getId(), $kind, $this->isGranted('ROLE_ADMIN'));
         $serializer = $this->serviceOptionSerializer->list($data, $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
@@ -56,7 +56,7 @@ class ServiceOptionController extends AbstractController
         $lang = $this->localeRequestService->getLocaleFromRequest($request);
         $data = $isFromForm ?
             $this->serviceOptionRepository->findOneWithEveryLocale($id) :
-            $this->serviceOptionRepository->findOneWithLocale($id, $lang->getId());
+            $this->serviceOptionRepository->findOneWithLocale($id, $lang->getId(), $this->isGranted('ROLE_ADMIN'));
 
         if (!$data) {
             throw new NotFoundHttpException();

@@ -14,18 +14,18 @@ class ServiceOfferRepository extends ServiceEntityRepository
         parent::__construct($registry, ServiceOffer::class);
     }
 
-    public function findAllWithLocale(int $locale): array
+    public function findAllWithLocale(int $locale, bool $includeInactive = false): array
     {
-        return $this->withLocale($this->createQueryBuilder('o'), $locale)
+        return $this->withLocale($this->createQueryBuilder('o'), $locale, $includeInactive)
             ->addOrderBy('o.position', 'ASC')
             ->addOrderBy('o.id', 'ASC')
             ->getQuery()
             ->getResult();
     }
 
-    public function findOneWithLocale(int $id, int $locale): ?ServiceOffer
+    public function findOneWithLocale(int $id, int $locale, bool $includeInactive = false): ?ServiceOffer
     {
-        return $this->withLocale($this->createQueryBuilder('o'), $locale)
+        return $this->withLocale($this->createQueryBuilder('o'), $locale, $includeInactive)
             ->andWhere('o.id = :id')
             ->setParameter('id', $id)
             ->getQuery()
@@ -43,11 +43,17 @@ class ServiceOfferRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    private function withLocale(QueryBuilder $builder, int $locale): QueryBuilder
+    private function withLocale(QueryBuilder $builder, int $locale, bool $includeInactive): QueryBuilder
     {
-        return $builder
+        $builder
             ->leftJoin('o.i18n', 'i18n', 'WITH', 'IDENTITY(i18n.locale) = :localeId')
             ->addSelect('i18n')
             ->setParameter('localeId', $locale);
+
+        if (!$includeInactive) {
+            $builder->andWhere('o.isActive = true');
+        }
+
+        return $builder;
     }
 }
