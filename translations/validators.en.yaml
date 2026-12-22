@@ -32,3 +32,5 @@ service_option:
         invalid: "The duration factor must be between 0.01 and 9.99."
     field_required: "This field is required for this kind of option."
     field_not_allowed: "This field is not used by this kind of option."
+i18n:
+    duplicate_locale: "Each language can only be given once."

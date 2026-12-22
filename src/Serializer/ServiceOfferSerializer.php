@@ -19,6 +19,7 @@ final class ServiceOfferSerializer extends Serializer
             'period' => $offer->getPeriod(),
             'isHighlighted' => $offer->isHighlighted(),
             'isExample' => $offer->isExample(),
+            'isActive' => $offer->isActive(),
             'position' => $offer->getPosition(),
             'i18n' => $everyLocale ?
                 $this->i18nComplete($offer->getI18n()->toArray(), ['items']) :

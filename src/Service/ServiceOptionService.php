@@ -94,6 +94,7 @@ final class ServiceOptionService
             ->setMultiplier(self::decimal($dto->multiplier))
             ->setWeeksFactor(self::decimal($dto->weeksFactor))
             ->setIsExample($dto->isExample)
+            ->setIsActive($dto->isActive)
             ->setPosition($dto->position);
     }
 

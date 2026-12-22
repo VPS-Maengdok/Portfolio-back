@@ -3,10 +3,13 @@
 namespace App\DTO;
 
 use App\DTO\I18n\ServiceOfferI18nDTO;
+use App\DTO\Trait\UniqueLocalesTrait;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class ServiceOfferDTO
 {
+    use UniqueLocalesTrait;
+
     public const PERIODS = ['month'];
 
     #[Assert\NotNull(groups: ['create', 'update'])]
@@ -19,6 +22,8 @@ final class ServiceOfferDTO
     public bool $isHighlighted = false;
 
     public bool $isExample = false;
+
+    public bool $isActive = true;
 
     #[Assert\Range(min: 0, max: 1000)]
     public int $position = 0;

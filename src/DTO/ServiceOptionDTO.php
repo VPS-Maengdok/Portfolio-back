@@ -3,12 +3,15 @@
 namespace App\DTO;
 
 use App\DTO\I18n\ServiceOptionI18nDTO;
+use App\DTO\Trait\UniqueLocalesTrait;
 use App\Enum\ServiceOptionKind;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final class ServiceOptionDTO
 {
+    use UniqueLocalesTrait;
+
     #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Choice(callback: [ServiceOptionKind::class, 'values'], message: 'service_option.kind.invalid')]
     public ?string $kind = null;
@@ -31,6 +34,8 @@ final class ServiceOptionDTO
     public int|float|null $weeksFactor = null;
 
     public bool $isExample = false;
+
+    public bool $isActive = true;
 
     #[Assert\Range(min: 0, max: 1000)]
     public int $position = 0;

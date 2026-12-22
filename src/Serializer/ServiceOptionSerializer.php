@@ -22,6 +22,7 @@ final class ServiceOptionSerializer extends Serializer
             'multiplier' => $this->number($option->getMultiplier()),
             'weeksFactor' => $this->number($option->getWeeksFactor()),
             'isExample' => $option->isExample(),
+            'isActive' => $option->isActive(),
             'position' => $option->getPosition(),
             'i18n' => $everyLocale ?
                 $this->i18nComplete($option->getI18n()->toArray(), ['description']) :

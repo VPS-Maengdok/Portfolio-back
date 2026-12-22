@@ -32,3 +32,5 @@ service_option:
         invalid: "기간 계수는 0.01에서 9.99 사이여야 합니다."
     field_required: "이 옵션 종류에는 이 항목이 필수입니다."
     field_not_allowed: "이 옵션 종류에서는 이 항목을 사용하지 않습니다."
+i18n:
+    duplicate_locale: "각 언어는 한 번만 지정할 수 있습니다."

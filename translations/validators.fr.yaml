@@ -32,3 +32,5 @@ service_option:
         invalid: "Le facteur de durée doit être compris entre 0,01 et 9,99."
     field_required: "Ce champ est obligatoire pour ce type d'option."
     field_not_allowed: "Ce champ n'est pas utilisé par ce type d'option."
+i18n:
+    duplicate_locale: "Chaque langue ne peut être fournie qu'une seule fois."

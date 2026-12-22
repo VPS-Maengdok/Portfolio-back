@@ -66,6 +66,7 @@ final class ServiceOfferService
             ->setPeriod($dto->period)
             ->setIsHighlighted($dto->isHighlighted)
             ->setIsExample($dto->isExample)
+            ->setIsActive($dto->isActive)
             ->setPosition($dto->position);
     }
 
