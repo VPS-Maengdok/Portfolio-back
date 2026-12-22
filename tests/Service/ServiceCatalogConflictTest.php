@@ -91,6 +91,32 @@ final class ServiceCatalogConflictTest extends TestCase
         self::assertSame('i18n.duplicate', $this->conflictKey(fn () => $service->create($this->optionDto())));
     }
 
+    public function testAnUnknownUniqueViolationOfAnOptionIsRethrownAsIs(): void
+    {
+        $service = $this->optionService($this->entityManager('uniq_something_else'));
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $service->create($this->optionDto());
+    }
+
+    public function testAnUnknownUniqueViolationOfAnOfferIsRethrownAsIs(): void
+    {
+        $em = $this->entityManager('uniq_something_else');
+        $service = new ServiceOfferService(
+            new I18nService($em, $this->createMock(LocaleRepository::class)),
+            $this->createMock(ServiceOfferI18nRepository::class),
+            $em
+        );
+        $dto = new ServiceOfferDTO();
+        $dto->priceFrom = 100;
+        $dto->i18n = [];
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $service->create($dto);
+    }
+
     public function testAUniqueViolationOfAnOfferIsATranslationConflict(): void
     {
         $em = $this->entityManager('uniq_service_offer_i18n_locale');
