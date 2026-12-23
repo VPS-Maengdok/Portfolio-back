@@ -297,6 +297,14 @@ final class QuoteRequestTest extends DatabaseTestCase
         self::assertCount(1, $this->quotes());
     }
 
+    public function testRetryAfterIsExposedToCrossOriginCallers(): void
+    {
+        $this->client->request('POST', '/quotes/token', server: ['HTTP_ORIGIN' => 'http://localhost']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString('Retry-After', (string) $this->client->getResponse()->headers->get('Access-Control-Expose-Headers'));
+    }
+
     public function testPreflightIsAllowedForThePublicQuoteRoutes(): void
     {
         foreach (['/quotes', '/quotes/token', '/quotes/estimate'] as $uri) {
