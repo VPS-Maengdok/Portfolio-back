@@ -1340,6 +1340,7 @@ paths:
         to the nearest 50 euros (half up): `low` is 90 percent and `high` is 120 percent of
         `(type + features) * complexity * delay`. Durations are whole weeks.
         Labels follow the `locale` query parameter.
+        Limited to 20 estimates per minute and per client, beyond that the answer is a 429 error.too_many_requests.
         A malformed JSON body is a 400 error.bad_request.
         A missing, malformed or unknown field is a 422 error.validation_failed with the violations in `data.violations`.
         A code that is unknown, inactive or of another kind is a 422 with the key quote.option_unavailable.
@@ -1369,6 +1370,77 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /quotes/token:
+    post:
+      tags: [quote]
+      operationId: createQuoteToken
+      summary: Signed form token required to send a quote request
+      description: |
+        Public route, no body, nothing is written. The token is signed with HMAC-SHA256 and carries its issue date.
+        It is accepted by POST /quotes from 3 seconds to 2 hours after its issue: sooner is refused with
+        quote.token_too_early, later with quote.token_expired.
+      responses:
+        '200':
+          description: The token and its expiry date.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteToken'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /quotes:
+    post:
+      tags: [quote]
+      operationId: createQuote
+      summary: Send a quote request
+      description: |
+        Public route. The request is saved in the database. Nothing can be read back, listed, changed or deleted publicly.
+        The `type` is `detailed` (with a `selection` and the `catalogHash` of the estimate the visitor saw) or `question`
+        (no selection, no catalog hash). A price sent by the client is never accepted: the estimate is recomputed on
+        the server. `consent` must be true. `website` is a decoy field that must stay empty: when it is filled, the
+        answer looks like a success but nothing is saved.
+        Limited to 5 requests per hour and per client, beyond that the answer is a 429 error.too_many_requests.
+        A 409 with the key quote.price_changed returns the new estimate in `data`, nothing is saved, and the visitor can retry.
+        A 422 error.validation_failed lists the violations in `data.violations`; an invalid token or an unavailable option are 422 too.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '201':
+          description: The request is saved.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/PriceChanged'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
 components:
@@ -1451,6 +1523,28 @@ components:
       description: |
         Invalid payload (error.validation_failed), or an option that is unknown, inactive or of another kind
         (key quote.option_unavailable).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    PriceChanged:
+      description: |
+        The catalog changed since the estimate (key quote.price_changed). `data` holds the new estimate, nothing is saved.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/QuoteEstimate'
+    TooManyRequests:
+      description: Rate limit exceeded (error.too_many_requests). The response carries `Retry-After`.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
       content:
         application/json:
           schema:
@@ -1553,7 +1647,7 @@ components:
           description: Multiplier in hundredths, 135 means 1.35. Set for the kinds complexity and delay, null for type and feature.
     QuoteEstimate:
       type: object
-      required: [currency, low, high, weeksMin, weeksMax, lines]
+      required: [currency, low, high, weeksMin, weeksMax, lines, catalogHash]
       properties:
         currency:
           type: string
@@ -1574,6 +1668,67 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QuoteEstimateLine'
+        catalogHash:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: SHA-256 of the content of the active catalog options. Send it back with a detailed quote request.
+    QuoteToken:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    QuoteCreated:
+      type: object
+      required: [reference, createdAt]
+      properties:
+        reference:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+        createdAt:
+          type: string
+          format: date-time
+    QuoteRequest:
+      type: object
+      required: [type, name, email, message, locale, consent, consentVersion, formToken]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [detailed, question]
+        name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 180
+        message:
+          type: string
+          maxLength: 5000
+        locale:
+          type: string
+          enum: [fr, en, ko]
+        consent:
+          type: boolean
+          const: true
+        consentVersion:
+          type: string
+          maxLength: 32
+        formToken:
+          type: string
+          maxLength: 128
+        website:
+          type: [string, 'null']
+          description: Decoy field, must stay empty.
+        selection:
+          $ref: '#/components/schemas/QuoteEstimateRequest'
+        catalogHash:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
     ErrorEnvelope:
       allOf:
         - $ref: '#/components/schemas/Envelope'

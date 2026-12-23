@@ -12,7 +12,7 @@ final class QuotePayloadGuard
 {
     public function __construct(private readonly TranslatorInterface $translator) {}
 
-    public function assertKnownFields(array $payload, array $allowed, object $subject): void
+    public function assertKnownFields(array $payload, array $allowed, object $subject, string $prefix = ''): void
     {
         $unknown = array_values(array_diff(array_map('strval', array_keys($payload)), $allowed));
 
@@ -27,7 +27,7 @@ final class QuotePayloadGuard
                 'quote.fields.unknown',
                 ['%field%' => $field],
                 $subject,
-                $field,
+                $prefix . $field,
                 null
             ));
         }

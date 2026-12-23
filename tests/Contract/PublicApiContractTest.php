@@ -22,12 +22,17 @@ final class PublicApiContractTest extends KernelTestCase
         '404' => 'error.not_found',
         '405' => 'error.method_not_allowed',
         '422' => 'error.validation_failed',
+        '429' => 'error.too_many_requests',
         '500' => 'error.internal',
     ];
 
     private const ADMIN_WRITES_EXEMPTION = 'POST, PUT and DELETE routes are administration writes, outside of the public contract';
 
-    private const PUBLIC_WRITES = ['/quotes/estimate' => ['post']];
+    private const PUBLIC_WRITES = [
+        '/quotes/estimate' => ['post'],
+        '/quotes/token' => ['post'],
+        '/quotes' => ['post'],
+    ];
 
     private array $document;
 

@@ -44,5 +44,9 @@ service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:
     option_unavailable: "선택한 옵션 중 하나가 존재하지 않거나 더 이상 사용할 수 없습니다."
+    token_invalid: "양식 토큰이 올바르지 않습니다."
+    token_too_early: "양식이 너무 빨리 제출되었습니다."
+    token_expired: "양식 토큰이 만료되었습니다."
+    price_changed: "견적 이후 가격이 변경되었습니다. 새 견적을 확인해 주세요."
     fields:
         unknown: "%field% 필드는 허용되지 않습니다."

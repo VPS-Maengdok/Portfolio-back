@@ -3,6 +3,23 @@ framework:
 
     session: true
 
+    cache:
+        pools:
+            cache.quote_limiter:
+                adapter: cache.app
+
+    rate_limiter:
+        quote_estimate:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'
+            cache_pool: cache.quote_limiter
+        quote_request:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: cache.quote_limiter
+
 when@test:
     framework:
         test: true

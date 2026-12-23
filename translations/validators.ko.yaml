@@ -40,3 +40,26 @@ quote:
     features:
         too_many: "기능은 최대 50개까지 선택할 수 있습니다."
         duplicate: "각 기능은 한 번만 선택할 수 있습니다."
+    type:
+        invalid: "요청 유형은 detailed 또는 question이어야 합니다."
+    name:
+        invalid: "이름은 필수이며 120자를 넘을 수 없습니다."
+    email:
+        invalid: "180자 이하의 올바른 이메일 주소가 필요합니다."
+    message:
+        invalid: "메시지는 필수이며 5000자를 넘을 수 없습니다."
+    locale:
+        invalid: "언어는 fr, en 또는 ko여야 합니다."
+    consent:
+        required: "요청을 보내려면 데이터 처리에 동의해야 합니다."
+    consent_version:
+        invalid: "동의 버전은 필수이며 32자를 넘을 수 없습니다."
+    form_token:
+        required: "양식 토큰이 필요합니다."
+    selection:
+        required: "상세 요청에는 선택 항목이 필요합니다."
+        not_allowed: "단순 문의에는 선택 항목을 사용할 수 없습니다."
+    catalog_hash:
+        invalid: "카탈로그 해시가 올바르지 않습니다."
+        required: "상세 요청에는 견적의 카탈로그 해시가 필요합니다."
+        not_allowed: "단순 문의에는 카탈로그 해시를 사용할 수 없습니다."

@@ -6,6 +6,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class QuoteEstimateDTO
 {
+    public const FIELDS = ['type', 'features', 'complexity', 'delay'];
+
     private const CODE_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
     #[Assert\NotBlank]

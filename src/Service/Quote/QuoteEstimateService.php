@@ -14,7 +14,10 @@ final class QuoteEstimateService
     private const LOW_NUMERATOR = 9;
     private const HIGH_NUMERATOR = 12;
 
-    public function __construct(private readonly ServiceOptionRepository $serviceOptionRepository) {}
+    public function __construct(
+        private readonly ServiceOptionRepository $serviceOptionRepository,
+        private readonly CatalogHasher $catalogHasher
+    ) {}
 
     public function estimate(string $type, string $complexity, string $delay, array $features, int $localeId): QuoteEstimate
     {
@@ -56,7 +59,7 @@ final class QuoteEstimateService
             [$this->line($complexityOption, false), $this->line($delayOption, false)]
         );
 
-        return new QuoteEstimate($low, $high, $weeksMin, $weeksMax, $lines);
+        return new QuoteEstimate($low, $high, $weeksMin, $weeksMax, $lines, $this->catalogHasher->hash($this->serviceOptionRepository->findAllActive()));
     }
 
     public static function hundredths(string $decimal): int

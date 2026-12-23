@@ -3,6 +3,7 @@
 namespace App\Listener;
 
 use App\Service\Shared\ApiResponseService;
+use Doctrine\DBAL\Exception\DriverException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,10 +49,7 @@ class ExceptionListener
         $isClientError = $code >= 400 && $code < 500;
 
         if (!$isClientError) {
-            $this->logger->error('Unhandled exception: {message}', [
-                'message' => $exception->getMessage(),
-                'exception' => $exception,
-            ]);
+            $this->logger->error('Unhandled exception of class {class}', $this->logContext($exception));
         }
 
         $status = [
@@ -73,6 +71,31 @@ class ExceptionListener
         }
 
         $event->setResponse($response);
+    }
+
+    private function logContext(\Throwable $exception): array
+    {
+        $chain = [];
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            $chain[] = $current::class;
+        }
+
+        $context = [
+            'class' => $exception::class,
+            'chain' => $chain,
+            'code' => $exception->getCode(),
+            'file' => $exception->getFile(),
+            'line' => $exception->getLine(),
+        ];
+
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof DriverException) {
+                $context['sqlState'] = $current->getSQLState();
+                break;
+            }
+        }
+
+        return $context;
     }
 
     private function resolveMessage(\Throwable $exception, int $code, bool $isClientError): string
