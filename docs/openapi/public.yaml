@@ -19,6 +19,8 @@ tags:
   - name: curriculum
   - name: project
   - name: link
+  - name: service-offer
+  - name: service-option
   - name: admin-tooling
     description: Read routes kept for the administration tooling, sharing the schemas of the public ones.
 paths:
@@ -1180,6 +1182,151 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
+  /service-offer/:
+    get:
+      tags: [service-offer]
+      operationId: listServiceOffers
+      summary: Service offers of the catalog
+      description: |
+        Only active offers are returned, administrators see every offer.
+        Ordered by `position`. `priceFrom` is an indicative amount in euros read from the database.
+        `period` is `month` for a monthly offer and null otherwise. `isExample` marks sample data.
+        An offer without a translation in the requested language is still listed, with an empty `i18n`.
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
+      responses:
+        '200':
+          description: The offers.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ServiceOffer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /service-offer/{id}:
+    get:
+      tags: [service-offer]
+      operationId: getServiceOffer
+      summary: Service offer detail
+      description: Not found when the offer is inactive, except for administrators.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The offer.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        oneOf:
+                          - $ref: '#/components/schemas/ServiceOffer'
+                          - $ref: '#/components/schemas/ServiceOfferAdminForm'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /service-option/:
+    get:
+      tags: [service-option]
+      operationId: listServiceOptions
+      summary: Quote options of the catalog
+      description: |
+        Only active options are returned, administrators see every option.
+        Ordered by `kind`, then `position`. Prices, durations and multipliers are read from the database.
+        An option without a translation in the requested language is still listed, with an empty `i18n`.
+        An unknown `kind` is a 400 error.bad_request.
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromFormGate'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ServiceOptionKind'
+      responses:
+        '200':
+          description: The options.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ServiceOption'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /service-option/{id}:
+    get:
+      tags: [service-option]
+      operationId: getServiceOption
+      summary: Quote option detail
+      description: Not found when the option is inactive, except for administrators.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The option.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        oneOf:
+                          - $ref: '#/components/schemas/ServiceOption'
+                          - $ref: '#/components/schemas/ServiceOptionAdminForm'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   parameters:
     Locale:
@@ -1696,6 +1843,120 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Alternate'
+    ServiceOptionKind:
+      type: string
+      enum: [type, feature, complexity, delay]
+      description: |
+        `type` and `feature` carry a `price` (euros) and `weeks`, `complexity` carries a `multiplier`,
+        `delay` carries a `multiplier` and a `weeksFactor`. The other fields are null.
+    ServiceOfferBase:
+      type: object
+      required: [id, priceFrom, period, isHighlighted, isExample, isActive, position]
+      properties:
+        id:
+          type: integer
+        priceFrom:
+          type: integer
+          minimum: 0
+        period:
+          type: [string, 'null']
+          enum: [month, null]
+        isHighlighted:
+          type: boolean
+        isExample:
+          type: boolean
+        isActive:
+          type: boolean
+        position:
+          type: integer
+    ServiceOfferI18n:
+      allOf:
+        - $ref: '#/components/schemas/I18n'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                type: string
+    ServiceOffer:
+      allOf:
+        - $ref: '#/components/schemas/ServiceOfferBase'
+        - type: object
+          required: [i18n]
+          properties:
+            i18n:
+              oneOf:
+                - $ref: '#/components/schemas/ServiceOfferI18n'
+                - $ref: '#/components/schemas/EmptyI18n'
+    ServiceOfferAdminForm:
+      x-admin-only: true
+      description: Shape returned by GET /service-offer/{id} with fromForm. Every translation is listed.
+      allOf:
+        - $ref: '#/components/schemas/ServiceOfferBase'
+        - type: object
+          required: [i18n]
+          properties:
+            i18n:
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceOfferI18n'
+    ServiceOptionBase:
+      type: object
+      required: [id, kind, code, price, weeks, multiplier, weeksFactor, isExample, isActive, position]
+      properties:
+        id:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/ServiceOptionKind'
+        code:
+          type: string
+        price:
+          type: [integer, 'null']
+          minimum: 0
+        weeks:
+          type: [number, 'null']
+          minimum: 0
+        multiplier:
+          type: [number, 'null']
+        weeksFactor:
+          type: [number, 'null']
+        isExample:
+          type: boolean
+        isActive:
+          type: boolean
+        position:
+          type: integer
+    ServiceOptionI18n:
+      allOf:
+        - $ref: '#/components/schemas/I18n'
+        - type: object
+          required: [description]
+          properties:
+            description:
+              type: [string, 'null']
+    ServiceOption:
+      allOf:
+        - $ref: '#/components/schemas/ServiceOptionBase'
+        - type: object
+          required: [i18n]
+          properties:
+            i18n:
+              oneOf:
+                - $ref: '#/components/schemas/ServiceOptionI18n'
+                - $ref: '#/components/schemas/EmptyI18n'
+    ServiceOptionAdminForm:
+      x-admin-only: true
+      description: Shape returned by GET /service-option/{id} with fromForm. Every translation is listed.
+      allOf:
+        - $ref: '#/components/schemas/ServiceOptionBase'
+        - type: object
+          required: [i18n]
+          properties:
+            i18n:
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceOptionI18n'
     AdminForm:
       x-admin-only: true
       description: |

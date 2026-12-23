@@ -40,3 +40,5 @@ command:
     access_token_purge:
         description: "만료된 관리자 액세스 토큰을 삭제합니다."
         done: "삭제된 만료 토큰 수: %count%."
+service_option:
+    duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."

@@ -12,3 +12,25 @@ project:
     case_study:
         too_long: "Ce texte est trop long (10000 caractères maximum)."
         role_too_long: "Le rôle est trop long (255 caractères maximum)."
+service_offer:
+    price_from:
+        invalid: "Le prix de départ doit être un montant entier compris entre 0 et 1000000."
+    period:
+        invalid: "La période doit être vide ou month."
+service_option:
+    kind:
+        invalid: "Le type doit être type, feature, complexity ou delay."
+    code:
+        invalid: "Le code ne peut contenir que des minuscules, des chiffres et des tirets simples."
+    price:
+        invalid: "Le prix doit être un montant entier compris entre 0 et 1000000."
+    weeks:
+        invalid: "La durée doit être un nombre de semaines compris entre 0 et 520."
+    multiplier:
+        invalid: "Le multiplicateur doit être compris entre 0,01 et 9,99."
+    weeks_factor:
+        invalid: "Le facteur de durée doit être compris entre 0,01 et 9,99."
+    field_required: "Ce champ est obligatoire pour ce type d'option."
+    field_not_allowed: "Ce champ n'est pas utilisé par ce type d'option."
+i18n:
+    duplicate_locale: "Chaque langue ne peut être fournie qu'une seule fois."

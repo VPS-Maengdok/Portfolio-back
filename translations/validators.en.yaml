@@ -12,3 +12,25 @@ project:
     case_study:
         too_long: "This text is too long (10000 characters maximum)."
         role_too_long: "The role is too long (255 characters maximum)."
+service_offer:
+    price_from:
+        invalid: "The starting price must be a whole amount between 0 and 1000000."
+    period:
+        invalid: "The period must be empty or month."
+service_option:
+    kind:
+        invalid: "The kind must be type, feature, complexity or delay."
+    code:
+        invalid: "The code may only contain lowercase letters, digits and single hyphens."
+    price:
+        invalid: "The price must be a whole amount between 0 and 1000000."
+    weeks:
+        invalid: "The duration must be a number of weeks between 0 and 520."
+    multiplier:
+        invalid: "The multiplier must be between 0.01 and 9.99."
+    weeks_factor:
+        invalid: "The duration factor must be between 0.01 and 9.99."
+    field_required: "This field is required for this kind of option."
+    field_not_allowed: "This field is not used by this kind of option."
+i18n:
+    duplicate_locale: "Each language can only be given once."

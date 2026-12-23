@@ -40,3 +40,5 @@ command:
     access_token_purge:
         description: "Supprime les jetons d'accès d'administration expirés."
         done: "Jetons expirés supprimés : %count%."
+service_option:
+    duplicate_code: "Une option de ce type utilise déjà ce code."
