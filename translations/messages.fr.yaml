@@ -42,3 +42,7 @@ command:
         done: "Jetons expirés supprimés : %count%."
 service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
+quote:
+    option_unavailable: "Une des options sélectionnées n'existe pas ou n'est plus disponible."
+    fields:
+        unknown: "Le champ %field% n'est pas accepté."

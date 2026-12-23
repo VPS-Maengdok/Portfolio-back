@@ -34,3 +34,9 @@ service_option:
     field_not_allowed: "Ce champ n'est pas utilisé par ce type d'option."
 i18n:
     duplicate_locale: "Chaque langue ne peut être fournie qu'une seule fois."
+quote:
+    code:
+        invalid: "Un code d'option ne peut contenir que des minuscules, des chiffres et des tirets simples."
+    features:
+        too_many: "Au plus 50 fonctionnalités peuvent être sélectionnées."
+        duplicate: "Chaque fonctionnalité ne peut être sélectionnée qu'une seule fois."

@@ -29,6 +29,15 @@ class ServiceOptionRepository extends ServiceEntityRepository
         return $builder->getQuery()->getResult();
     }
 
+    public function findActiveByCodes(int $locale, array $codes): array
+    {
+        return $this->withLocale($this->createQueryBuilder('o'), $locale, false)
+            ->andWhere('o.code IN (:codes)')
+            ->setParameter('codes', array_values(array_unique($codes)))
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findOneWithLocale(int $id, int $locale, bool $includeInactive = false): ?ServiceOption
     {
         return $this->withLocale($this->createQueryBuilder('o'), $locale, $includeInactive)

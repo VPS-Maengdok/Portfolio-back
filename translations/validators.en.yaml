@@ -34,3 +34,9 @@ service_option:
     field_not_allowed: "This field is not used by this kind of option."
 i18n:
     duplicate_locale: "Each language can only be given once."
+quote:
+    code:
+        invalid: "An option code may only contain lowercase letters, digits and single hyphens."
+    features:
+        too_many: "No more than 50 features can be selected."
+        duplicate: "Each feature can only be selected once."
