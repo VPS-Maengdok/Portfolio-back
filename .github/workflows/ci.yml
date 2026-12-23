@@ -51,6 +51,11 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      - name: PHP syntax
+        run: |
+          set -o pipefail
+          find migrations src tests config public -name '*.php' -print0 | xargs -0 -n1 php -l | { grep -v '^No syntax errors detected' || true; }
+
       - name: composer validate
         run: composer validate --strict --no-check-publish
 
