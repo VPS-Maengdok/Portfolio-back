@@ -28,6 +28,7 @@ abstract class DatabaseTestCase extends WebTestCase
 
         $this->client = static::createClient();
         $this->client->disableReboot();
+        $this->client->setServerParameter('REMOTE_ADDR', sprintf('10.%d.%d.%d', random_int(0, 255), random_int(0, 255), random_int(1, 254)));
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
         $connection = $this->em->getConnection();
