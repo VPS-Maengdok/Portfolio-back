@@ -9,8 +9,6 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 final class QuoteEstimateService
 {
-    public const UNAVAILABLE = 'quote.option_unavailable';
-
     private const CENTS_PER_EURO = 100;
     private const STEP_CENTS = 5000;
     private const LOW_NUMERATOR = 9;
@@ -90,26 +88,26 @@ final class QuoteEstimateService
 
     private function pick(array $catalog, ServiceOptionKind $kind, string $code): ServiceOption
     {
-        return $catalog[$kind->value . ':' . $code] ?? throw new UnprocessableEntityHttpException(self::UNAVAILABLE);
+        return $catalog[$kind->value . ':' . $code] ?? throw new UnprocessableEntityHttpException('quote.option_unavailable');
     }
 
     private function assertComplete(array $priced, array $multiplied, array $delayed): void
     {
         foreach ($priced as $option) {
             if ($option->getPrice() === null || $option->getWeeks() === null) {
-                throw new UnprocessableEntityHttpException(self::UNAVAILABLE);
+                throw new UnprocessableEntityHttpException('quote.option_unavailable');
             }
         }
 
         foreach (array_merge($multiplied, $delayed) as $option) {
             if ($option->getMultiplier() === null) {
-                throw new UnprocessableEntityHttpException(self::UNAVAILABLE);
+                throw new UnprocessableEntityHttpException('quote.option_unavailable');
             }
         }
 
         foreach ($delayed as $option) {
             if ($option->getWeeksFactor() === null) {
-                throw new UnprocessableEntityHttpException(self::UNAVAILABLE);
+                throw new UnprocessableEntityHttpException('quote.option_unavailable');
             }
         }
     }
