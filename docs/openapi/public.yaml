@@ -1341,7 +1341,7 @@ paths:
         `(type + features) * complexity * delay`. Durations are whole weeks.
         Labels follow the `locale` query parameter.
         A malformed JSON body is a 400 error.bad_request.
-        A missing or malformed field is a 422 error.validation_failed with the violations in `data.violations`.
+        A missing, malformed or unknown field is a 422 error.validation_failed with the violations in `data.violations`.
         A code that is unknown, inactive or of another kind is a 422 with the key quote.option_unavailable.
       parameters:
         - $ref: '#/components/parameters/Locale'
