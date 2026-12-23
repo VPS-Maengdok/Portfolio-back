@@ -90,6 +90,9 @@ final class QuoteEstimateTest extends DatabaseTestCase
         self::assertSame(['type', 'feature', 'complexity', 'delay'], array_column($json['data']['lines'], 'kind'));
         self::assertSame(300000, $json['data']['lines'][0]['price']);
         self::assertSame('type en', $json['data']['lines'][0]['label']);
+        self::assertNull($json['data']['lines'][0]['multiplierHundredths']);
+        self::assertSame(135, $json['data']['lines'][2]['multiplierHundredths']);
+        self::assertSame(115, $json['data']['lines'][3]['multiplierHundredths']);
     }
 
     public function testLabelsFollowTheLocaleQueryParameter(): void

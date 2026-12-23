@@ -1536,7 +1536,7 @@ components:
           description: Code of an active option of kind delay.
     QuoteEstimateLine:
       type: object
-      required: [kind, code, label, price, multiplier]
+      required: [kind, code, label, price, multiplierHundredths]
       properties:
         kind:
           $ref: '#/components/schemas/ServiceOptionKind'
@@ -1548,9 +1548,9 @@ components:
         price:
           type: [integer, 'null']
           description: Price in cents, for the kinds type and feature.
-        multiplier:
-          type: [number, 'null']
-          description: Multiplier, for the kinds complexity and delay.
+        multiplierHundredths:
+          type: [integer, 'null']
+          description: Multiplier in hundredths, 135 means 1.35. Set for the kinds complexity and delay, null for type and feature.
     QuoteEstimate:
       type: object
       required: [currency, low, high, weeksMin, weeksMax, lines]

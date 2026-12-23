@@ -53,7 +53,10 @@ final class QuoteEstimateServiceTest extends TestCase
         self::assertSame(['type', 'feature', 'complexity', 'delay'], array_column($estimate->lines, 'kind'));
         self::assertSame(300000, $estimate->lines[0]['price']);
         self::assertSame(60000, $estimate->lines[1]['price']);
-        self::assertSame(1.35, $estimate->lines[2]['multiplier']);
+        self::assertSame(135, $estimate->lines[2]['multiplierHundredths']);
+        self::assertSame(115, $estimate->lines[3]['multiplierHundredths']);
+        self::assertNull($estimate->lines[0]['multiplierHundredths']);
+        self::assertNull($estimate->lines[2]['price']);
     }
 
     public function testHalfStepRoundsUpToTheNextFiftyEuros(): void

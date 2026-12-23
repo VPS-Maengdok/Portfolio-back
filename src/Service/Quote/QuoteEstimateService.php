@@ -121,7 +121,7 @@ final class QuoteEstimateService
             'code' => $option->getCode(),
             'label' => $translation ? $translation->getLabel() : null,
             'price' => $priced ? $option->getPrice() * self::CENTS_PER_EURO : null,
-            'multiplier' => $priced ? null : (float) $option->getMultiplier(),
+            'multiplierHundredths' => $priced ? null : self::hundredths($option->getMultiplier()),
         ];
     }
 }
