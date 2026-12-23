@@ -47,5 +47,6 @@ quote:
     token_invalid: "양식 토큰이 올바르지 않습니다."
     token_too_early: "양식이 너무 빨리 제출되었습니다."
     token_expired: "양식 토큰이 만료되었습니다."
+    price_changed: "견적 이후 가격이 변경되었습니다. 새 견적을 확인해 주세요."
     fields:
         unknown: "%field% 필드는 허용되지 않습니다."

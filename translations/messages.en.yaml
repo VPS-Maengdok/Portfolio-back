@@ -47,5 +47,6 @@ quote:
     token_invalid: "The form token is invalid."
     token_too_early: "The form was submitted too quickly."
     token_expired: "The form token has expired."
+    price_changed: "The prices have changed since the estimate was made. Please review the new estimate."
     fields:
         unknown: "The field %field% is not accepted."

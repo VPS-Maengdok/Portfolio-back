@@ -40,3 +40,28 @@ quote:
     features:
         too_many: "Au plus 50 fonctionnalités peuvent être sélectionnées."
         duplicate: "Chaque fonctionnalité ne peut être sélectionnée qu'une seule fois."
+    type:
+        invalid: "Le type de demande doit être detailed ou question."
+    name:
+        invalid: "Le nom est obligatoire et ne doit pas dépasser 120 caractères."
+    email:
+        invalid: "Une adresse e-mail valide d'au plus 180 caractères est obligatoire."
+    message:
+        invalid: "Le message est obligatoire et ne doit pas dépasser 5000 caractères."
+    locale:
+        invalid: "La langue doit être fr, en ou ko."
+    consent:
+        required: "Vous devez accepter le traitement de vos données pour envoyer la demande."
+    consent_version:
+        invalid: "La version du consentement est obligatoire et ne doit pas dépasser 32 caractères."
+    form_token:
+        required: "Le jeton du formulaire est obligatoire."
+    website:
+        invalid: "Ce champ n'est pas valide."
+    selection:
+        required: "Une demande détaillée nécessite une sélection."
+        not_allowed: "Une simple question n'accepte pas de sélection."
+    catalog_hash:
+        invalid: "L'empreinte du catalogue n'est pas valide."
+        required: "Une demande détaillée nécessite l'empreinte du catalogue de l'estimation."
+        not_allowed: "Une simple question n'accepte pas d'empreinte du catalogue."

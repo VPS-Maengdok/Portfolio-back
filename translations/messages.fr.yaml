@@ -47,5 +47,6 @@ quote:
     token_invalid: "Le jeton du formulaire est invalide."
     token_too_early: "Le formulaire a été envoyé trop rapidement."
     token_expired: "Le jeton du formulaire a expiré."
+    price_changed: "Les tarifs ont changé depuis l'estimation. Veuillez consulter la nouvelle estimation."
     fields:
         unknown: "Le champ %field% n'est pas accepté."

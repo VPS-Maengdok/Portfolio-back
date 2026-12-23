@@ -40,3 +40,28 @@ quote:
     features:
         too_many: "No more than 50 features can be selected."
         duplicate: "Each feature can only be selected once."
+    type:
+        invalid: "The request type must be detailed or question."
+    name:
+        invalid: "The name is required and must not exceed 120 characters."
+    email:
+        invalid: "A valid email address of at most 180 characters is required."
+    message:
+        invalid: "The message is required and must not exceed 5000 characters."
+    locale:
+        invalid: "The language must be fr, en or ko."
+    consent:
+        required: "You must accept the processing of your data to send the request."
+    consent_version:
+        invalid: "The consent version is required and must not exceed 32 characters."
+    form_token:
+        required: "The form token is required."
+    website:
+        invalid: "This field is not valid."
+    selection:
+        required: "A detailed request requires a selection."
+        not_allowed: "A simple question does not accept a selection."
+    catalog_hash:
+        invalid: "The catalog hash is not valid."
+        required: "A detailed request requires the catalog hash of the estimate."
+        not_allowed: "A simple question does not accept a catalog hash."
