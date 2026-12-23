@@ -105,6 +105,13 @@ final class QuoteRequestTest extends DatabaseTestCase
         $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
     }
 
+    private function headerTokens(string $name): array
+    {
+        $value = (string) $this->client->getResponse()->headers->get($name);
+
+        return array_values(array_filter(array_map(fn (string $token) => strtolower(trim($token)), explode(',', $value)), fn (string $token) => $token !== ''));
+    }
+
     private function quotes(): array
     {
         return $this->em->getConnection()->fetchAllAssociative('SELECT * FROM quote ORDER BY id');
@@ -305,7 +312,7 @@ final class QuoteRequestTest extends DatabaseTestCase
         $this->client->request('POST', '/quotes/token', server: ['HTTP_ORIGIN' => self::ALLOWED_ORIGIN]);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertStringContainsString('Retry-After', (string) $this->client->getResponse()->headers->get('Access-Control-Expose-Headers'));
+        self::assertContains('retry-after', $this->headerTokens('Access-Control-Expose-Headers'));
     }
 
     public function testOtherOriginsGetNoCorsHeaders(): void
@@ -331,7 +338,7 @@ final class QuoteRequestTest extends DatabaseTestCase
 
             self::assertTrue($this->client->getResponse()->isSuccessful(), $uri);
             self::assertSame(self::ALLOWED_ORIGIN, $this->client->getResponse()->headers->get('Access-Control-Allow-Origin'), $uri);
-            self::assertStringContainsString('POST', (string) $this->client->getResponse()->headers->get('Access-Control-Allow-Methods'), $uri);
+            self::assertContains('post', $this->headerTokens('Access-Control-Allow-Methods'), $uri);
         }
     }
 }
