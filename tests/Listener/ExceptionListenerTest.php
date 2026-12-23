@@ -4,9 +4,12 @@ namespace App\Tests\Listener;
 
 use App\Listener\ExceptionListener;
 use App\Service\Shared\ApiResponseService;
+use Doctrine\DBAL\Driver\Exception as DriverExceptionInterface;
+use Doctrine\DBAL\Exception\NotNullConstraintViolationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,6 +81,48 @@ final class ExceptionListenerTest extends TestCase
         $logger->expects(self::once())->method('error');
 
         $this->dispatch(new \RuntimeException('boom'), 'prod', false, $logger);
+    }
+
+    private function recordingLogger(): object
+    {
+        return new class extends AbstractLogger {
+            public array $records = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
+            }
+        };
+    }
+
+    public function testServerErrorLogNeverContainsTheExceptionMessage(): void
+    {
+        $logger = $this->recordingLogger();
+
+        $this->dispatch(new \RuntimeException('Failed for jean@example.test'), 'prod', false, $logger);
+
+        self::assertCount(1, $logger->records);
+        self::assertStringNotContainsString('jean@example.test', json_encode($logger->records, JSON_THROW_ON_ERROR));
+        self::assertSame(\RuntimeException::class, $logger->records[0]['context']['class']);
+    }
+
+    public function testDatabaseConstraintDetailIsKeptOutOfTheLog(): void
+    {
+        $driver = new class('DETAIL: Failing row contains (1, Jean, jean@example.test, secret message).') extends \Exception implements DriverExceptionInterface {
+            public function getSQLState(): ?string
+            {
+                return '23502';
+            }
+        };
+        $logger = $this->recordingLogger();
+
+        $this->dispatch(new \RuntimeException('wrapped', 0, new NotNullConstraintViolationException($driver, null)), 'prod', false, $logger);
+
+        $encoded = json_encode($logger->records, JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString('jean@example.test', $encoded);
+        self::assertStringNotContainsString('secret message', $encoded);
+        self::assertSame('23502', $logger->records[0]['context']['sqlState']);
+        self::assertContains(NotNullConstraintViolationException::class, $logger->records[0]['context']['chain']);
     }
 
     public function testClientErrorIsNotLoggedAsError(): void
