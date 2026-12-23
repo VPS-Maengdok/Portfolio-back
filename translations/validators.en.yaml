@@ -56,8 +56,6 @@ quote:
         invalid: "The consent version is required and must not exceed 32 characters."
     form_token:
         required: "The form token is required."
-    website:
-        invalid: "This field is not valid."
     selection:
         required: "A detailed request requires a selection."
         not_allowed: "A simple question does not accept a selection."

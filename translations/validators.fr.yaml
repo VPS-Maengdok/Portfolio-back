@@ -56,8 +56,6 @@ quote:
         invalid: "La version du consentement est obligatoire et ne doit pas dépasser 32 caractères."
     form_token:
         required: "Le jeton du formulaire est obligatoire."
-    website:
-        invalid: "Ce champ n'est pas valide."
     selection:
         required: "Une demande détaillée nécessite une sélection."
         not_allowed: "Une simple question n'accepte pas de sélection."

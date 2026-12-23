@@ -43,7 +43,6 @@ final class QuoteRequestDTO
     #[Assert\Length(max: 128, maxMessage: 'quote.form_token.required')]
     public ?string $formToken = null;
 
-    #[Assert\Length(max: 255, maxMessage: 'quote.website.invalid')]
     public ?string $website = null;
 
     #[Assert\Valid]

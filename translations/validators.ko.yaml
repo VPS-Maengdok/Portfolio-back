@@ -56,8 +56,6 @@ quote:
         invalid: "동의 버전은 필수이며 32자를 넘을 수 없습니다."
     form_token:
         required: "양식 토큰이 필요합니다."
-    website:
-        invalid: "이 항목이 올바르지 않습니다."
     selection:
         required: "상세 요청에는 선택 항목이 필요합니다."
         not_allowed: "단순 문의에는 선택 항목을 사용할 수 없습니다."
