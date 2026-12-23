@@ -10,6 +10,9 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('database')]
 final class QuoteRequestTest extends DatabaseTestCase
 {
+    private const ALLOWED_ORIGIN = 'https://allowed.example.test';
+    private const OTHER_ORIGIN = 'https://other.example.test';
+
     private string $suffix;
 
     protected function setUp(): void
@@ -299,23 +302,35 @@ final class QuoteRequestTest extends DatabaseTestCase
 
     public function testRetryAfterIsExposedToCrossOriginCallers(): void
     {
-        $this->client->request('POST', '/quotes/token', server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $this->client->request('POST', '/quotes/token', server: ['HTTP_ORIGIN' => self::ALLOWED_ORIGIN]);
 
         self::assertResponseStatusCodeSame(200);
         self::assertStringContainsString('Retry-After', (string) $this->client->getResponse()->headers->get('Access-Control-Expose-Headers'));
+    }
+
+    public function testOtherOriginsGetNoCorsHeaders(): void
+    {
+        $this->client->request('OPTIONS', '/quotes', server: [
+            'HTTP_ORIGIN' => self::OTHER_ORIGIN,
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
+        ]);
+        self::assertNull($this->client->getResponse()->headers->get('Access-Control-Allow-Origin'));
+
+        $this->client->request('POST', '/quotes/token', server: ['HTTP_ORIGIN' => self::OTHER_ORIGIN]);
+        self::assertNull($this->client->getResponse()->headers->get('Access-Control-Allow-Origin'));
     }
 
     public function testPreflightIsAllowedForThePublicQuoteRoutes(): void
     {
         foreach (['/quotes', '/quotes/token', '/quotes/estimate'] as $uri) {
             $this->client->request('OPTIONS', $uri, server: [
-                'HTTP_ORIGIN' => 'http://localhost',
+                'HTTP_ORIGIN' => self::ALLOWED_ORIGIN,
                 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
                 'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'content-type',
             ]);
 
             self::assertTrue($this->client->getResponse()->isSuccessful(), $uri);
-            self::assertSame('http://localhost', $this->client->getResponse()->headers->get('Access-Control-Allow-Origin'), $uri);
+            self::assertSame(self::ALLOWED_ORIGIN, $this->client->getResponse()->headers->get('Access-Control-Allow-Origin'), $uri);
             self::assertStringContainsString('POST', (string) $this->client->getResponse()->headers->get('Access-Control-Allow-Methods'), $uri);
         }
     }
