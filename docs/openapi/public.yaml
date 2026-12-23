@@ -3,7 +3,7 @@ info:
   title: Portfolio public API
   version: 1.0.0
   description: |
-    Public read contract of the portfolio back. Every JSON response except GET /health is wrapped in the envelope
+    Public contract of the portfolio back (reads, plus the quote estimate). Every JSON response except GET /health is wrapped in the envelope
     `{request: {result, code, msg, key}, data}` and carries the real HTTP status.
     The `key` of an error is a stable English translation key; `msg` is its translation.
     The language of `msg` follows the Accept-Language header (default fr), while the language of the data
@@ -21,6 +21,7 @@ tags:
   - name: link
   - name: service-offer
   - name: service-option
+  - name: quote
   - name: admin-tooling
     description: Read routes kept for the administration tooling, sharing the schemas of the public ones.
 paths:
@@ -1327,6 +1328,49 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
+  /quotes/estimate:
+    post:
+      tags: [quote]
+      operationId: estimateQuote
+      summary: Price and duration estimate of a quote, recomputed on the server
+      description: |
+        Public route, no authentication, nothing is written. The request names catalog options by `code`:
+        one `type`, one `complexity`, one `delay` and any number of distinct `features`.
+        Only active options are accepted. Amounts are whole cents (euros times 100) and the estimate is rounded
+        to the nearest 50 euros (half up): `low` is 90 percent and `high` is 120 percent of
+        `(type + features) * complexity * delay`. Durations are whole weeks.
+        Labels follow the `locale` query parameter.
+        A malformed JSON body is a 400 error.bad_request.
+        A missing or malformed field is a 422 error.validation_failed with the violations in `data.violations`.
+        A code that is unknown, inactive or of another kind is a 422 with the key quote.option_unavailable.
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteEstimateRequest'
+      responses:
+        '200':
+          description: The estimate.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteEstimate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   parameters:
     Locale:
@@ -1403,6 +1447,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
+    UnprocessableEntity:
+      description: |
+        Invalid payload (error.validation_failed), or an option that is unknown, inactive or of another kind
+        (key quote.option_unavailable).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
     InternalError:
       description: Internal error (error.internal).
       content:
@@ -1452,6 +1504,76 @@ components:
                     type: string
                   key:
                     type: string
+    QuoteEstimateRequest:
+      type: object
+      required: [type, complexity, delay]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          maxLength: 64
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          description: Code of an active option of kind type.
+        features:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          default: []
+          items:
+            type: string
+            maxLength: 64
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          description: Codes of active options of kind feature.
+        complexity:
+          type: string
+          maxLength: 64
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          description: Code of an active option of kind complexity.
+        delay:
+          type: string
+          maxLength: 64
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          description: Code of an active option of kind delay.
+    QuoteEstimateLine:
+      type: object
+      required: [kind, code, label, price, multiplier]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ServiceOptionKind'
+        code:
+          type: string
+        label:
+          type: [string, 'null']
+          description: Label in the requested language, null when the translation is missing.
+        price:
+          type: [integer, 'null']
+          description: Price in cents, for the kinds type and feature.
+        multiplier:
+          type: [number, 'null']
+          description: Multiplier, for the kinds complexity and delay.
+    QuoteEstimate:
+      type: object
+      required: [currency, low, high, weeksMin, weeksMax, lines]
+      properties:
+        currency:
+          type: string
+          const: EUR
+        low:
+          type: integer
+          description: Lower bound in cents, a multiple of 5000.
+        high:
+          type: integer
+          description: Upper bound in cents, a multiple of 5000.
+        weeksMin:
+          type: integer
+          minimum: 1
+        weeksMax:
+          type: integer
+          minimum: 2
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteEstimateLine'
     ErrorEnvelope:
       allOf:
         - $ref: '#/components/schemas/Envelope'

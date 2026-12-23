@@ -21,10 +21,13 @@ final class PublicApiContractTest extends KernelTestCase
         '403' => 'error.forbidden',
         '404' => 'error.not_found',
         '405' => 'error.method_not_allowed',
+        '422' => 'error.validation_failed',
         '500' => 'error.internal',
     ];
 
     private const NON_GET_EXEMPTION = 'POST, PUT and DELETE routes are administration writes, outside of the public contract';
+
+    private const PUBLIC_WRITES = ['/quotes/estimate' => ['post']];
 
     private array $document;
 
@@ -155,7 +158,7 @@ final class PublicApiContractTest extends KernelTestCase
 
         foreach ($this->document['paths'] as $path => $operations) {
             foreach (array_keys($operations) as $method) {
-                if ($method !== 'get') {
+                if ($method !== 'get' && !in_array($method, self::PUBLIC_WRITES[$path] ?? [], true)) {
                     $problems[] = sprintf('%s %s is documented: %s', strtoupper($method), $path, self::NON_GET_EXEMPTION);
                 }
             }
