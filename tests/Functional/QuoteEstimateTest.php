@@ -119,16 +119,55 @@ final class QuoteEstimateTest extends DatabaseTestCase
         self::assertSame($first['high'], $this->json()['data']['high']);
     }
 
+    private function snapshot(): array
+    {
+        $connection = $this->em->getConnection();
+        $tables = $connection->fetchFirstColumn("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' ORDER BY table_name");
+        $snapshot = [];
+
+        foreach ($tables as $table) {
+            $snapshot[$table] = $connection->fetchOne(sprintf("SELECT COUNT(*) || ':' || COALESCE(md5(string_agg(t::text, ',' ORDER BY t::text)), '') FROM \"%s\" t", $table));
+        }
+
+        return $snapshot;
+    }
+
     public function testEstimateWritesNothing(): void
     {
         $this->catalog();
-        $connection = $this->em->getConnection();
-        $before = (int) $connection->fetchOne('SELECT COUNT(*) FROM service_option');
+        $before = $this->snapshot();
+
+        self::assertArrayHasKey('service_option', $before);
+        self::assertArrayHasKey('service_offer', $before);
 
         $this->post($this->payload());
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame($before, (int) $connection->fetchOne('SELECT COUNT(*) FROM service_option'));
+        self::assertSame($before, $this->snapshot());
+    }
+
+    public function testRejectedEstimateWritesNothing(): void
+    {
+        $this->catalog();
+        $before = $this->snapshot();
+
+        $this->post($this->payload(['type' => $this->code('missing')]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->snapshot());
+    }
+
+    public function testUnknownFieldsAreRejected(): void
+    {
+        $this->catalog();
+
+        $this->post($this->payload(['price' => 1, 'extra' => true]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('error.validation_failed', $this->json()['request']['key']);
+        $violations = $this->json()['data']['violations'];
+        self::assertEqualsCanonicalizing(['price', 'extra'], array_column($violations, 'path'));
+        self::assertSame(['quote.fields.unknown', 'quote.fields.unknown'], array_column($violations, 'key'));
     }
 
     public function testInactiveOptionIsUnavailable(): void
