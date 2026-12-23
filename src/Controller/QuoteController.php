@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\DTO\QuoteEstimateDTO;
+use App\Service\Quote\FormTokenService;
 use App\Service\Quote\QuoteEstimateService;
 use App\Service\Quote\QuotePayloadGuard;
 use App\Service\Shared\ApiResponseService;
@@ -20,6 +21,7 @@ class QuoteController extends AbstractController
         private readonly ApiResponseService $apiResponse,
         private readonly QuoteEstimateService $quoteEstimateService,
         private readonly QuotePayloadGuard $quotePayloadGuard,
+        private readonly FormTokenService $formTokenService,
         private readonly LocaleRequestService $localeRequestService
     ) {}
 
@@ -33,5 +35,11 @@ class QuoteController extends AbstractController
         $estimate = $this->quoteEstimateService->estimate($dto->type, $dto->complexity, $dto->delay, $dto->features, $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $estimate->toArray());
+    }
+
+    #[Route('/token', name: '_token', methods: ['POST'])]
+    public function token(): JsonResponse
+    {
+        return $this->apiResponse->getApiResponse(code: 200, data: $this->formTokenService->issue());
     }
 }

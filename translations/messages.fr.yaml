@@ -44,5 +44,8 @@ service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
 quote:
     option_unavailable: "Une des options sélectionnées n'existe pas ou n'est plus disponible."
+    token_invalid: "Le jeton du formulaire est invalide."
+    token_too_early: "Le formulaire a été envoyé trop rapidement."
+    token_expired: "Le jeton du formulaire a expiré."
     fields:
         unknown: "Le champ %field% n'est pas accepté."

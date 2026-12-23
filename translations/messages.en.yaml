@@ -44,5 +44,8 @@ service_option:
     duplicate_code: "An option of this kind already uses this code."
 quote:
     option_unavailable: "One of the selected options does not exist or is no longer available."
+    token_invalid: "The form token is invalid."
+    token_too_early: "The form was submitted too quickly."
+    token_expired: "The form token has expired."
     fields:
         unknown: "The field %field% is not accepted."
