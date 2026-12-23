@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\DTO\QuoteEstimateDTO;
 use App\Service\Quote\QuoteEstimateService;
+use App\Service\Quote\QuotePayloadGuard;
 use App\Service\Shared\ApiResponseService;
 use App\Service\Shared\LocaleRequestService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,6 +19,7 @@ class QuoteController extends AbstractController
     public function __construct(
         private readonly ApiResponseService $apiResponse,
         private readonly QuoteEstimateService $quoteEstimateService,
+        private readonly QuotePayloadGuard $quotePayloadGuard,
         private readonly LocaleRequestService $localeRequestService
     ) {}
 
@@ -26,6 +28,7 @@ class QuoteController extends AbstractController
         Request $request,
         #[MapRequestPayload(acceptFormat: 'json')] QuoteEstimateDTO $dto
     ): JsonResponse {
+        $this->quotePayloadGuard->assertKnownFields($request->toArray(), ['type', 'features', 'complexity', 'delay'], $dto);
         $lang = $this->localeRequestService->getLocaleFromRequest($request);
         $estimate = $this->quoteEstimateService->estimate($dto->type, $dto->complexity, $dto->delay, $dto->features, $lang->getId());
 
