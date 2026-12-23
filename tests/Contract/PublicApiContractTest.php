@@ -25,7 +25,7 @@ final class PublicApiContractTest extends KernelTestCase
         '500' => 'error.internal',
     ];
 
-    private const NON_GET_EXEMPTION = 'POST, PUT and DELETE routes are administration writes, outside of the public contract';
+    private const ADMIN_WRITES_EXEMPTION = 'POST, PUT and DELETE routes are administration writes, outside of the public contract';
 
     private const PUBLIC_WRITES = ['/quotes/estimate' => ['post']];
 
@@ -152,6 +152,32 @@ final class PublicApiContractTest extends KernelTestCase
         self::assertSame([], $problems, "Documented paths without a matching route:\n" . implode("\n", $problems));
     }
 
+    public function testEveryPublicWriteIsARealRouteAndIsDocumented(): void
+    {
+        self::bootKernel();
+        $router = static::getContainer()->get(RouterInterface::class);
+        $problems = [];
+
+        foreach (self::PUBLIC_WRITES as $path => $methods) {
+            foreach ($methods as $method) {
+                $exists = false;
+                foreach ($router->getRouteCollection() as $route) {
+                    if ($route->getPath() === $path && in_array(strtoupper($method), $route->getMethods(), true)) {
+                        $exists = true;
+                    }
+                }
+                if (!$exists) {
+                    $problems[] = sprintf('%s %s is listed as a public write but no such route exists', strtoupper($method), $path);
+                }
+                if (!isset($this->document['paths'][$path][$method])) {
+                    $problems[] = sprintf('%s %s is listed as a public write but is missing from public.yaml', strtoupper($method), $path);
+                }
+            }
+        }
+
+        self::assertSame([], $problems, implode("\n", $problems));
+    }
+
     public function testTheContractDocumentsNoWriteOperation(): void
     {
         $problems = [];
@@ -159,7 +185,7 @@ final class PublicApiContractTest extends KernelTestCase
         foreach ($this->document['paths'] as $path => $operations) {
             foreach (array_keys($operations) as $method) {
                 if ($method !== 'get' && !in_array($method, self::PUBLIC_WRITES[$path] ?? [], true)) {
-                    $problems[] = sprintf('%s %s is documented: %s', strtoupper($method), $path, self::NON_GET_EXEMPTION);
+                    $problems[] = sprintf('%s %s is documented: %s', strtoupper($method), $path, self::ADMIN_WRITES_EXEMPTION);
                 }
             }
         }
