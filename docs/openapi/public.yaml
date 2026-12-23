@@ -1553,7 +1553,7 @@ components:
           description: Multiplier in hundredths, 135 means 1.35. Set for the kinds complexity and delay, null for type and feature.
     QuoteEstimate:
       type: object
-      required: [currency, low, high, weeksMin, weeksMax, lines]
+      required: [currency, low, high, weeksMin, weeksMax, lines, catalogHash]
       properties:
         currency:
           type: string
@@ -1574,6 +1574,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QuoteEstimateLine'
+        catalogHash:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: SHA-256 of the content of the active catalog options. Send it back with a detailed quote request.
     ErrorEnvelope:
       allOf:
         - $ref: '#/components/schemas/Envelope'

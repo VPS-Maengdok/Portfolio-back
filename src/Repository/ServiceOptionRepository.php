@@ -29,6 +29,16 @@ class ServiceOptionRepository extends ServiceEntityRepository
         return $builder->getQuery()->getResult();
     }
 
+    public function findAllActive(): array
+    {
+        return $this->createQueryBuilder('o')
+            ->andWhere('o.isActive = true')
+            ->addOrderBy('o.kind', 'ASC')
+            ->addOrderBy('o.code', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findActiveByCodes(int $locale, array $codes): array
     {
         return $this->withLocale($this->createQueryBuilder('o'), $locale, false)

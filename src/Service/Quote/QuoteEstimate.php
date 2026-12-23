@@ -11,7 +11,8 @@ final readonly class QuoteEstimate
         public int $high,
         public int $weeksMin,
         public int $weeksMax,
-        public array $lines
+        public array $lines,
+        public string $catalogHash
     ) {}
 
     public function toArray(): array
@@ -23,6 +24,7 @@ final readonly class QuoteEstimate
             'weeksMin' => $this->weeksMin,
             'weeksMax' => $this->weeksMax,
             'lines' => $this->lines,
+            'catalogHash' => $this->catalogHash,
         ];
     }
 }

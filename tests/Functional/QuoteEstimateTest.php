@@ -88,6 +88,7 @@ final class QuoteEstimateTest extends DatabaseTestCase
         self::assertSame(4, $json['data']['weeksMin']);
         self::assertSame(6, $json['data']['weeksMax']);
         self::assertSame(['type', 'feature', 'complexity', 'delay'], array_column($json['data']['lines'], 'kind'));
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $json['data']['catalogHash']);
         self::assertSame(300000, $json['data']['lines'][0]['price']);
         self::assertSame('type en', $json['data']['lines'][0]['label']);
         self::assertNull($json['data']['lines'][0]['multiplierHundredths']);

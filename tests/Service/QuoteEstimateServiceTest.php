@@ -5,6 +5,7 @@ namespace App\Tests\Service;
 use App\Entity\ServiceOption;
 use App\Enum\ServiceOptionKind;
 use App\Repository\ServiceOptionRepository;
+use App\Service\Quote\CatalogHasher;
 use App\Service\Quote\QuoteEstimateService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +33,7 @@ final class QuoteEstimateServiceTest extends TestCase
         $repository = $this->createMock(ServiceOptionRepository::class);
         $repository->method('findActiveByCodes')->willReturn($options);
 
-        return new QuoteEstimateService($repository);
+        return new QuoteEstimateService($repository, new CatalogHasher());
     }
 
     public function testWorkedExampleOfTheMockup(): void
@@ -54,6 +55,7 @@ final class QuoteEstimateServiceTest extends TestCase
         self::assertSame(300000, $estimate->lines[0]['price']);
         self::assertSame(60000, $estimate->lines[1]['price']);
         self::assertSame(135, $estimate->lines[2]['multiplierHundredths']);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $estimate->catalogHash);
         self::assertSame(115, $estimate->lines[3]['multiplierHundredths']);
         self::assertNull($estimate->lines[0]['multiplierHundredths']);
         self::assertNull($estimate->lines[2]['price']);
