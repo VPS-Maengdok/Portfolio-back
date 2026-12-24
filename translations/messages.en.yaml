@@ -50,3 +50,27 @@ quote:
     price_changed: "The prices have changed since the estimate was made. Please review the new estimate."
     fields:
         unknown: "The field %field% is not accepted."
+mail:
+    quote:
+        subject: "%language% New quote request %reference%"
+        reply_in:
+            fr: "Reply in French."
+            en: "Reply in English."
+        reference: "Reference: %value%"
+        type: "Type: %value%"
+        type_value:
+            detailed: "detailed quote"
+            question: "question"
+        name: "Name: %value%"
+        email: "Email: %value%"
+        locale: "Request language: %value%"
+        locale_value:
+            fr: "French"
+            en: "English"
+            ko: "Korean"
+        message: "Message:"
+        selection: "Selection:"
+        line:
+            priced: "- %label%: %price% €"
+            multiplied: "- %label%: x%multiplier%"
+        estimate: "Estimate: from %low% to %high% %currency%, from %weeksMin% to %weeksMax% weeks"
