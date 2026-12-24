@@ -31,6 +31,28 @@ services:
         max-size: "10m"
         max-file: "5"
 
+  portfolio_worker:
+    image: ghcr.io/vps-maengdok/portfolio-back:${IMAGE_TAG:?set IMAGE_TAG to the image tag to deploy}
+    container_name: maengdok_portfolio_worker
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    env_file:
+      - .env
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+    healthcheck:
+      disable: true
+    networks:
+      - portfolio
+      - postgresql
+    mem_limit: 256m
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
 volumes:
   portfolio_uploads:
     external: true

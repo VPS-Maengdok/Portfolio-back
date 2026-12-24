@@ -44,6 +44,8 @@ ENV APP_ENV=prod \
     XDG_CACHE_HOME=/tmp
 
 RUN export DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build?serverVersion=17&charset=utf8" \
+           MAILER_DSN="null://null" \
+           QUOTE_NOTIFICATION_RECIPIENT="build@example.com" \
            DEFAULT_URI="http://localhost" \
  && php -d variables_order=EGPCS bin/console cache:clear --no-warmup \
  && php -d variables_order=EGPCS bin/console cache:warmup

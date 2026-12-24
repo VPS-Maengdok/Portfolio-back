@@ -19,6 +19,22 @@ services:
       - postgresql
     restart: unless-stopped
 
+  portfolio_worker:
+    container_name: maengdok_portfolio_worker
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: maengdok/portfolio_back:dev
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M", "-vv"]
+    volumes:
+      - ./:/srv/app
+    healthcheck:
+      disable: true
+    networks:
+      - portfolio
+      - postgresql
+    restart: unless-stopped
+
 networks:
   portfolio:
     name: portfolio
