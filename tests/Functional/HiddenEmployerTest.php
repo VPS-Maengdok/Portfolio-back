@@ -4,6 +4,8 @@ namespace App\Tests\Functional;
 
 use App\Entity\Company;
 use App\Entity\Country;
+use App\Entity\Curriculum;
+use App\Entity\CurriculumI18n;
 use App\Entity\Education;
 use App\Entity\EducationI18n;
 use App\Entity\Experience;
@@ -68,6 +70,15 @@ final class HiddenEmployerTest extends DatabaseTestCase
         $curriculum = $this->createCurriculumWith($project);
         $this->em->getConnection()->executeStatement('UPDATE experience SET curriculum_id = ' . (int) $curriculum->getId() . ' WHERE id = ' . $ids['experience']);
         $this->createLinkFor($this->em->getRepository(Project::class)->find($ids['project']), null, 'hidden-employer-link');
+        $this->createLinkFor(null, $curriculum, 'hidden-employer-cv-link', false);
+        $storedCurriculum = $this->em->getRepository(Curriculum::class)->find($curriculum->getId());
+        foreach (['fr', 'ko'] as $code) {
+            $curriculumI18n = (new CurriculumI18n())->setLabel('Curriculum ' . $code)->setSlug('curriculum-' . $code)->setLocale($this->locale($code));
+            $storedCurriculum->addI18n($curriculumI18n);
+            $this->em->persist($curriculumI18n);
+        }
+        $this->em->flush();
+        $this->em->clear();
 
         return $ids + ['curriculum' => $curriculum->getId()];
     }
@@ -116,9 +127,9 @@ final class HiddenEmployerTest extends DatabaseTestCase
             '/project/' => [200, 'Project {code}'],
             '/project/' . $ids['project'] => [200, 'Project {code}'],
             '/project/by-slug/' . self::SLUG => [200, 'Project {code}'],
-            '/curriculum/first' => [200, 'Person'],
-            '/curriculum/' => [200, 'Person'],
-            '/curriculum/' . $ids['curriculum'] => [200, 'Person'],
+            '/curriculum/first' => [200, ['Person', 'Developer {code}', 'Project {code}']],
+            '/curriculum/' => [200, ['Person', 'Developer {code}', 'Project {code}']],
+            '/curriculum/' . $ids['curriculum'] => [200, ['Person', 'Developer {code}', 'Project {code}']],
             '/education/' => [200, 'Course {code}'],
             '/company/' => [401, 'error.unauthorized'],
             '/company/' . $ids['company'] => [401, 'error.unauthorized'],
@@ -132,17 +143,19 @@ final class HiddenEmployerTest extends DatabaseTestCase
             }
         }
 
-        $this->assertSweep('/link/?locale=en', 200, 'hidden-employer-link');
-        $this->assertSweep('/link/search?label=hidden-employer-link&locale=en', 200, 'hidden-employer-link');
+        $this->assertSweep('/link/?locale=en', 200, ['hidden-employer-link', 'hidden-employer-cv-link']);
+        $this->assertSweep('/link/search?label=hidden-employer-cv-link&locale=en', 200, 'hidden-employer-cv-link');
     }
 
-    private function assertSweep(string $uri, int $status, string $present): void
+    private function assertSweep(string $uri, int $status, array|string $present): void
     {
         $this->client->request('GET', $uri);
 
         self::assertResponseStatusCodeSame($status, $uri);
         $content = (string) $this->client->getResponse()->getContent();
-        self::assertStringContainsString($present, $content, $uri);
+        foreach ((array) $present as $expectedText) {
+            self::assertStringContainsString($expectedText, $content, $uri);
+        }
         foreach (['zorgblat', 'quuxville'] as $needle) {
             self::assertStringNotContainsStringIgnoringCase($needle, $content, $uri);
         }
