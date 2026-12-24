@@ -9,6 +9,7 @@ use App\Entity\CurriculumI18n;
 use App\Entity\Locale;
 use App\Repository\CurriculumI18nRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 final class CurriculumService
 {
@@ -33,6 +34,7 @@ final class CurriculumService
         private readonly RelationService            $relationService,
         private readonly I18nService                $i18nService,
         private readonly CurriculumI18nRepository   $curriculumI18nRepository,
+        private readonly HiddenEmployerGuard        $hiddenEmployerGuard,
         private readonly EntityManagerInterface     $em
     ) {}
 
@@ -50,6 +52,8 @@ final class CurriculumService
             fn() => new CurriculumI18n(),
             fn(CurriculumI18n $i18n, CurriculumI18nDTO $i18nDTO, Locale $locale) => $this->hydrateCurriculumI18n($i18n, $i18nDTO, $locale)
         );
+
+        $this->assertVisibility($hydratedCurriculum);
 
         $this->em->flush();
 
@@ -70,6 +74,8 @@ final class CurriculumService
             'curriculum',
             $this->curriculumI18nRepository
         );
+
+        $this->assertVisibility($curriculum);
 
         $this->em->flush();
 
@@ -100,5 +106,16 @@ final class CurriculumService
             ->setLabel($dto->label)
             ->setSlug($dto->slug)
             ->setLocale($locale);
+    }
+
+    private function assertVisibility(Curriculum $entity): void
+    {
+        try {
+            $this->hiddenEmployerGuard->assertCurriculum($entity);
+        } catch (UnprocessableEntityHttpException $exception) {
+            $this->em->clear();
+
+            throw $exception;
+        }
     }
 }

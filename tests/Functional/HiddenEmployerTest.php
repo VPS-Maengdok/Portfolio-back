@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Company;
+use App\Entity\Country;
 use App\Entity\Education;
 use App\Entity\EducationI18n;
 use App\Entity\Experience;
@@ -284,5 +285,119 @@ final class HiddenEmployerTest extends DatabaseTestCase
         self::assertFalse($data['isSchoolVisible']);
         self::assertSame(self::COMPANY, $data['company']['label']);
         self::assertSame(self::SCHOOL, $data['school']['label']);
+    }
+
+    private function linkPayload(int $project, array $overrides = [], array $i18n = []): string
+    {
+        return json_encode(array_merge([
+            'icon' => 'globe',
+            'isProject' => true,
+            'url' => 'https://example.test/site',
+            'repositoryUrl' => null,
+            'project' => $project,
+            'curriculum' => null,
+            'i18n' => [array_merge(['label' => 'Site', 'locale' => $this->locale('en')->getId()], $i18n)],
+        ], $overrides), JSON_THROW_ON_ERROR);
+    }
+
+    private function linkCount(): int
+    {
+        return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM link');
+    }
+
+    public function testLinkCreationWithAHiddenNameIsRefusedAndNothingIsPersisted(): void
+    {
+        $ids = $this->seed();
+        $headers = $this->adminHeaders();
+        $before = $this->linkCount();
+
+        $this->send('POST', '/link/', $this->linkPayload($ids['project'], ['url' => 'https://example.test/ZORGBLAT industries']), $headers);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.company_name_leak', $this->json()['request']['key']);
+
+        $this->send('POST', '/link/', $this->linkPayload($ids['project'], [], ['label' => 'Final project at quuxville institute']), $headers);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.school_name_leak', $this->json()['request']['key']);
+
+        self::assertSame($before, $this->linkCount());
+    }
+
+    public function testNeutralLinkCreationIsAccepted(): void
+    {
+        $ids = $this->seed();
+
+        $this->send('POST', '/link/', $this->linkPayload($ids['project']), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($ids['project'], $this->json()['data']['project']);
+    }
+
+    public function testLinkUpdateWithAHiddenNameIsRefusedAndKeepsTheStoredUrl(): void
+    {
+        $ids = $this->seed();
+        $linkId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM link ORDER BY id DESC LIMIT 1');
+        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM link_i18n WHERE link_id = ' . $linkId);
+        $stored = $this->em->getConnection()->fetchOne('SELECT url FROM link WHERE id = ' . $linkId);
+
+        $this->send('PUT', '/link/' . $linkId, $this->linkPayload($ids['project'], ['url' => 'https://zorgblat industries.example.test'], ['id' => $i18nId]), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.company_name_leak', $this->json()['request']['key']);
+        self::assertSame($stored, $this->em->getConnection()->fetchOne('SELECT url FROM link WHERE id = ' . $linkId));
+    }
+
+    private function curriculumPayload(array $ids, int $country, int $i18nId, string $freelanceName): string
+    {
+        return json_encode([
+            'firstname' => 'Example',
+            'lastname' => 'Person',
+            'city' => 'Example city',
+            'isFreelance' => true,
+            'freelanceCompanyName' => $freelanceName,
+            'isAvailable' => true,
+            'hasVisa' => false,
+            'location' => $country,
+            'experience' => [$ids['experience']],
+            'project' => [$ids['project']],
+            'i18n' => [['id' => $i18nId, 'label' => 'Example curriculum', 'slug' => 'example-curriculum', 'locale' => $this->locale('en')->getId()]],
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    private function country(): int
+    {
+        $country = new Country();
+        $this->em->persist($country);
+        $this->em->flush();
+
+        return $country->getId();
+    }
+
+    public function testFreelanceCompanyNameWithAHiddenNameIsRefusedAndKeepsTheStoredValue(): void
+    {
+        $ids = $this->seed();
+        $country = $this->country();
+        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM curriculum_i18n WHERE curriculum_id = ' . $ids['curriculum']);
+
+        $this->send('PUT', '/curriculum/' . $ids['curriculum'], $this->curriculumPayload($ids, $country, $i18nId, 'Zorgblat Industries Studio'), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.company_name_leak', $this->json()['request']['key']);
+        self::assertNull($this->em->getConnection()->fetchOne('SELECT freelance_company_name FROM curriculum WHERE id = ' . $ids['curriculum']));
+
+        $this->send('PUT', '/curriculum/' . $ids['curriculum'], $this->curriculumPayload($ids, $country, $i18nId, 'my school quuxville INSTITUTE'), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.school_name_leak', $this->json()['request']['key']);
+    }
+
+    public function testNeutralFreelanceCompanyNameIsAccepted(): void
+    {
+        $ids = $this->seed();
+        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM curriculum_i18n WHERE curriculum_id = ' . $ids['curriculum']);
+
+        $this->send('PUT', '/curriculum/' . $ids['curriculum'], $this->curriculumPayload($ids, $this->country(), $i18nId, 'My own studio'), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('My own studio', $this->json()['data']['freelanceCompanyName']);
     }
 }
