@@ -12,7 +12,7 @@ RUN composer install \
 COPY . .
 RUN composer dump-autoload --classmap-authoritative --no-dev --no-interaction
 
-FROM dunglas/frankenphp:1.13.4-php8.4.27-bookworm AS php
+FROM dunglas/frankenphp:1.13.5-php8.4.27-bookworm AS php
 
 RUN install-php-extensions pdo_pgsql intl
 
