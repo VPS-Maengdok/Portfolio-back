@@ -115,4 +115,29 @@ final class HiddenEmployerGuardTest extends TestCase
 
         self::assertTrue(true);
     }
+
+    private function koreanExperience(string $description, string $slug): Experience
+    {
+        $experience = (new Experience())->setIsCompanyVisible(false)->setCompany((new Company())->setLabel('조그블랫 산업'));
+        $experience->addI18n((new ExperienceI18n())->setLabel('개발자')->setSlug($slug)->setDescription($description)->setLocale(new Locale()));
+
+        return $experience;
+    }
+
+    public function testHangulCompanyNameInATextIsRefused(): void
+    {
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertExperience($this->koreanExperience('조그블랫 산업에서 도구를 만들었습니다', 'developer')), 'hidden_employer.company_name_leak');
+    }
+
+    public function testHangulCompanyNameInASlugIsRefused(): void
+    {
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertExperience($this->koreanExperience('도구를 만들었습니다', 'developer-조그블랫 산업')), 'hidden_employer.company_name_leak');
+    }
+
+    public function testNeutralHangulTextIsAccepted(): void
+    {
+        (new HiddenEmployerGuard())->assertExperience($this->koreanExperience('웹 에이전시에서 도구를 만들었습니다', 'developer'));
+
+        self::assertTrue(true);
+    }
 }
