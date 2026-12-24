@@ -19,6 +19,7 @@ RUN install-php-extensions pdo_pgsql intl
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && { \
   echo "expose_php=Off"; \
+  echo "zend.exception_ignore_args=On"; \
   echo "upload_max_filesize=6M"; \
   echo "post_max_size=8M"; \
   echo "opcache.enable=1"; \
@@ -44,6 +45,8 @@ ENV APP_ENV=prod \
     XDG_CACHE_HOME=/tmp
 
 RUN export DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build?serverVersion=17&charset=utf8" \
+           MAILER_DSN="null://null" \
+           QUOTE_NOTIFICATION_RECIPIENT="build@example.com" \
            DEFAULT_URI="http://localhost" \
  && php -d variables_order=EGPCS bin/console cache:clear --no-warmup \
  && php -d variables_order=EGPCS bin/console cache:warmup

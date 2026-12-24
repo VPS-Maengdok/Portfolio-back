@@ -5,7 +5,9 @@ namespace App\Tests\Functional;
 use App\Entity\ServiceOption;
 use App\Entity\ServiceOptionI18n;
 use App\Enum\ServiceOptionKind;
+use App\Message\QuoteNotification;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 #[Group('database')]
 final class QuoteRequestTest extends DatabaseTestCase
@@ -115,6 +117,40 @@ final class QuoteRequestTest extends DatabaseTestCase
     private function quotes(): array
     {
         return $this->em->getConnection()->fetchAllAssociative('SELECT * FROM quote ORDER BY id');
+    }
+
+    private function queued(): array
+    {
+        $transport = static::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        return array_map(static fn ($envelope) => $envelope->getMessage(), $transport->getSent());
+    }
+
+    public function testSavedRequestIsQueuedWithOnlyItsReference(): void
+    {
+        $this->post('/quotes', $this->question());
+
+        self::assertResponseStatusCodeSame(201);
+        $reference = $this->json()['data']['reference'];
+        self::assertSame($reference, $this->quotes()[0]['reference']);
+        self::assertEquals([new QuoteNotification($reference)], $this->queued());
+    }
+
+    public function testHoneypotRequestQueuesNothing(): void
+    {
+        $this->post('/quotes', $this->question(['website' => 'https://example.com', 'formToken' => 'garbage']));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([], $this->queued());
+    }
+
+    public function testRefusedRequestQueuesNothing(): void
+    {
+        $this->post('/quotes', $this->question(['consent' => false]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], $this->queued());
     }
 
     public function testTokenIsIssuedWithoutWritingAnything(): void

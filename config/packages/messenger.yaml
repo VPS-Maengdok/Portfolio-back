@@ -1,0 +1,24 @@
+framework:
+    messenger:
+        failure_transport: failed
+        transports:
+            async:
+                dsn: 'doctrine://default?auto_setup=false'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 60000
+                    multiplier: 5
+                    max_delay: 0
+            failed:
+                dsn: 'doctrine://default?queue_name=failed&auto_setup=false'
+        routing:
+            App\Message\QuoteNotification: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async:
+                    dsn: 'in-memory://'
+                failed:
+                    dsn: 'in-memory://'

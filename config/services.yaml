@@ -1,6 +1,7 @@
 parameters:
     app.upload_dir: '%kernel.project_dir%/public/uploads'
     app.access_token_ttl: 'P30D'
+    app.quote_mail_sender: 'axel@maengdok.fr'
 
 services:
     _defaults:
@@ -13,3 +14,17 @@ services:
     App\Listener\ExceptionListener:
         tags: [kernel.event_listener]
 
+    App\Service\Quote\QuoteNotificationMailBuilder:
+        arguments:
+            $sender: '%app.quote_mail_sender%'
+            $recipient: '%env(QUOTE_NOTIFICATION_RECIPIENT)%'
+
+when@dev:
+    parameters:
+        env(MAILER_DSN): 'null://null'
+        env(QUOTE_NOTIFICATION_RECIPIENT): 'notifications@example.com'
+
+when@test:
+    parameters:
+        env(MAILER_DSN): 'null://null'
+        env(QUOTE_NOTIFICATION_RECIPIENT): 'notifications@example.com'
