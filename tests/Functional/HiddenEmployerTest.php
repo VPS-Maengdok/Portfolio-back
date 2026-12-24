@@ -163,7 +163,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
         $ids = $this->seed();
 
         $this->client->request('GET', '/experience/' . $ids['experience'] . '?fromForm=true');
-        self::assertContains($this->client->getResponse()->getStatusCode(), [401, 403]);
+        self::assertResponseStatusCodeSame(401);
 
         $this->client->request('GET', '/experience/' . $ids['experience'] . '?fromForm=true', server: $this->adminHeaders());
         self::assertResponseStatusCodeSame(200);
