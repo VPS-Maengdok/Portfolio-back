@@ -738,69 +738,6 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /school/:
-    get:
-      tags: [admin-tooling]
-      x-audience: admin-tooling
-      operationId: listSchool
-      summary: List of school
-      parameters:
-        - $ref: '#/components/parameters/Locale'
-        - $ref: '#/components/parameters/FromFormGate'
-      responses:
-        '200':
-          description: The list.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/School'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /school/{id}:
-    get:
-      tags: [admin-tooling]
-      x-audience: admin-tooling
-      operationId: getSchool
-      summary: Detail of school
-      parameters:
-        - $ref: '#/components/parameters/Id'
-        - $ref: '#/components/parameters/Locale'
-        - $ref: '#/components/parameters/FromFormGate'
-      responses:
-        '200':
-          description: The detail.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/School'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /country/:
     get:
       tags: [admin-tooling]

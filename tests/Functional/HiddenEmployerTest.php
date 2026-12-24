@@ -93,21 +93,23 @@ final class HiddenEmployerTest extends DatabaseTestCase
         return $id;
     }
 
-    public function testNoPublicRouteEverSendsAHiddenEmployerOrSchoolName(): void
+    public function testNoRouteEverSendsAHiddenEmployerOrSchoolNameToAnAnonymousCaller(): void
     {
         $ids = $this->seed();
         $routes = [
-            '/experience/', '/experience/' . $ids['experience'],
-            '/project/', '/project/' . $ids['project'], '/project/by-slug/' . self::SLUG,
-            '/curriculum/first', '/curriculum/', '/curriculum/' . $ids['curriculum'],
-            '/link/', '/education/',
+            '/experience/' => 200, '/experience/' . $ids['experience'] => 200,
+            '/project/' => 200, '/project/' . $ids['project'] => 200, '/project/by-slug/' . self::SLUG => 200,
+            '/curriculum/first' => 200, '/curriculum/' => 200, '/curriculum/' . $ids['curriculum'] => 200,
+            '/link/' => 200, '/education/' => 200,
+            '/company/' => 401, '/company/' . $ids['company'] => 401,
+            '/school/' => 401, '/school/' . $ids['school'] => 401,
         ];
 
         foreach (['fr', 'en', 'ko'] as $code) {
-            foreach ($routes as $route) {
+            foreach ($routes as $route => $expected) {
                 $this->client->request('GET', $route . '?locale=' . $code);
 
-                self::assertResponseStatusCodeSame(200, $route . ' ' . $code);
+                self::assertResponseStatusCodeSame($expected, $route . ' ' . $code);
                 $content = (string) $this->client->getResponse()->getContent();
                 foreach (['zorgblat', 'quuxville'] as $needle) {
                     self::assertStringNotContainsStringIgnoringCase($needle, $content, $route . ' ' . $code);
@@ -135,22 +137,25 @@ final class HiddenEmployerTest extends DatabaseTestCase
         self::assertSame('web agency', $project['i18n']['companySector']);
     }
 
-    public function testCompanyRoutesAreReservedToAdministrators(): void
+    public function testCompanyAndSchoolRoutesAreReservedToAdministrators(): void
     {
         $ids = $this->seed();
-
-        foreach (['/company/', '/company/' . $ids['company']] as $uri) {
-            $this->client->request('GET', $uri);
-            self::assertResponseStatusCodeSame(401, $uri);
-        }
-
         $user = ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_USER'])];
-        $this->client->request('GET', '/company/', server: $user);
-        self::assertResponseStatusCodeSame(403);
+        $admin = $this->adminHeaders();
 
-        $this->client->request('GET', '/company/' . $ids['company'], server: $this->adminHeaders());
-        self::assertResponseStatusCodeSame(200);
-        self::assertSame(self::COMPANY, $this->json()['data']['label']);
+        foreach (['company' => self::COMPANY, 'school' => self::SCHOOL] as $kind => $name) {
+            foreach (['/' . $kind . '/', '/' . $kind . '/' . $ids[$kind]] as $uri) {
+                $this->client->request('GET', $uri);
+                self::assertResponseStatusCodeSame(401, $uri);
+
+                $this->client->request('GET', $uri, server: $user);
+                self::assertResponseStatusCodeSame(403, $uri);
+
+                $this->client->request('GET', $uri, server: $admin);
+                self::assertResponseStatusCodeSame(200, $uri);
+                self::assertStringContainsString($name, (string) $this->client->getResponse()->getContent(), $uri);
+            }
+        }
     }
 
     public function testFromFormIsReservedToAdministratorsAndReturnsTheRealCompany(): void

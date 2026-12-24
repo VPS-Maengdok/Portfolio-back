@@ -13,6 +13,7 @@ final class PublicApiContractTest extends KernelTestCase
     private const EXEMPT_GET_PREFIXES = [
         '/user' => 'administration area, not part of the public contract',
         '/company' => 'administrator only, the employer names of hidden entries are never public',
+        '/school' => 'administrator only, the school names of hidden entries are never public',
         '/_' => 'framework internals (profiler, web debug toolbar, error preview)',
     ];
 
