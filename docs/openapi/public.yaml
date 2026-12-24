@@ -738,69 +738,6 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /company/:
-    get:
-      tags: [admin-tooling]
-      x-audience: admin-tooling
-      operationId: listCompany
-      summary: List of company
-      parameters:
-        - $ref: '#/components/parameters/Locale'
-        - $ref: '#/components/parameters/FromFormGate'
-      responses:
-        '200':
-          description: The list.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Company'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /company/{id}:
-    get:
-      tags: [admin-tooling]
-      x-audience: admin-tooling
-      operationId: getCompany
-      summary: Detail of company
-      parameters:
-        - $ref: '#/components/parameters/Id'
-        - $ref: '#/components/parameters/Locale'
-        - $ref: '#/components/parameters/FromFormGate'
-      responses:
-        '200':
-          description: The detail.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/Company'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /school/:
     get:
       tags: [admin-tooling]
@@ -1769,6 +1706,9 @@ components:
           properties:
             shortDescription:
               type: [string, 'null']
+            companySector:
+              type: [string, 'null']
+              description: Generic sector shown when the employer is hidden.
     I18nProjectDetails:
       allOf:
         - $ref: '#/components/schemas/I18nSlug'
@@ -1776,6 +1716,9 @@ components:
           properties:
             description:
               type: [string, 'null']
+            companySector:
+              type: [string, 'null']
+              description: Generic sector shown when the employer is hidden.
     I18nProjectCv:
       allOf:
         - $ref: '#/components/schemas/I18nSlug'
@@ -1783,6 +1726,9 @@ components:
           properties:
             cvDescription:
               type: [string, 'null']
+            companySector:
+              type: [string, 'null']
+              description: Generic sector shown when the employer is hidden.
     I18nLanguage:
       allOf:
         - $ref: '#/components/schemas/I18n'
@@ -1799,6 +1745,9 @@ components:
           properties:
             description:
               type: [string, 'null']
+            companySector:
+              type: [string, 'null']
+              description: Generic sector shown when the employer is hidden.
     I18nEducation:
       allOf:
         - $ref: '#/components/schemas/I18nSlug'
@@ -1972,6 +1921,9 @@ components:
           type: integer
         isCurrentWork:
           type: [boolean, 'null']
+        isCompanyVisible:
+          type: boolean
+          description: When false, company is null and the employer name is never sent.
         i18n:
           oneOf:
             - $ref: '#/components/schemas/I18nExperience'
@@ -2055,6 +2007,12 @@ components:
           type: integer
         isHidden:
           type: [boolean, 'null']
+        isCompanyVisible:
+          type: boolean
+          description: When false, company is null and the employer name is never sent.
+        isSchoolVisible:
+          type: boolean
+          description: When false, school is null and the school name is never sent.
         company:
           oneOf:
             - $ref: '#/components/schemas/Company'
