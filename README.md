@@ -60,15 +60,26 @@ reserved to administrators. Administration responses always carry the real
 name with the flag.
 
 A write is refused with a 422 (`hidden_employer.company_name_leak` or
-`hidden_employer.school_name_leak`) when the hidden name appears in a
-translated text, a slug or a link URL of the entry. Known limits:
+`hidden_employer.school_name_leak`) when the hidden name appears in:
+
+- a translated text, a slug or a link of a project or an experience (the final
+  state of the entry is checked, so an update is checked against what is
+  already stored);
+- the URL, the repository URL or a translated label of a link written through
+  `/link` and attached to a project with a hidden company or school; the link
+  is refused, never rewritten;
+- `freelanceCompanyName` of a curriculum, when it contains the name of a hidden
+  company or school of an experience or a project attached to that curriculum.
+
+Known limits:
 
 - only exact occurrences are detected, ignoring the case: a slug such as
   `acme-corp` does not match the name `Acme Corp`, and an abbreviation or a
   misspelling is not detected;
-- data saved before the flag was set are not examined again;
-- other free text fields, such as `freelanceCompanyName` of the curriculum, are
-  not checked.
+- data saved before the flag was set are not examined again, and a later change
+  of a flag or of an attachment does not recheck `freelanceCompanyName`;
+- the school of an education is always public: it is curriculum content;
+- pictures (`label`, `slug`) are not checked.
 
 ## Operations
 
