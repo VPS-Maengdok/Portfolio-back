@@ -126,6 +126,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
     public function testNoRouteEverSendsAHiddenEmployerOrSchoolNameToAnAnonymousCaller(): void
     {
         $ids = $this->seed();
+        $snapshot = $this->snapshot();
         $routes = [
             '/experience/' => [200, 'Developer {code}'],
             '/experience/' . $ids['experience'] => [200, 'Developer {code}'],
@@ -141,29 +142,66 @@ final class HiddenEmployerTest extends DatabaseTestCase
             '/school/' => [401, 'error.unauthorized'],
             '/school/' . $ids['school'] => [401, 'error.unauthorized'],
         ];
+        $failures = [];
 
         foreach (['fr', 'en', 'ko'] as $code) {
             foreach ($routes as $route => [$expected, $present]) {
-                $this->assertSweep($route . '?locale=' . $code, $expected, str_replace('{code}', $code, $present));
+                array_push($failures, ...$this->probe($route . '?locale=' . $code, $expected, str_replace('{code}', $code, $present)));
             }
         }
 
-        $this->assertSweep('/link/?locale=en', 200, ['hidden-employer-link', 'hidden-employer-cv-link']);
-        $this->assertSweep('/link/search?label=hidden-employer-cv-link&locale=en', 200, 'hidden-employer-cv-link');
+        array_push($failures, ...$this->probe('/link/?locale=en', 200, ['hidden-employer-link', 'hidden-employer-cv-link']));
+        array_push($failures, ...$this->probe('/link/search?label=hidden-employer-cv-link&locale=en', 200, 'hidden-employer-cv-link'));
+
+        self::assertSame([], $failures, "Sweep deviations:\n" . implode("\n", $failures) . "\nDatabase state: " . $snapshot);
     }
 
-    private function assertSweep(string $uri, int $status, array|string $present): void
+    private function snapshot(): string
     {
-        $this->client->request('GET', $uri);
+        $connection = $this->em->getConnection();
+        $curriculums = $connection->fetchAllAssociative('SELECT id FROM curriculum ORDER BY id');
+        $translations = $connection->fetchAllAssociative('SELECT id, curriculum_id, locale_id FROM curriculum_i18n ORDER BY id');
+        $locales = $connection->fetchAllAssociative('SELECT id, shortened FROM locale ORDER BY id');
 
-        self::assertResponseStatusCodeSame($status, $uri);
+        return json_encode([
+            'curriculumCount' => count($curriculums),
+            'curriculumIds' => array_column($curriculums, 'id'),
+            'curriculumI18nCount' => count($translations),
+            'curriculumI18n' => $translations,
+            'localeCount' => count($locales),
+            'locales' => $locales,
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    private function probe(string $uri, int $status, array|string $present): array
+    {
+        try {
+            $this->client->request('GET', $uri);
+        } catch (\Throwable $exception) {
+            return [$uri . ' threw ' . $exception::class];
+        }
+
+        $obtained = $this->client->getResponse()->getStatusCode();
         $content = (string) $this->client->getResponse()->getContent();
+        $problems = [];
+
+        if ($obtained !== $status) {
+            $problems[] = sprintf('%s status %d expected %d, body starts with %s', $uri, $obtained, $status, json_encode(mb_substr($content, 0, 10)));
+        }
+
         foreach ((array) $present as $expectedText) {
-            self::assertStringContainsString($expectedText, $content, $uri);
+            if (!str_contains($content, $expectedText)) {
+                $problems[] = sprintf('%s lacks "%s"', $uri, $expectedText);
+            }
         }
+
         foreach (['zorgblat', 'quuxville'] as $needle) {
-            self::assertStringNotContainsStringIgnoringCase($needle, $content, $uri);
+            if (stripos($content, $needle) !== false) {
+                $problems[] = sprintf('%s leaks "%s"', $uri, $needle);
+            }
         }
+
+        return $problems;
     }
 
     public function testPublicOutputCarriesTheFlagsAndTheGenericSector(): void
