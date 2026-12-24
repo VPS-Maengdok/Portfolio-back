@@ -80,6 +80,11 @@ final class HiddenEmployerTest extends DatabaseTestCase
         $this->em->flush();
         $this->em->clear();
 
+        $connection = $this->em->getConnection();
+        $connection->executeStatement('DELETE FROM curriculum_i18n WHERE curriculum_id <> ' . (int) $curriculum->getId());
+        $storedLocales = $connection->fetchFirstColumn('SELECT l.shortened FROM curriculum_i18n c INNER JOIN locale l ON l.id = c.locale_id WHERE c.curriculum_id = ' . (int) $curriculum->getId() . ' ORDER BY l.shortened');
+        self::assertSame(['en', 'fr', 'ko'], $storedLocales);
+
         return $ids + ['curriculum' => $curriculum->getId()];
     }
 
