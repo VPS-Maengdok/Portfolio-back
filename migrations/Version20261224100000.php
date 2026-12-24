@@ -31,5 +31,6 @@ final class Version20261224100000 extends AbstractMigration
     public function down(Schema $schema): void
     {
         $this->addSql('DROP TABLE messenger_messages');
+        $this->addSql('DROP FUNCTION IF EXISTS notify_messenger_messages()');
     }
 }
