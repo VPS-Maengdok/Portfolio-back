@@ -82,7 +82,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
         $this->client->request($method, $uri, server: ['CONTENT_TYPE' => 'application/json'] + $headers, content: $content);
     }
 
-    private function status(): int
+    private function createStatus(): int
     {
         $status = new Status();
         $this->em->persist($status);
@@ -226,7 +226,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
     public function testProjectWriteWithALeakedCompanyOrSchoolNameIsRefused(): void
     {
         $ids = $this->seed();
-        $status = $this->status();
+        $status = $this->createStatus();
         $headers = $this->adminHeaders();
 
         $this->send('POST', '/project/', $this->projectPayload($status, ['company' => $ids['company'], 'isCompanyVisible' => false], ['slug' => 'made-for-zorgblat industries']), $headers);
@@ -242,7 +242,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
     {
         $ids = $this->seed();
 
-        $this->send('POST', '/project/', $this->projectPayload($this->status(), ['company' => $ids['company'], 'school' => $ids['school'], 'isCompanyVisible' => false, 'isSchoolVisible' => false], ['companySector' => 'web agency']), $this->adminHeaders());
+        $this->send('POST', '/project/', $this->projectPayload($this->createStatus(), ['company' => $ids['company'], 'school' => $ids['school'], 'isCompanyVisible' => false, 'isSchoolVisible' => false], ['companySector' => 'web agency']), $this->adminHeaders());
 
         self::assertResponseStatusCodeSame(200);
         $data = $this->json()['data'];
