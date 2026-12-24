@@ -45,6 +45,9 @@ class ProjectI18n
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $role = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $companySector = null;
+
     #[ORM\ManyToOne(inversedBy: 'projectI18n')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Locale $locale = null;
@@ -187,6 +190,18 @@ class ProjectI18n
     public function setProject(?Project $project): static
     {
         $this->project = $project;
+
+        return $this;
+    }
+
+    public function getCompanySector(): ?string
+    {
+        return $this->companySector;
+    }
+
+    public function setCompanySector(?string $companySector): static
+    {
+        $this->companySector = $companySector;
 
         return $this;
     }

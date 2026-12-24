@@ -26,6 +26,12 @@ class Project
     #[ORM\Column]
     private ?bool $isHidden = null;
 
+    #[ORM\Column(options: ['default' => true])]
+    private bool $isCompanyVisible = true;
+
+    #[ORM\Column(options: ['default' => true])]
+    private bool $isSchoolVisible = true;
+
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $durationWeeks = null;
 
@@ -295,6 +301,30 @@ class Project
     public function setCurriculum(?Curriculum $curriculum): static
     {
         $this->curriculum = $curriculum;
+
+        return $this;
+    }
+
+    public function isCompanyVisible(): bool
+    {
+        return $this->isCompanyVisible;
+    }
+
+    public function setIsCompanyVisible(bool $isCompanyVisible): static
+    {
+        $this->isCompanyVisible = $isCompanyVisible;
+
+        return $this;
+    }
+
+    public function isSchoolVisible(): bool
+    {
+        return $this->isSchoolVisible;
+    }
+
+    public function setIsSchoolVisible(bool $isSchoolVisible): static
+    {
+        $this->isSchoolVisible = $isSchoolVisible;
 
         return $this;
     }
