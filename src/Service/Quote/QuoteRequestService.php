@@ -5,9 +5,12 @@ namespace App\Service\Quote;
 use App\DTO\QuoteRequestDTO;
 use App\Entity\Quote;
 use App\Enum\QuoteType;
+use App\Message\QuoteNotification;
 use App\Service\Shared\LocaleRequestService;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 final class QuoteRequestService
 {
@@ -16,7 +19,9 @@ final class QuoteRequestService
         private readonly QuoteEstimateService $quoteEstimateService,
         private readonly LocaleRequestService $localeRequestService,
         private readonly EntityManagerInterface $em,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly MessageBusInterface $messageBus,
+        private readonly LoggerInterface $logger
     ) {}
 
     public function submit(QuoteRequestDTO $dto): QuoteSubmission
@@ -47,7 +52,17 @@ final class QuoteRequestService
 
         $this->em->persist($quote);
         $this->em->flush();
+        $this->queueNotification($quote->getReference());
 
         return new QuoteSubmission($quote->getReference(), $quote->getCreatedAt(), null);
+    }
+
+    private function queueNotification(string $reference): void
+    {
+        try {
+            $this->messageBus->dispatch(new QuoteNotification($reference));
+        } catch (\Throwable $exception) {
+            $this->logger->error('Quote notification could not be queued', ['reference' => $reference, 'exception' => $exception::class]);
+        }
     }
 }
