@@ -3,6 +3,8 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Company;
+use App\Entity\Education;
+use App\Entity\EducationI18n;
 use App\Entity\Experience;
 use App\Entity\ExperienceI18n;
 use App\Entity\Project;
@@ -47,6 +49,17 @@ final class HiddenEmployerTest extends DatabaseTestCase
             $projectI18n = (new ProjectI18n())->setLabel('Project ' . $code)->setSlug(self::SLUG)->setShortDescription('Short')->setDescription('Long')->setCvDescription('Cv')->setCompanySector('web agency')->setLocale($this->locale($code));
             $project->addI18n($projectI18n);
             $this->em->persist($projectI18n);
+        }
+
+        $visibleSchool = (new School())->setLabel('Plainfield Academy')->setUrl('https://plainfield.example.test')->setCity('Plainfield City');
+        $education = (new Education())->setStartingDate(new \DateTimeImmutable('2018-01-01'))->setSchool($visibleSchool);
+        $this->em->persist($visibleSchool);
+        $this->em->persist($education);
+
+        foreach (['fr', 'en', 'ko'] as $code) {
+            $educationI18n = (new EducationI18n())->setLabel('Course ' . $code)->setDiploma('Diploma')->setSlug('course-' . $code)->setLocale($this->locale($code));
+            $education->addI18n($educationI18n);
+            $this->em->persist($educationI18n);
         }
 
         $this->em->flush();
@@ -97,24 +110,40 @@ final class HiddenEmployerTest extends DatabaseTestCase
     {
         $ids = $this->seed();
         $routes = [
-            '/experience/' => 200, '/experience/' . $ids['experience'] => 200,
-            '/project/' => 200, '/project/' . $ids['project'] => 200, '/project/by-slug/' . self::SLUG => 200,
-            '/curriculum/first' => 200, '/curriculum/' => 200, '/curriculum/' . $ids['curriculum'] => 200,
-            '/link/' => 200, '/education/' => 200,
-            '/company/' => 401, '/company/' . $ids['company'] => 401,
-            '/school/' => 401, '/school/' . $ids['school'] => 401,
+            '/experience/' => [200, 'Developer {code}'],
+            '/experience/' . $ids['experience'] => [200, 'Developer {code}'],
+            '/project/' => [200, 'Project {code}'],
+            '/project/' . $ids['project'] => [200, 'Project {code}'],
+            '/project/by-slug/' . self::SLUG => [200, 'Project {code}'],
+            '/curriculum/first' => [200, 'Person'],
+            '/curriculum/' => [200, 'Person'],
+            '/curriculum/' . $ids['curriculum'] => [200, 'Person'],
+            '/education/' => [200, 'Course {code}'],
+            '/company/' => [401, 'error.unauthorized'],
+            '/company/' . $ids['company'] => [401, 'error.unauthorized'],
+            '/school/' => [401, 'error.unauthorized'],
+            '/school/' . $ids['school'] => [401, 'error.unauthorized'],
         ];
 
         foreach (['fr', 'en', 'ko'] as $code) {
-            foreach ($routes as $route => $expected) {
-                $this->client->request('GET', $route . '?locale=' . $code);
-
-                self::assertResponseStatusCodeSame($expected, $route . ' ' . $code);
-                $content = (string) $this->client->getResponse()->getContent();
-                foreach (['zorgblat', 'quuxville'] as $needle) {
-                    self::assertStringNotContainsStringIgnoringCase($needle, $content, $route . ' ' . $code);
-                }
+            foreach ($routes as $route => [$expected, $present]) {
+                $this->assertSweep($route . '?locale=' . $code, $expected, str_replace('{code}', $code, $present));
             }
+        }
+
+        $this->assertSweep('/link/?locale=en', 200, 'hidden-employer-link');
+        $this->assertSweep('/link/search?label=hidden-employer-link&locale=en', 200, 'hidden-employer-link');
+    }
+
+    private function assertSweep(string $uri, int $status, string $present): void
+    {
+        $this->client->request('GET', $uri);
+
+        self::assertResponseStatusCodeSame($status, $uri);
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString($present, $content, $uri);
+        foreach (['zorgblat', 'quuxville'] as $needle) {
+            self::assertStringNotContainsStringIgnoringCase($needle, $content, $uri);
         }
     }
 
