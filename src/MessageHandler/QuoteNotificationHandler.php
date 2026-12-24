@@ -6,6 +6,7 @@ use App\Exception\QuoteMailDeliveryException;
 use App\Message\QuoteNotification;
 use App\Repository\QuoteRepository;
 use App\Service\Quote\QuoteNotificationMailBuilder;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -18,7 +19,7 @@ final class QuoteNotificationHandler
     public function __construct(
         private readonly QuoteRepository $quoteRepository,
         private readonly QuoteNotificationMailBuilder $mailBuilder,
-        private readonly MailerInterface $mailer
+        #[Autowire(service: 'mailer.mailer', lazy: MailerInterface::class)] private readonly MailerInterface $mailer
     ) {}
 
     public function __invoke(QuoteNotification $message): void

@@ -68,4 +68,23 @@ final class QuoteNotificationHandlerTest extends TestCase
             self::assertNull($exception->getPrevious());
         }
     }
+
+    public function testTransportConstructionErrorsNeverLeakTheDsn(): void
+    {
+        $quote = $this->quote();
+        $dsn = 'smtps://example-user:example-secret@smtp.example.com:465';
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->method('send')->willThrowException(new \InvalidArgumentException('The "' . $dsn . '" mailer DSN is invalid', 12));
+
+        try {
+            (new QuoteNotificationHandler($this->repository($quote), $this->mailBuilder(), $mailer))(new QuoteNotification($quote->getReference()));
+            self::fail('The handler must fail when the transport cannot be built');
+        } catch (QuoteMailDeliveryException $exception) {
+            self::assertStringContainsString(\InvalidArgumentException::class, $exception->getMessage());
+            self::assertStringContainsString('12', $exception->getMessage());
+            self::assertStringNotContainsString('example-secret', $exception->getMessage());
+            self::assertStringNotContainsString('smtp.example.com', $exception->getMessage());
+            self::assertNull($exception->getPrevious());
+        }
+    }
 }
