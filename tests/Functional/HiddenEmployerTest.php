@@ -348,8 +348,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
     public function testLinkUpdateWithAHiddenNameIsRefusedAndKeepsTheStoredUrl(): void
     {
         $ids = $this->seed();
-        $linkId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM link ORDER BY id DESC LIMIT 1');
-        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM link_i18n WHERE link_id = ' . $linkId);
+        [$linkId, $i18nId] = $this->seededLink();
         $stored = $this->em->getConnection()->fetchOne('SELECT url FROM link WHERE id = ' . $linkId);
 
         $this->send('PUT', '/link/' . $linkId, $this->linkPayload($ids['project'], ['url' => 'https://zorgblat industries.example.test'], ['id' => $i18nId]), $this->adminHeaders());
@@ -412,5 +411,69 @@ final class HiddenEmployerTest extends DatabaseTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame('My own studio', $this->json()['data']['freelanceCompanyName']);
+    }
+
+    private function otherHiddenProject(): int
+    {
+        $company = (new Company())->setLabel('Blorptex Labs')->setCity('Blorptex City');
+        $project = (new Project())->setIsHidden(false)->setCreationDate(new \DateTimeImmutable('2024-02-02'))->setIsCompanyVisible(false)->setCompany($company);
+        $this->em->persist($company);
+        $this->em->persist($project);
+        $translation = (new ProjectI18n())->setLabel('Other project')->setSlug('other-project')->setShortDescription('Short')->setLocale($this->locale('en'));
+        $project->addI18n($translation);
+        $this->em->persist($translation);
+        $this->em->flush();
+        $id = $project->getId();
+        $this->em->clear();
+
+        return $id;
+    }
+
+    private function seededLink(): array
+    {
+        $id = (int) $this->em->getConnection()->fetchOne('SELECT id FROM link WHERE project_id IS NOT NULL ORDER BY id DESC LIMIT 1');
+        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM link_i18n WHERE link_id = ' . $id);
+
+        return [$id, $i18nId];
+    }
+
+    public function testLinkUpdateCannotDetachTheProjectSoTheGuardStillApplies(): void
+    {
+        $this->seed();
+        [$linkId, $i18nId] = $this->seededLink();
+        $projectId = (int) $this->em->getConnection()->fetchOne('SELECT project_id FROM link WHERE id = ' . $linkId);
+
+        $this->send('PUT', '/link/' . $linkId, $this->linkPayload(0, ['project' => null, 'url' => 'https://zorgblat industries.example.test'], ['id' => $i18nId]), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.company_name_leak', $this->json()['request']['key']);
+        self::assertSame($projectId, (int) $this->em->getConnection()->fetchOne('SELECT project_id FROM link WHERE id = ' . $linkId));
+    }
+
+    public function testLinkMovedToAnotherHiddenProjectIsRefusedWhenItsUrlNamesThatEmployer(): void
+    {
+        $ids = $this->seed();
+        [$linkId, $i18nId] = $this->seededLink();
+        $other = $this->otherHiddenProject();
+        $storedUrl = $this->em->getConnection()->fetchOne('SELECT url FROM link WHERE id = ' . $linkId);
+
+        $this->send('PUT', '/link/' . $linkId, $this->linkPayload($other, ['url' => 'https://example.test/BLORPTEX labs'], ['id' => $i18nId]), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('hidden_employer.company_name_leak', $this->json()['request']['key']);
+        self::assertSame($ids['project'], (int) $this->em->getConnection()->fetchOne('SELECT project_id FROM link WHERE id = ' . $linkId));
+        self::assertSame($storedUrl, $this->em->getConnection()->fetchOne('SELECT url FROM link WHERE id = ' . $linkId));
+    }
+
+    public function testLinkMovedToAnotherProjectWithANeutralUrlIsAccepted(): void
+    {
+        $this->seed();
+        [$linkId, $i18nId] = $this->seededLink();
+        $other = $this->otherHiddenProject();
+
+        $this->send('PUT', '/link/' . $linkId, $this->linkPayload($other, [], ['id' => $i18nId]), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($other, (int) $this->em->getConnection()->fetchOne('SELECT project_id FROM link WHERE id = ' . $linkId));
     }
 }
