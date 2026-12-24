@@ -77,7 +77,12 @@ jobs:
         run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
 
       - name: doctrine:schema:validate
+        id: schema_validate
         run: php bin/console doctrine:schema:validate --env=test
+
+      - name: Show the schema difference
+        if: failure() && steps.schema_validate.outcome == 'failure'
+        run: php bin/console doctrine:schema:update --dump-sql --env=test
 
       - name: phpunit
         run: php bin/phpunit
