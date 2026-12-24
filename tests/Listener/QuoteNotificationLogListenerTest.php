@@ -42,7 +42,7 @@ final class QuoteNotificationLogListenerTest extends TestCase
 
         self::assertCount(1, $records);
         self::assertSame('info', $records[0]['level']);
-        self::assertSame(['reference' => 'example-reference', 'messageId' => '42', 'attempt' => 1], $records[0]['context']);
+        self::assertSame(['reference' => 'example-reference', 'messageId' => 42, 'attempt' => 1], $records[0]['context']);
     }
 
     public function testFailureLogsOnlyTheSanitizedFieldsAndNeverTheExceptionMessage(): void
@@ -56,7 +56,7 @@ final class QuoteNotificationLogListenerTest extends TestCase
 
         self::assertCount(1, $records);
         self::assertSame('error', $records[0]['level']);
-        self::assertSame(['reference' => 'example-reference', 'messageId' => '42', 'attempt' => 3, 'willRetry' => true], $records[0]['context']);
+        self::assertSame(['reference' => 'example-reference', 'messageId' => 42, 'attempt' => 3, 'willRetry' => true], $records[0]['context']);
         self::assertStringNotContainsString('client@example.com', json_encode($records));
         self::assertStringNotContainsString('Example Name', json_encode($records));
     }
