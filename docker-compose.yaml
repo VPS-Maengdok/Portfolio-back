@@ -19,8 +19,8 @@ services:
       - postgresql
     restart: unless-stopped
 
-  portfolio_worker:
-    container_name: maengdok_portfolio_worker
+  portfolio_messenger:
+    container_name: maengdok_portfolio_messenger
     build:
       context: .
       dockerfile: docker/Dockerfile

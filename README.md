@@ -54,7 +54,7 @@ tagged `sha-<commit>` (`release.yml`). Deploys are manual and need an approval
 
 A quote request is saved first, then a message holding only the quote reference
 is queued on the `async` Messenger transport (Doctrine, table
-`messenger_messages`). The `portfolio_worker` service runs
+`messenger_messages`). The `portfolio_messenger` service runs
 `messenger:consume async`, reloads the quote and sends a plain text email to
 `QUOTE_NOTIFICATION_RECIPIENT` through `MAILER_DSN`, with the client address as
 Reply-To. Three retries (1, 5 and 25 minutes), then the `failed` transport:

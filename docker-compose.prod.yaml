@@ -31,9 +31,9 @@ services:
         max-size: "10m"
         max-file: "5"
 
-  portfolio_worker:
+  portfolio_messenger:
     image: ghcr.io/vps-maengdok/portfolio-back:${IMAGE_TAG:?set IMAGE_TAG to the image tag to deploy}
-    container_name: maengdok_portfolio_worker
+    container_name: maengdok_portfolio_messenger
     command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
     env_file:
       - .env
