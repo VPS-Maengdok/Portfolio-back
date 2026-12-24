@@ -37,11 +37,13 @@ final class ProjectSerializer extends Serializer
         $payload = [
             'id' => $project->getId(),
             'isHidden' => $project->isHidden(),
+            'isCompanyVisible' => $project->isCompanyVisible(),
+            'isSchoolVisible' => $project->isSchoolVisible(),
             'i18n' => $everyLocale ?
                 $this->getI18n($project->getI18n(), 'admin') :
                 $this->getI18n($project->getI18n(), $format, $localeId),
-            'company' => $project->getCompany() ? $this->companySerializer->details($project->getCompany()) : null,
-            'school' => $project->getSchool() ? $this->schoolSerializer->details($project->getSchool()) : null,
+            'company' => $this->visibleRelation($project->getCompany(), $project->isCompanyVisible(), (bool) $everyLocale, fn ($company) => $this->companySerializer->details($company)),
+            'school' => $this->visibleRelation($project->getSchool(), $project->isSchoolVisible(), (bool) $everyLocale, fn ($school) => $this->schoolSerializer->details($school)),
             'status' => $project->getStatus()
                 ? $this->statusSerializer->details($project->getStatus(), false, $localeId)
                 : null,
@@ -105,10 +107,10 @@ final class ProjectSerializer extends Serializer
     private function getI18n(Collection $i18n, string $format, ?int $localeId = null): array
     {
         return match ($format) {
-            'list' => $this->i18n($i18n, ['shortDescription', 'slug']),
-            'details' => $this->i18n($i18n, ['description', 'slug']),
-            'cv' => $this->i18n($i18n, ['cvDescription', 'slug']),
-            'admin' => $this->i18nComplete($i18n->toArray(), ['description', 'shortDescription', 'cvDescription', 'slug', 'problem', 'solution', 'result', 'role'])
+            'list' => $this->i18n($i18n, ['shortDescription', 'slug', 'companySector']),
+            'details' => $this->i18n($i18n, ['description', 'slug', 'companySector']),
+            'cv' => $this->i18n($i18n, ['cvDescription', 'slug', 'companySector']),
+            'admin' => $this->i18nComplete($i18n->toArray(), ['description', 'shortDescription', 'cvDescription', 'slug', 'problem', 'solution', 'result', 'role', 'companySector'])
         };
     }
 }
