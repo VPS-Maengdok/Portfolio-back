@@ -27,10 +27,11 @@ final class ExperienceSerializer extends Serializer
         return [
             'id' => $experience->getId(),
             'isCurrentWork' => $experience->isCurrentWork(),
+            'isCompanyVisible' => $experience->isCompanyVisible(),
             'i18n' => $everyLocale ?
-                $this->i18nComplete($experience->getI18n()->toArray(), ['description', 'slug']) :
-                $this->i18n($experience->getI18n(), ['description', 'slug'], $localeId),
-            'company' => $experience->getCompany() ? $this->companySerializer->details($experience->getCompany()) : null,
+                $this->i18nComplete($experience->getI18n()->toArray(), ['description', 'slug', 'companySector']) :
+                $this->i18n($experience->getI18n(), ['description', 'slug', 'companySector'], $localeId),
+            'company' => $this->visibleRelation($experience->getCompany(), $experience->isCompanyVisible(), (bool) $everyLocale, fn ($company) => $this->companySerializer->details($company)),
             'skill' => $experience->getSkill() ? $this->skillSerializer->list($experience->getSkill()->toArray()) : [],
             'technology' => $experience->getTechnology() ? $this->technologySerializer->list($experience->getTechnology()->toArray()) : [],
             'startingDate' => $experience->getStartingDate() ? $experience->getStartingDate()->format('Y-m-d') : null,

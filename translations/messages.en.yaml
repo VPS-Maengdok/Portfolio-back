@@ -50,6 +50,9 @@ quote:
     price_changed: "The prices have changed since the estimate was made. Please review the new estimate."
     fields:
         unknown: "The field %field% is not accepted."
+hidden_employer:
+    company_name_leak: "The name of the hidden company appears in a text, a slug or a link of this entry."
+    school_name_leak: "The name of the hidden school appears in a text, a slug or a link of this project."
 mail:
     quote:
         subject: "%language% New quote request %reference%"

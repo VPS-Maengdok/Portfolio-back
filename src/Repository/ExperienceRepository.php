@@ -24,14 +24,12 @@ class ExperienceRepository extends ServiceEntityRepository
 
             ->leftJoin('e.company', 'company')
             ->leftJoin('company.country', 'company_country')
-            ->leftJoin('company_country.i18n', 'country_i18n')
+            ->leftJoin('company_country.i18n', 'country_i18n', 'WITH', 'country_i18n.locale = :localeId')
             ->leftJoin('country_i18n.locale', 'country_locale')
-            ->andWhere('country_locale.id = :localeId')
 
             ->leftJoin('e.skill', 'skill')
-            ->leftJoin('skill.i18n', 'skill_i18n')
+            ->leftJoin('skill.i18n', 'skill_i18n', 'WITH', 'skill_i18n.locale = :localeId')
             ->leftJoin('skill_i18n.locale', 'skill_locale')
-            ->andWhere('skill_locale.id = :localeId')
 
             ->leftJoin('e.technology', 'technology')
 
@@ -68,14 +66,12 @@ class ExperienceRepository extends ServiceEntityRepository
 
             ->leftJoin('e.company', 'company')
             ->leftJoin('company.country', 'company_country')
-            ->leftJoin('company_country.i18n', 'country_i18n')
+            ->leftJoin('company_country.i18n', 'country_i18n', 'WITH', 'country_i18n.locale = :localeId')
             ->leftJoin('country_i18n.locale', 'country_locale')
-            ->andWhere('country_locale.id = :localeId')
 
             ->leftJoin('e.skill', 'skill')
-            ->leftJoin('skill.i18n', 'skill_i18n')
+            ->leftJoin('skill.i18n', 'skill_i18n', 'WITH', 'skill_i18n.locale = :localeId')
             ->leftJoin('skill_i18n.locale', 'skill_locale')
-            ->andWhere('skill_locale.id = :localeId')
 
             ->leftJoin('e.technology', 'technology')
 

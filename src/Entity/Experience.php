@@ -29,6 +29,9 @@ class Experience
     #[ORM\Column]
     private ?bool $isCurrentWork = null;
 
+    #[ORM\Column(options: ['default' => true])]
+    private bool $isCompanyVisible = true;
+
     #[ORM\ManyToOne(inversedBy: 'experiences')]
     private ?Company $company = null;
 
@@ -180,6 +183,18 @@ class Experience
     public function setCurriculum(?Curriculum $curriculum): static
     {
         $this->curriculum = $curriculum;
+
+        return $this;
+    }
+
+    public function isCompanyVisible(): bool
+    {
+        return $this->isCompanyVisible;
+    }
+
+    public function setIsCompanyVisible(bool $isCompanyVisible): static
+    {
+        $this->isCompanyVisible = $isCompanyVisible;
 
         return $this;
     }

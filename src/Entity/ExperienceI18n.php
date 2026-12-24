@@ -34,6 +34,9 @@ class ExperienceI18n
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $companySector = null;
+
     public function __construct()
     {}
 
@@ -98,6 +101,18 @@ class ExperienceI18n
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getCompanySector(): ?string
+    {
+        return $this->companySector;
+    }
+
+    public function setCompanySector(?string $companySector): static
+    {
+        $this->companySector = $companySector;
 
         return $this;
     }

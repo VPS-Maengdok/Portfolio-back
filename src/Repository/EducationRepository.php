@@ -24,14 +24,12 @@ class EducationRepository extends ServiceEntityRepository
 
             ->leftJoin('e.school', 'school')
             ->leftJoin('school.country', 'school_country')
-            ->leftJoin('school_country.i18n', 'country_i18n')
+            ->leftJoin('school_country.i18n', 'country_i18n', 'WITH', 'country_i18n.locale = :localeId')
             ->leftJoin('country_i18n.locale', 'country_locale')
-            ->andWhere('country_locale.id = :localeId')
 
             ->leftJoin('e.skill', 'skill')
-            ->leftJoin('skill.i18n', 'skill_i18n')
+            ->leftJoin('skill.i18n', 'skill_i18n', 'WITH', 'skill_i18n.locale = :localeId')
             ->leftJoin('skill_i18n.locale', 'skill_locale')
-            ->andWhere('(skill_locale.id = :localeId OR skill IS NULL)')
 
             ->leftJoin('e.technology', 'technology')
 
@@ -64,14 +62,12 @@ class EducationRepository extends ServiceEntityRepository
 
             ->leftJoin('e.school', 'school')
             ->leftJoin('school.country', 'school_country')
-            ->leftJoin('school_country.i18n', 'country_i18n')
+            ->leftJoin('school_country.i18n', 'country_i18n', 'WITH', 'country_i18n.locale = :localeId')
             ->leftJoin('country_i18n.locale', 'country_locale')
-            ->andWhere('country_locale.id = :localeId')
 
             ->leftJoin('e.skill', 'skill')
-            ->leftJoin('skill.i18n', 'skill_i18n')
+            ->leftJoin('skill.i18n', 'skill_i18n', 'WITH', 'skill_i18n.locale = :localeId')
             ->leftJoin('skill_i18n.locale', 'skill_locale')
-            ->andWhere('(skill_locale.id = :localeId OR skill IS NULL)')
 
             ->leftJoin('e.technology', 'technology')
 

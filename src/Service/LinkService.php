@@ -9,6 +9,7 @@ use App\Entity\LinkI18n;
 use App\Entity\Locale;
 use App\Repository\LinkI18nRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 final class LinkService
 {
@@ -16,6 +17,7 @@ final class LinkService
         private readonly RelationService            $relationService,
         private readonly I18nService                $i18nService,
         private readonly LinkI18nRepository         $linkI18nRepository,
+        private readonly HiddenEmployerGuard        $hiddenEmployerGuard,
         private readonly EntityManagerInterface     $em
     ) {}
 
@@ -33,6 +35,8 @@ final class LinkService
             fn () => new LinkI18n(), 
             fn (LinkI18n $i18n, LinkI18nDTO $i18nDTO, Locale $locale) => $this->hydrateLinkI18n($i18n, $i18nDTO, $locale)
         );
+
+        $this->assertVisibility($hydratedLink);
 
         $this->em->flush();
 
@@ -53,6 +57,8 @@ final class LinkService
             'link',
             $this->linkI18nRepository
         );
+
+        $this->assertVisibility($hydratedLink);
 
         $this->em->flush();
 
@@ -79,5 +85,16 @@ final class LinkService
         return $i18n
             ->setLabel($dto->label)
             ->setLocale($locale);
+    }
+
+    private function assertVisibility(Link $entity): void
+    {
+        try {
+            $this->hiddenEmployerGuard->assertLink($entity);
+        } catch (UnprocessableEntityHttpException $exception) {
+            $this->em->clear();
+
+            throw $exception;
+        }
     }
 }

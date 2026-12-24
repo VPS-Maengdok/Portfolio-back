@@ -45,6 +45,10 @@ final class ProjectI18nDTO
     #[Assert\Length(max: 255, maxMessage: 'project.case_study.role_too_long')]
     public ?string $role = null;
 
+    #[Assert\Type('string')]
+    #[Assert\Length(max: 255)]
+    public ?string $companySector = null;
+
     #[Assert\NotBlank]
     #[Assert\Positive(groups: ['create', 'update'])]
     public ?int $locale = null;

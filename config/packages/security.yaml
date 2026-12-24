@@ -36,6 +36,7 @@ security:
         - { path: ^/user, roles: ROLE_ADMIN }
         - { path: ^/quotes(/estimate|/token)?$, methods: [POST], roles: PUBLIC_ACCESS }
         - { path: ^/, methods: [POST, PUT, DELETE], roles: ROLE_ADMIN }
+        - { path: ^/(company|school)(/|$), methods: [GET], roles: ROLE_ADMIN }
         - { path: ^/, methods: [GET], roles: PUBLIC_ACCESS }
 when@test:
     security:

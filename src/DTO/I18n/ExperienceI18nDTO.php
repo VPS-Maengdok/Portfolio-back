@@ -21,6 +21,10 @@ final class ExperienceI18nDTO
     #[Assert\Type('string')]
     public ?string $description;
 
+    #[Assert\Type('string')]
+    #[Assert\Length(max: 255)]
+    public ?string $companySector = null;
+
     #[Assert\NotBlank]
     #[Assert\Positive(groups: ['create', 'update'])]
     public ?int $locale = null;

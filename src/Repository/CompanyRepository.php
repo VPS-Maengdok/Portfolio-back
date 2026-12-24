@@ -19,11 +19,10 @@ class CompanyRepository extends ServiceEntityRepository
             ->select('c')
             ->leftJoin('c.country', 'country')
             ->addSelect('country')
-            ->leftJoin('country.i18n', 'i18n')
+            ->leftJoin('country.i18n', 'i18n', 'WITH', 'i18n.locale = :localeId')
             ->addSelect('i18n')
             ->leftJoin('i18n.locale', 'locale')
             ->addSelect('locale')
-            ->andWhere('locale.id = :localeId')
             ->setParameter('localeId', $locale)
             ->getQuery()
             ->getResult();
@@ -32,18 +31,17 @@ class CompanyRepository extends ServiceEntityRepository
     public function findOneWithLocale(int $company, int $locale): ?Company
     {
         return $this->createQueryBuilder('c')
-        ->select('c')
-        ->leftJoin('c.country', 'country')
-        ->addSelect('country')
-        ->andWhere('country.id = :countryId')
-        ->setParameter('countryId', $company)
-        ->leftJoin('country.i18n', 'i18n')
-        ->addSelect('i18n')
-        ->leftJoin('i18n.locale', 'locale')
-        ->addSelect('locale')
-        ->andWhere('locale.id = :localeId')
-        ->setParameter('localeId', $locale)
-        ->getQuery()
-        ->getOneOrNullResult();
+            ->select('c')
+            ->andWhere('c.id = :companyId')
+            ->setParameter('companyId', $company)
+            ->leftJoin('c.country', 'country')
+            ->addSelect('country')
+            ->leftJoin('country.i18n', 'i18n', 'WITH', 'i18n.locale = :localeId')
+            ->addSelect('i18n')
+            ->leftJoin('i18n.locale', 'locale')
+            ->addSelect('locale')
+            ->setParameter('localeId', $locale)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 }

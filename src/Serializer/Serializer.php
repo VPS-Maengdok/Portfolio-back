@@ -66,6 +66,15 @@ class Serializer
         return $result;
     }
 
+    protected function visibleRelation(?object $entity, bool $isVisible, bool $isAdmin, callable $serialize): ?array
+    {
+        if ($entity === null || (!$isAdmin && !$isVisible)) {
+            return null;
+        }
+
+        return $serialize($entity);
+    }
+
     private function additionalMethod(array $additionalFields, object $translation): array
     {
         $result = [];

@@ -50,6 +50,37 @@ Each push to `main` publishes the production image to GitHub Container Registry,
 tagged `sha-<commit>` (`release.yml`). Deploys are manual and need an approval
 (`deploy.yml`). Dependabot opens weekly update pull requests against `main`.
 
+## Hidden employer and school
+
+An experience or a project can hide its employer (`isCompanyVisible`), and a
+project can hide its school (`isSchoolVisible`). When hidden, the public
+serializers send `null` instead of the company or school and expose the generic
+`companySector` of the translation. `GET /company/*` and `GET /school/*` are
+reserved to administrators. Administration responses always carry the real
+name with the flag.
+
+A write is refused with a 422 (`hidden_employer.company_name_leak` or
+`hidden_employer.school_name_leak`) when the hidden name appears in:
+
+- a translated text, a slug or a link of a project or an experience (the final
+  state of the entry is checked, so an update is checked against what is
+  already stored);
+- the URL, the repository URL or a translated label of a link written through
+  `/link` and attached to a project with a hidden company or school; the link
+  is refused, never rewritten;
+- `freelanceCompanyName` of a curriculum, when it contains the name of a hidden
+  company or school of an experience or a project attached to that curriculum.
+
+Known limits:
+
+- only exact occurrences are detected, ignoring the case: a slug such as
+  `acme-corp` does not match the name `Acme Corp`, and an abbreviation or a
+  misspelling is not detected;
+- data saved before the flag was set are not examined again, and a later change
+  of a flag or of an attachment does not recheck `freelanceCompanyName`;
+- the school of an education is always public: it is curriculum content;
+- pictures (`label`, `slug`) are not checked.
+
 ## Quote notification emails
 
 A quote request is saved first, then a message holding only the quote reference
