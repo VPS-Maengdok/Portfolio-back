@@ -50,3 +50,27 @@ quote:
     price_changed: "Les tarifs ont changé depuis l'estimation. Veuillez consulter la nouvelle estimation."
     fields:
         unknown: "Le champ %field% n'est pas accepté."
+mail:
+    quote:
+        subject: "%language% Nouvelle demande de devis %reference%"
+        reply_in:
+            fr: "Répondre en français."
+            en: "Répondre en anglais."
+        reference: "Référence : %value%"
+        type: "Type : %value%"
+        type_value:
+            detailed: "devis détaillé"
+            question: "question"
+        name: "Nom : %value%"
+        email: "E-mail : %value%"
+        locale: "Langue de la demande : %value%"
+        locale_value:
+            fr: "français"
+            en: "anglais"
+            ko: "coréen"
+        message: "Message :"
+        selection: "Sélection :"
+        line:
+            priced: "- %label% : %price% €"
+            multiplied: "- %label% : x%multiplier%"
+        estimate: "Estimation : de %low% à %high% %currency%, de %weeksMin% à %weeksMax% semaines"

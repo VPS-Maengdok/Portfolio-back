@@ -50,3 +50,27 @@ quote:
     price_changed: "견적 이후 가격이 변경되었습니다. 새 견적을 확인해 주세요."
     fields:
         unknown: "%field% 필드는 허용되지 않습니다."
+mail:
+    quote:
+        subject: "%language% 새 견적 요청 %reference%"
+        reply_in:
+            fr: "프랑스어로 답변하세요."
+            en: "영어로 답변하세요."
+        reference: "참조 번호: %value%"
+        type: "유형: %value%"
+        type_value:
+            detailed: "상세 견적"
+            question: "문의"
+        name: "이름: %value%"
+        email: "이메일: %value%"
+        locale: "요청 언어: %value%"
+        locale_value:
+            fr: "프랑스어"
+            en: "영어"
+            ko: "한국어"
+        message: "메시지:"
+        selection: "선택 항목:"
+        line:
+            priced: "- %label%: %price% €"
+            multiplied: "- %label%: x%multiplier%"
+        estimate: "견적: %low% ~ %high% %currency%, %weeksMin% ~ %weeksMax%주"
