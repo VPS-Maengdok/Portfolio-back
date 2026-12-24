@@ -50,3 +50,6 @@ quote:
     price_changed: "Les tarifs ont changé depuis l'estimation. Veuillez consulter la nouvelle estimation."
     fields:
         unknown: "Le champ %field% n'est pas accepté."
+hidden_employer:
+    company_name_leak: "Le nom de l'entreprise masquée apparaît dans un texte, un slug ou un lien de cette entrée."
+    school_name_leak: "Le nom de l'école masquée apparaît dans un texte, un slug ou un lien de ce projet."

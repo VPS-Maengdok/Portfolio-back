@@ -15,6 +15,12 @@ final class ProjectDTO
     #[Assert\Type('bool')]
     public ?bool $isHidden;
 
+    #[Assert\Type('bool')]
+    public ?bool $isCompanyVisible = null;
+
+    #[Assert\Type('bool')]
+    public ?bool $isSchoolVisible = null;
+
     #[Assert\Range(min: 1, max: 520, notInRangeMessage: 'project.duration_weeks.invalid')]
     public ?int $durationWeeks = null;
 

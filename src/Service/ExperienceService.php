@@ -8,6 +8,7 @@ use App\Entity\Experience;
 use App\Entity\ExperienceI18n;
 use App\Entity\Locale;
 use App\Repository\ExperienceI18nRepository;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class ExperienceService
@@ -16,6 +17,7 @@ final class ExperienceService
         private readonly RelationService            $relationService,
         private readonly I18nService                $i18nService,
         private readonly ExperienceI18nRepository   $experienceI18nRepository,
+        private readonly HiddenEmployerGuard        $hiddenEmployerGuard,
         private readonly EntityManagerInterface     $em
     ) {}
 
@@ -35,6 +37,8 @@ final class ExperienceService
             fn() => new ExperienceI18n(),
             fn(ExperienceI18n $i18n, ExperienceI18nDTO $i18nDTO, Locale $locale) => $this->hydrateExperienceI18n($i18n, $i18nDTO, $locale)
         );
+
+        $this->assertVisibility($hydratedExperience);
 
         $this->em->flush();
 
@@ -57,6 +61,8 @@ final class ExperienceService
             $this->experienceI18nRepository
         );
 
+        $this->assertVisibility($experience);
+
         $this->em->flush();
 
         return $experience;
@@ -73,7 +79,8 @@ final class ExperienceService
         return $experience
             ->setStartingDate($dto->startingDate)
             ->setEndingDate($dto->endingDate)
-            ->setIsCurrentWork($dto->isCurrentWork);
+            ->setIsCurrentWork($dto->isCurrentWork)
+            ->setIsCompanyVisible($dto->isCompanyVisible ?? $experience->isCompanyVisible());
     }
 
     private function hydrateExperienceI18n(ExperienceI18n $i18n, ExperienceI18nDTO $dto, Locale $locale): ExperienceI18n
@@ -82,6 +89,25 @@ final class ExperienceService
             ->setLabel($dto->label)
             ->setSlug($dto->slug)
             ->setDescription($dto->description)
+            ->setCompanySector($this->blankToNull($dto->companySector))
             ->setLocale($locale);
+    }
+
+    private function assertVisibility(Experience $entity): void
+    {
+        try {
+            $this->hiddenEmployerGuard->assertExperience($entity);
+        } catch (UnprocessableEntityHttpException $exception) {
+            $this->em->clear();
+
+            throw $exception;
+        }
+    }
+
+    private function blankToNull(?string $value): ?string
+    {
+        $value = null === $value ? null : trim($value);
+
+        return $value === '' ? null : $value;
     }
 }

@@ -50,3 +50,6 @@ quote:
     price_changed: "견적 이후 가격이 변경되었습니다. 새 견적을 확인해 주세요."
     fields:
         unknown: "%field% 필드는 허용되지 않습니다."
+hidden_employer:
+    company_name_leak: "숨겨진 회사 이름이 이 항목의 텍스트, 슬러그 또는 링크에 나타납니다."
+    school_name_leak: "숨겨진 학교 이름이 이 프로젝트의 텍스트, 슬러그 또는 링크에 나타납니다."

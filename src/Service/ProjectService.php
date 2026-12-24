@@ -8,6 +8,7 @@ use App\Entity\Project;
 use App\Entity\ProjectI18n;
 use App\Entity\Locale;
 use App\Repository\ProjectI18nRepository;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class ProjectService
@@ -16,6 +17,7 @@ final class ProjectService
         private readonly RelationService            $relationService,
         private readonly I18nService                $i18nService,
         private readonly ProjectI18nRepository      $projectI18nRepository,
+        private readonly HiddenEmployerGuard        $hiddenEmployerGuard,
         private readonly EntityManagerInterface     $em,
     ) {}
 
@@ -35,6 +37,8 @@ final class ProjectService
             fn() => new ProjectI18n(),
             fn(ProjectI18n $i18n, ProjectI18nDTO $i18nDTO, Locale $locale) => $this->hydrateProjectI18n($i18n, $i18nDTO, $locale)
         );
+
+        $this->assertVisibility($hydratedProject);
 
         $this->em->flush();
 
@@ -57,6 +61,8 @@ final class ProjectService
             $this->projectI18nRepository
         );
 
+        $this->assertVisibility($project);
+
         $this->em->flush();
 
         return $project;
@@ -73,7 +79,9 @@ final class ProjectService
         return $project
             ->setCreationDate($dto->creationDate)
             ->setDurationWeeks($dto->durationWeeks)
-            ->setIsHidden($dto->isHidden);
+            ->setIsHidden($dto->isHidden)
+            ->setIsCompanyVisible($dto->isCompanyVisible ?? $project->isCompanyVisible())
+            ->setIsSchoolVisible($dto->isSchoolVisible ?? $project->isSchoolVisible());
     }
 
     private function hydrateProjectI18n(ProjectI18n $i18n, ProjectI18nDTO $dto, Locale $locale): ProjectI18n
@@ -88,6 +96,7 @@ final class ProjectService
             ->setSolution($this->blankToNull($dto->solution))
             ->setResult($this->blankToNull($dto->result))
             ->setRole($this->blankToNull($dto->role))
+            ->setCompanySector($this->blankToNull($dto->companySector))
             ->setLocale($locale);
     }
 
@@ -96,5 +105,16 @@ final class ProjectService
         $value = null === $value ? null : trim($value);
 
         return $value === '' ? null : $value;
+    }
+
+    private function assertVisibility(Project $entity): void
+    {
+        try {
+            $this->hiddenEmployerGuard->assertProject($entity);
+        } catch (UnprocessableEntityHttpException $exception) {
+            $this->em->clear();
+
+            throw $exception;
+        }
     }
 }

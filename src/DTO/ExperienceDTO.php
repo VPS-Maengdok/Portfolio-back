@@ -17,6 +17,9 @@ final class ExperienceDTO
     #[Assert\Type('bool')]
     public ?bool $isCurrentWork;
 
+    #[Assert\Type('bool')]
+    public ?bool $isCompanyVisible = null;
+
     #[Assert\Positive]
     public ?int $company = null;
 
