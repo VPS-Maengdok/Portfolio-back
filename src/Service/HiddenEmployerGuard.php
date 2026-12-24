@@ -2,7 +2,9 @@
 
 namespace App\Service;
 
+use App\Entity\Curriculum;
 use App\Entity\Experience;
+use App\Entity\Link;
 use App\Entity\Project;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -56,6 +58,62 @@ final class HiddenEmployerGuard
 
         if (!$project->isSchoolVisible() && $this->leaks($project->getSchool()?->getLabel(), $texts)) {
             throw new UnprocessableEntityHttpException('hidden_employer.school_name_leak');
+        }
+    }
+
+    public function assertLink(Link $link): void
+    {
+        $project = $link->getProject();
+
+        if ($project === null) {
+            return;
+        }
+
+        $texts = [$link->getUrl(), $link->getRepositoryUrl()];
+        foreach ($link->getI18n() as $i18n) {
+            $texts[] = $i18n->getLabel();
+        }
+
+        if (!$project->isCompanyVisible() && $this->leaks($project->getCompany()?->getLabel(), $texts)) {
+            throw new UnprocessableEntityHttpException('hidden_employer.company_name_leak');
+        }
+
+        if (!$project->isSchoolVisible() && $this->leaks($project->getSchool()?->getLabel(), $texts)) {
+            throw new UnprocessableEntityHttpException('hidden_employer.school_name_leak');
+        }
+    }
+
+    public function assertCurriculum(Curriculum $curriculum): void
+    {
+        $texts = [$curriculum->getFreelanceCompanyName()];
+        $companies = [];
+        $schools = [];
+
+        foreach ($curriculum->getExperience() as $experience) {
+            if (!$experience->isCompanyVisible()) {
+                $companies[] = $experience->getCompany()?->getLabel();
+            }
+        }
+
+        foreach ($curriculum->getProject() as $project) {
+            if (!$project->isCompanyVisible()) {
+                $companies[] = $project->getCompany()?->getLabel();
+            }
+            if (!$project->isSchoolVisible()) {
+                $schools[] = $project->getSchool()?->getLabel();
+            }
+        }
+
+        foreach ($companies as $name) {
+            if ($this->leaks($name, $texts)) {
+                throw new UnprocessableEntityHttpException('hidden_employer.company_name_leak');
+            }
+        }
+
+        foreach ($schools as $name) {
+            if ($this->leaks($name, $texts)) {
+                throw new UnprocessableEntityHttpException('hidden_employer.school_name_leak');
+            }
         }
     }
 

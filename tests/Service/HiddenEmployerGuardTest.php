@@ -3,9 +3,11 @@
 namespace App\Tests\Service;
 
 use App\Entity\Company;
+use App\Entity\Curriculum;
 use App\Entity\Experience;
 use App\Entity\ExperienceI18n;
 use App\Entity\Link;
+use App\Entity\LinkI18n;
 use App\Entity\Locale;
 use App\Entity\Project;
 use App\Entity\ProjectI18n;
@@ -137,6 +139,86 @@ final class HiddenEmployerGuardTest extends TestCase
     public function testNeutralHangulTextIsAccepted(): void
     {
         (new HiddenEmployerGuard())->assertExperience($this->koreanExperience('웹 에이전시에서 도구를 만들었습니다', 'developer'));
+
+        self::assertTrue(true);
+    }
+
+    private function linkOf(?Project $project, ?string $url = null, ?string $repositoryUrl = null, ?string $label = null): Link
+    {
+        $link = (new Link())->setUrl($url)->setRepositoryUrl($repositoryUrl)->setProject($project);
+
+        if ($label !== null) {
+            $link->addI18n((new LinkI18n())->setLabel($label)->setLocale(new Locale()));
+        }
+
+        return $link;
+    }
+
+    public function testLinkUrlWithTheHiddenCompanyNameIsRefused(): void
+    {
+        $link = $this->linkOf($this->project(), 'https://example.test/ZORGBLAT industries');
+
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertLink($link), 'hidden_employer.company_name_leak');
+    }
+
+    public function testLinkLabelWithTheHiddenCompanyNameIsRefused(): void
+    {
+        $link = $this->linkOf($this->project(), 'https://example.test/repo', null, 'Site of zorgblat industries');
+
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertLink($link), 'hidden_employer.company_name_leak');
+    }
+
+    public function testLinkRepositoryUrlWithTheHiddenSchoolNameIsRefused(): void
+    {
+        $link = $this->linkOf($this->project(companyVisible: true), null, 'https://example.test/quuxville institute');
+
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertLink($link), 'hidden_employer.school_name_leak');
+    }
+
+    public function testNeutralLinkAndLinkWithoutProjectAreAccepted(): void
+    {
+        $guard = new HiddenEmployerGuard();
+        $guard->assertLink($this->linkOf($this->project(), 'https://example.test/repo', null, 'Repository'));
+        $guard->assertLink($this->linkOf(null, 'https://example.test/zorgblat industries', null, 'zorgblat industries'));
+        $guard->assertLink($this->linkOf($this->project(true, true), 'https://example.test/zorgblat industries'));
+
+        self::assertTrue(true);
+    }
+
+    private function curriculum(?string $freelanceName, ?Experience $experience = null, ?Project $project = null): Curriculum
+    {
+        $curriculum = (new Curriculum())->setFreelanceCompanyName($freelanceName);
+
+        if ($experience !== null) {
+            $curriculum->addExperience($experience);
+        }
+
+        if ($project !== null) {
+            $curriculum->addProject($project);
+        }
+
+        return $curriculum;
+    }
+
+    public function testFreelanceNameWithAHiddenExperienceCompanyIsRefused(): void
+    {
+        $curriculum = $this->curriculum('Zorgblat Industries Studio', $this->experience(false, 'Neutral'));
+
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertCurriculum($curriculum), 'hidden_employer.company_name_leak');
+    }
+
+    public function testFreelanceNameWithAHiddenProjectCompanyOrSchoolIsRefused(): void
+    {
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertCurriculum($this->curriculum('zorgblat industries', null, $this->project())), 'hidden_employer.company_name_leak');
+        $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertCurriculum($this->curriculum('QUUXVILLE institute', null, $this->project(companyVisible: true))), 'hidden_employer.school_name_leak');
+    }
+
+    public function testFreelanceNameIsAcceptedWhenNothingMatchesOrTheNameIsVisible(): void
+    {
+        $guard = new HiddenEmployerGuard();
+        $guard->assertCurriculum($this->curriculum('My own studio', $this->experience(false, 'Neutral'), $this->project()));
+        $guard->assertCurriculum($this->curriculum('Zorgblat Industries', $this->experience(true, 'Neutral')));
+        $guard->assertCurriculum($this->curriculum(null, $this->experience(false, 'Neutral')));
 
         self::assertTrue(true);
     }
