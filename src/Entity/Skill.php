@@ -34,6 +34,10 @@ class Skill
     #[ORM\ManyToOne(inversedBy: 'skill')]
     private ?Curriculum $curriculum = null;
 
+    #[ORM\ManyToOne(inversedBy: 'skills')]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?SkillCategory $category = null;
+
     public function __construct()
     {
         $this->i18n = new ArrayCollection();
@@ -153,6 +157,18 @@ class Skill
     public function setCurriculum(?Curriculum $curriculum): static
     {
         $this->curriculum = $curriculum;
+
+        return $this;
+    }
+
+    public function getCategory(): ?SkillCategory
+    {
+        return $this->category;
+    }
+
+    public function setCategory(?SkillCategory $category): static
+    {
+        $this->category = $category;
 
         return $this;
     }

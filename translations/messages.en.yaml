@@ -83,3 +83,5 @@ contract_type:
     freelance: "Freelance"
     internship: "Internship"
     apprenticeship: "Apprenticeship"
+skill_category:
+    duplicate_code: "A skill category already uses this code."

@@ -23,6 +23,7 @@ final class SkillService
         $hydratedSkill = new Skill();
 
         $this->relationService->setCurriculum($hydratedSkill, $dto);
+        $this->relationService->setRelations($hydratedSkill, $dto, ['category']);
         $this->relationService->setCollections($hydratedSkill, $dto);
 
         $this->em->persist($hydratedSkill);
@@ -43,6 +44,8 @@ final class SkillService
     {
         $this->i18nService->removeCollectionOnUpdate($skill, $dto->i18n);
         $this->relationService->setCurriculum($skill, $dto);
+        $skill->setCategory(null);
+        $this->relationService->setRelations($skill, $dto, ['category']);
         $this->relationService->setCollections($skill, $dto);
         $this->i18nService->setCollectionOnUpdate(
             $skill,
