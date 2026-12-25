@@ -2282,6 +2282,7 @@ components:
           type: [boolean, 'null']
         isOpenToFreelance:
           type: boolean
+          default: false
           description: Whether the owner accepts freelance missions, independent of isFreelance and contractType.
         contractType:
           type: string
