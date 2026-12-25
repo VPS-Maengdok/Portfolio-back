@@ -21,6 +21,10 @@ class SkillRepository extends ServiceEntityRepository
             ->addSelect('i18n')
             ->leftJoin('i18n.locale', 'locale')
             ->addSelect('locale')
+            ->leftJoin('s.category', 'category')
+            ->addSelect('category')
+            ->leftJoin('category.i18n', 'categoryI18n')
+            ->addSelect('categoryI18n')
             ->andWhere('locale.id = :localeId')
             ->setParameter('localeId', $locale);
 
@@ -42,6 +46,10 @@ class SkillRepository extends ServiceEntityRepository
             ->addSelect('i18n')
             ->leftJoin('i18n.locale', 'locale')
             ->addSelect('locale')
+            ->leftJoin('s.category', 'category')
+            ->addSelect('category')
+            ->leftJoin('category.i18n', 'categoryI18n')
+            ->addSelect('categoryI18n')
             ->andWhere('locale.id = :localeId')
             ->setParameter('localeId', $locale)
             ->getQuery()

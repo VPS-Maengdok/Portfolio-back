@@ -154,6 +154,39 @@ final class SkillCategoryTest extends DatabaseTestCase
         self::assertNull($this->json()['data']['category']);
     }
 
+    public function testSkillListAndDetailCarryTheirCategoryTranslations(): void
+    {
+        $tools = $this->category('tools', 905, 'en', 'fr');
+        $english = $this->category('english-only', 906, 'en');
+        $curriculum = $this->createCurriculumWith();
+        $admin = $this->adminHeaders();
+        $ids = [];
+
+        foreach ([[$tools, 'First skill'], [$tools, 'Second skill'], [$english, 'Third skill'], [null, 'Fourth skill']] as [$category, $label]) {
+            $this->send('POST', '/skill/', array_filter([
+                'curriculum' => $curriculum->getId(),
+                'category' => $category?->getId(),
+                'i18n' => [['label' => $label, 'locale' => $this->locale('fr')->getId()]],
+            ]), $admin);
+            self::assertResponseStatusCodeSame(200);
+            $ids[$label] = $this->json()['data']['id'];
+        }
+        $this->em->clear();
+
+        $this->client->request('GET', '/skill/?locale=fr');
+        self::assertResponseStatusCodeSame(200);
+        $byId = array_column($this->json()['data'], null, 'id');
+
+        self::assertSame('tools fr', $byId[$ids['First skill']]['category']['i18n']['label']);
+        self::assertSame('tools fr', $byId[$ids['Second skill']]['category']['i18n']['label']);
+        self::assertSame('english-only en', $byId[$ids['Third skill']]['category']['i18n']['label']);
+        self::assertNull($byId[$ids['Fourth skill']]['category']);
+
+        $this->em->clear();
+        $this->client->request('GET', '/skill/' . $ids['First skill'] . '?locale=fr');
+        self::assertSame('tools fr', $this->json()['data']['category']['i18n']['label']);
+    }
+
     public function testSkillWithAnUnknownCategoryIsRefused(): void
     {
         $curriculum = $this->createCurriculumWith();
