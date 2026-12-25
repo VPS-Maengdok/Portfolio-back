@@ -1273,11 +1273,13 @@ paths:
         Only active options are accepted. Amounts are whole cents (euros times 100) and the estimate is rounded
         to the nearest 50 euros (half up): `low` is 90 percent and `high` is 120 percent of
         `(type + features) * complexity * delay`. Durations are whole weeks.
-        Labels follow the `locale` query parameter.
+        Labels follow the `locale` query parameter (default en).
         Limited to 20 estimates per minute and per client, beyond that the answer is a 429 error.too_many_requests.
-        A malformed JSON body is a 400 error.bad_request.
+        The limit is counted before the validation: a refused request (422) consumes one unit of the quota.
+        An empty or malformed JSON body is a 400 error.bad_request. A JSON body that is not an object is a 422 with
+        one violation per missing field.
         A missing, malformed or unknown field is a 422 error.validation_failed with the violations in `data.violations`.
-        A code that is unknown, inactive or of another kind is a 422 with the key quote.option_unavailable.
+        A code that is unknown, inactive or of another kind is a 422 with the key quote.option_unavailable and an empty `data`.
       parameters:
         - $ref: '#/components/parameters/Locale'
       requestBody:
@@ -1286,6 +1288,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/QuoteEstimateRequest'
+            examples:
+              withFeatures:
+                summary: A website with two features
+                value:
+                  type: showcase-website
+                  features: [contact-form, blog]
+                  complexity: standard
+                  delay: normal
+              withoutFeatures:
+                summary: Only the required fields
+                value:
+                  type: showcase-website
+                  complexity: standard
+                  delay: normal
       responses:
         '200':
           description: The estimate.
@@ -1296,8 +1312,41 @@ paths:
                   - $ref: '#/components/schemas/Envelope'
                   - type: object
                     properties:
+                      request:
+                        type: object
+                        properties:
+                          result:
+                            const: success
+                          code:
+                            const: 200
                       data:
                         $ref: '#/components/schemas/QuoteEstimate'
+              examples:
+                estimate:
+                  summary: An estimate
+                  value:
+                    request:
+                      result: success
+                      code: 200
+                      msg: ''
+                    data:
+                      currency: EUR
+                      low: 270000
+                      high: 360000
+                      weeksMin: 4
+                      weeksMax: 6
+                      lines:
+                        - kind: type
+                          code: showcase-website
+                          label: Showcase website
+                          price: 200000
+                          multiplierHundredths: null
+                        - kind: complexity
+                          code: standard
+                          label: Standard
+                          price: null
+                          multiplierHundredths: 135
+                      catalogHash: 0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
         '400':
           $ref: '#/components/responses/BadRequest'
         '405':
@@ -1315,7 +1364,7 @@ paths:
       summary: Signed form token required to send a quote request
       description: |
         Public route, no body, nothing is written. The token is signed with HMAC-SHA256 and carries its issue date.
-        It is accepted by POST /quotes from 3 seconds to 2 hours after its issue: sooner is refused with
+        It is accepted by POST /quotes from 3 seconds to 2 hours (7200 seconds) after its issue: sooner is refused with
         quote.token_too_early, later with quote.token_expired.
       responses:
         '200':
@@ -1327,8 +1376,26 @@ paths:
                   - $ref: '#/components/schemas/Envelope'
                   - type: object
                     properties:
+                      request:
+                        type: object
+                        properties:
+                          result:
+                            const: success
+                          code:
+                            const: 200
                       data:
                         $ref: '#/components/schemas/QuoteToken'
+              examples:
+                token:
+                  summary: A token
+                  value:
+                    request:
+                      result: success
+                      code: 200
+                      msg: ''
+                    data:
+                      token: 1766620800.0123456789abcdef.0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+                      expiresAt: '2026-12-25T02:00:00+00:00'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
@@ -1340,19 +1407,52 @@ paths:
       summary: Send a quote request
       description: |
         Public route. The request is saved in the database. Nothing can be read back, listed, changed or deleted publicly.
-        The `type` is `detailed` (with a `selection` and the `catalogHash` of the estimate the visitor saw) or `question`
-        (no selection, no catalog hash). A price sent by the client is never accepted: the estimate is recomputed on
-        the server. `consent` must be true. `website` is a decoy field that must stay empty: when it is filled, the
-        answer looks like a success but nothing is saved.
+        The `type` selects the shape of the body: `detailed` requires a `selection` and the `catalogHash` of the estimate
+        the visitor saw, `question` accepts neither (a null value is tolerated, any other value is a 422).
+        A price sent by the client is never accepted: the estimate is recomputed on the server.
+        `consent` must be true. Every unknown field, in the body or in `selection`, is a 422 with the key quote.fields.unknown.
         Limited to 5 requests per hour and per client, beyond that the answer is a 429 error.too_many_requests.
+        The limit is counted before the validation: a refused request (422) consumes one unit of the quota.
+        An empty or malformed JSON body is a 400 error.bad_request. A JSON body that is not an object is a 422 with
+        one violation per missing field.
         A 409 with the key quote.price_changed returns the new estimate in `data`, nothing is saved, and the visitor can retry.
-        A 422 error.validation_failed lists the violations in `data.violations`; an invalid token or an unavailable option are 422 too.
+        A 422 error.validation_failed lists the violations in `data.violations`. An invalid, too early or expired form token
+        and an unavailable option are 422 too, with their own key and an empty `data`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/QuoteRequest'
+            examples:
+              detailed:
+                summary: A detailed request
+                value:
+                  type: detailed
+                  name: Example Name
+                  email: example@example.com
+                  message: Example message
+                  locale: en
+                  consent: true
+                  consentVersion: example-v1
+                  formToken: 1766620800.0123456789abcdef.0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+                  selection:
+                    type: showcase-website
+                    features: [contact-form]
+                    complexity: standard
+                    delay: normal
+                  catalogHash: 0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+              question:
+                summary: A simple question
+                value:
+                  type: question
+                  name: Example Name
+                  email: example@example.com
+                  message: Example question
+                  locale: fr
+                  consent: true
+                  consentVersion: example-v1
+                  formToken: 1766620800.0123456789abcdef.0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
       responses:
         '201':
           description: The request is saved.
@@ -1363,8 +1463,26 @@ paths:
                   - $ref: '#/components/schemas/Envelope'
                   - type: object
                     properties:
+                      request:
+                        type: object
+                        properties:
+                          result:
+                            const: success
+                          code:
+                            const: 201
                       data:
                         $ref: '#/components/schemas/QuoteCreated'
+              examples:
+                created:
+                  summary: A saved request
+                  value:
+                    request:
+                      result: success
+                      code: 201
+                      msg: ''
+                    data:
+                      reference: 0123456789abcdef0123456789abcdef
+                      createdAt: '2026-12-25T01:00:00+00:00'
         '400':
           $ref: '#/components/responses/BadRequest'
         '405':
@@ -1424,6 +1542,16 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            badRequest:
+              summary: A malformed or empty JSON body
+              value:
+                request:
+                  result: Bad Request
+                  code: 400
+                  msg: Invalid request.
+                  key: error.bad_request
+                data: []
     Unauthorized:
       description: Authentication required (error.unauthorized). The response carries `WWW-Authenticate Bearer`.
       headers:
@@ -1453,42 +1581,142 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            methodNotAllowed:
+              summary: A method the route does not accept
+              value:
+                request:
+                  result: Method Not Allowed
+                  code: 405
+                  msg: Method not allowed.
+                  key: error.method_not_allowed
+                data: []
     UnprocessableEntity:
       description: |
-        Invalid payload (error.validation_failed), or an option that is unknown, inactive or of another kind
-        (key quote.option_unavailable).
+        Two shapes. Field violations: key error.validation_failed and `data.violations`, one entry per refused field.
+        Business errors without violations: key quote.option_unavailable, quote.token_invalid, quote.token_too_early or
+        quote.token_expired, with an empty `data`.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+            oneOf:
+              - $ref: '#/components/schemas/QuoteValidationFailed'
+              - $ref: '#/components/schemas/QuoteBusinessError'
+          examples:
+            violations:
+              summary: Field violations
+              value:
+                request:
+                  result: Unprocessable Entity
+                  code: 422
+                  msg: The submitted data is invalid.
+                  key: error.validation_failed
+                data:
+                  violations:
+                    - path: email
+                      msg: A valid email address of at most 180 characters is required.
+                      key: quote.email.invalid
+                    - path: selection.type
+                      msg: An option code may only contain lowercase letters, digits and single hyphens.
+                      key: quote.code.invalid
+            violationWithoutKey:
+              summary: A violation that has no stable key
+              value:
+                request:
+                  result: Unprocessable Entity
+                  code: 422
+                  msg: The submitted data is invalid.
+                  key: error.validation_failed
+                data:
+                  violations:
+                    - path: type
+                      msg: This value should not be blank.
+            optionUnavailable:
+              summary: An option that is unknown, inactive or of another kind
+              value:
+                request:
+                  result: Unprocessable Entity
+                  code: 422
+                  msg: One of the selected options does not exist or is no longer available.
+                  key: quote.option_unavailable
+                data: []
+            tokenTooEarly:
+              summary: A form token used less than 3 seconds after its issue
+              value:
+                request:
+                  result: Unprocessable Entity
+                  code: 422
+                  msg: The form was submitted too quickly.
+                  key: quote.token_too_early
+                data: []
     PriceChanged:
       description: |
-        The catalog changed since the estimate (key quote.price_changed). `data` holds the new estimate, nothing is saved.
+        The catalog changed since the estimate (key quote.price_changed, result Conflict). `data` holds the new
+        estimate, nothing is saved. The response does not say what changed.
       content:
         application/json:
           schema:
-            allOf:
-              - $ref: '#/components/schemas/Envelope'
-              - type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/QuoteEstimate'
+            $ref: '#/components/schemas/QuotePriceChanged'
+          examples:
+            priceChanged:
+              summary: The recomputed estimate
+              value:
+                request:
+                  result: Conflict
+                  code: 409
+                  msg: The prices have changed since the estimate was made. Please review the new estimate.
+                  key: quote.price_changed
+                data:
+                  currency: EUR
+                  low: 270000
+                  high: 360000
+                  weeksMin: 4
+                  weeksMax: 6
+                  lines:
+                    - kind: type
+                      code: showcase-website
+                      label: Showcase website
+                      price: 200000
+                      multiplierHundredths: null
+                  catalogHash: 0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
     TooManyRequests:
-      description: Rate limit exceeded (error.too_many_requests). The response carries `Retry-After`.
+      description: Rate limit exceeded (error.too_many_requests). The response carries `Retry-After`, a number of seconds of at least 1.
       headers:
         Retry-After:
+          required: true
           schema:
             type: integer
+            minimum: 1
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+            $ref: '#/components/schemas/QuoteTooManyRequests'
+          examples:
+            tooManyRequests:
+              summary: The quota is used up
+              value:
+                request:
+                  result: Too Many Requests
+                  code: 429
+                  msg: Too many requests, please try again later.
+                  key: error.too_many_requests
+                data: []
     InternalError:
       description: Internal error (error.internal).
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            internal:
+              summary: An unexpected error
+              value:
+                request:
+                  result: Internal Server Error
+                  code: 500
+                  msg: An internal error occurred.
+                  key: error.internal
+                data: []
   schemas:
     Envelope:
       type: object
@@ -1625,16 +1853,18 @@ components:
         createdAt:
           type: string
           format: date-time
-    QuoteRequest:
+    QuoteRequestBase:
       type: object
       required: [type, name, email, message, locale, consent, consentVersion, formToken]
       additionalProperties: false
+      description: Fields shared by both request types. Use QuoteRequest, which selects the shape from `type`.
       properties:
         type:
           type: string
           enum: [detailed, question]
         name:
           type: string
+          minLength: 1
           maxLength: 120
         email:
           type: string
@@ -1642,6 +1872,7 @@ components:
           maxLength: 180
         message:
           type: string
+          minLength: 1
           maxLength: 5000
         locale:
           type: string
@@ -1651,18 +1882,171 @@ components:
           const: true
         consentVersion:
           type: string
+          minLength: 1
           maxLength: 32
         formToken:
           type: string
+          minLength: 1
           maxLength: 128
+          description: Token issued by POST /quotes/token.
         website:
           type: [string, 'null']
-          description: Decoy field, must stay empty.
+          description: Reserved, leave it empty or omit it.
         selection:
-          $ref: '#/components/schemas/QuoteEstimateRequest'
+          oneOf:
+            - $ref: '#/components/schemas/QuoteEstimateRequest'
+            - type: 'null'
         catalogHash:
-          type: string
+          type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
+    QuoteDetailedRequest:
+      description: A request with the selection and the catalog hash of the estimate the visitor saw.
+      allOf:
+        - $ref: '#/components/schemas/QuoteRequestBase'
+        - type: object
+          required: [type, selection, catalogHash]
+          properties:
+            type:
+              const: detailed
+            selection:
+              $ref: '#/components/schemas/QuoteEstimateRequest'
+            catalogHash:
+              type: string
+              pattern: '^[0-9a-f]{64}$'
+    QuoteQuestionRequest:
+      description: A simple question. `selection` and `catalogHash` must be absent, a null value is tolerated.
+      allOf:
+        - $ref: '#/components/schemas/QuoteRequestBase'
+        - type: object
+          required: [type]
+          properties:
+            type:
+              const: question
+            selection:
+              type: 'null'
+            catalogHash:
+              type: 'null'
+    QuoteRequest:
+      oneOf:
+        - $ref: '#/components/schemas/QuoteDetailedRequest'
+        - $ref: '#/components/schemas/QuoteQuestionRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          detailed: '#/components/schemas/QuoteDetailedRequest'
+          question: '#/components/schemas/QuoteQuestionRequest'
+    QuoteViolationKey:
+      type: string
+      enum:
+        - quote.type.invalid
+        - quote.name.invalid
+        - quote.email.invalid
+        - quote.message.invalid
+        - quote.locale.invalid
+        - quote.consent.required
+        - quote.consent_version.invalid
+        - quote.form_token.required
+        - quote.selection.required
+        - quote.selection.not_allowed
+        - quote.catalog_hash.invalid
+        - quote.catalog_hash.required
+        - quote.catalog_hash.not_allowed
+        - quote.fields.unknown
+        - quote.code.invalid
+        - quote.features.too_many
+        - quote.features.duplicate
+    QuoteBusinessErrorKey:
+      type: string
+      enum:
+        - quote.option_unavailable
+        - quote.token_invalid
+        - quote.token_too_early
+        - quote.token_expired
+    QuoteViolation:
+      type: object
+      required: [path, msg]
+      properties:
+        path:
+          type: string
+          description: Path of the field, `selection.` prefixed for the fields of the selection.
+        msg:
+          type: string
+        key:
+          $ref: '#/components/schemas/QuoteViolationKey'
+          description: Absent for the violations that have no stable key (a blank, too long or mistyped code).
+    EmptyData:
+      type: array
+      maxItems: 0
+      items: {}
+    QuoteValidationFailed:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [request, data]
+          properties:
+            request:
+              type: object
+              required: [key]
+              properties:
+                key:
+                  const: error.validation_failed
+            data:
+              type: object
+              required: [violations]
+              properties:
+                violations:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/QuoteViolation'
+    QuoteBusinessError:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [request, data]
+          properties:
+            request:
+              type: object
+              required: [key]
+              properties:
+                key:
+                  $ref: '#/components/schemas/QuoteBusinessErrorKey'
+            data:
+              $ref: '#/components/schemas/EmptyData'
+    QuotePriceChanged:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [request, data]
+          properties:
+            request:
+              type: object
+              required: [result, key]
+              properties:
+                result:
+                  const: Conflict
+                code:
+                  const: 409
+                key:
+                  const: quote.price_changed
+            data:
+              $ref: '#/components/schemas/QuoteEstimate'
+    QuoteTooManyRequests:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [request, data]
+          properties:
+            request:
+              type: object
+              required: [key]
+              properties:
+                code:
+                  const: 429
+                key:
+                  const: error.too_many_requests
+            data:
+              $ref: '#/components/schemas/EmptyData'
     ErrorEnvelope:
       allOf:
         - $ref: '#/components/schemas/Envelope'
