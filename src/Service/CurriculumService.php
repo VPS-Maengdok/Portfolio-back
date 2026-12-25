@@ -91,6 +91,10 @@ final class CurriculumService
 
     private function hydrateCurriculum(Curriculum $curriculum, CurriculumDTO $dto): Curriculum
     {
+        if ($dto->isOpenToFreelance !== null) {
+            $curriculum->setIsOpenToFreelance($dto->isOpenToFreelance);
+        }
+
         if ($dto->contractType !== null) {
             $curriculum->setContractType(ContractType::from($dto->contractType));
         }
