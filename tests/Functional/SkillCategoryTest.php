@@ -2,6 +2,8 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Curriculum;
+use App\Entity\CurriculumI18n;
 use App\Entity\SkillCategory;
 use App\Entity\SkillCategoryI18n;
 use App\Enum\ContractType;
@@ -204,6 +206,16 @@ final class SkillCategoryTest extends DatabaseTestCase
     public function testCurriculumDefaultsToPermanentAndTranslatesTheContractLabel(): void
     {
         $curriculum = $this->createCurriculumWith();
+        $stored = $this->em->getRepository(Curriculum::class)->find($curriculum->getId());
+
+        foreach (['fr', 'ko'] as $code) {
+            $translation = (new CurriculumI18n())->setLabel('Curriculum ' . $code)->setSlug('curriculum-' . $code)->setLocale($this->locale($code));
+            $stored->addI18n($translation);
+            $this->em->persist($translation);
+        }
+
+        $this->em->flush();
+        $this->em->clear();
         $expected = ['fr' => 'CDI', 'en' => 'Permanent contract', 'ko' => '정규직'];
 
         foreach ($expected as $code => $label) {
