@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\ContractType;
 use App\Repository\CurriculumRepository;
 use App\Entity\Trait\TimestampableTrait;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -39,6 +40,9 @@ class Curriculum
 
     #[ORM\Column]
     private ?bool $hasVisa = null;
+
+    #[ORM\Column(length: 16, enumType: ContractType::class, options: ['default' => 'permanent'])]
+    private ContractType $contractType = ContractType::Permanent;
 
     #[ORM\OneToMany(targetEntity: Country::class, mappedBy: 'visaAvailability')]
     private Collection $visaAvailableFor;
@@ -176,6 +180,18 @@ class Curriculum
     public function setHasVisa(bool $hasVisa): static
     {
         $this->hasVisa = $hasVisa;
+
+        return $this;
+    }
+
+    public function getContractType(): ContractType
+    {
+        return $this->contractType;
+    }
+
+    public function setContractType(ContractType $contractType): static
+    {
+        $this->contractType = $contractType;
 
         return $this;
     }

@@ -7,6 +7,7 @@ use App\DTO\CurriculumDTO;
 use App\Entity\Curriculum;
 use App\Entity\CurriculumI18n;
 use App\Entity\Locale;
+use App\Enum\ContractType;
 use App\Repository\CurriculumI18nRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -90,6 +91,10 @@ final class CurriculumService
 
     private function hydrateCurriculum(Curriculum $curriculum, CurriculumDTO $dto): Curriculum
     {
+        if ($dto->contractType !== null) {
+            $curriculum->setContractType(ContractType::from($dto->contractType));
+        }
+
         return $curriculum
             ->setFirstname($dto->firstname)
             ->setLastname($dto->lastname)

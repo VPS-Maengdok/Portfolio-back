@@ -77,3 +77,9 @@ mail:
             priced: "- %label%: %price% €"
             multiplied: "- %label%: x%multiplier%"
         estimate: "견적: %low% ~ %high% %currency%, %weeksMin% ~ %weeksMax%주"
+contract_type:
+    permanent: "정규직"
+    fixed_term: "계약직"
+    freelance: "프리랜서"
+    internship: "인턴십"
+    apprenticeship: "견습 과정"

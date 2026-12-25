@@ -63,3 +63,6 @@ quote:
         invalid: "L'empreinte du catalogue n'est pas valide."
         required: "Une demande détaillée nécessite l'empreinte du catalogue de l'estimation."
         not_allowed: "Une simple question n'accepte pas d'empreinte du catalogue."
+curriculum:
+    contract_type:
+        invalid: "Le type de contrat doit être permanent, fixed_term, freelance, internship ou apprenticeship."
