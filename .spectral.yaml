@@ -24,3 +24,30 @@ rules:
   no-eval-in-markdown: error
   no-script-tags-in-markdown: error
   path-keys-no-trailing-slash: off
+  discriminator-requires-one-of:
+    description: A schema with a discriminator must be a oneOf with an explicit mapping.
+    severity: error
+    given: "$.components.schemas[?(@.discriminator)]"
+    then:
+      - field: oneOf
+        function: truthy
+      - field: discriminator.propertyName
+        function: truthy
+      - field: discriminator.mapping
+        function: truthy
+  one-of-members-are-references:
+    description: The members of a discriminated oneOf must be references to named schemas.
+    severity: error
+    given: "$.components.schemas[?(@.discriminator)].oneOf[*]"
+    then:
+      field: $ref
+      function: truthy
+  quote-request-is-discriminated:
+    description: The quote request body must stay a oneOf discriminated by type.
+    severity: error
+    given: "$.components.schemas.QuoteRequest"
+    then:
+      field: discriminator.propertyName
+      function: pattern
+      functionOptions:
+        match: "^type$"
