@@ -74,6 +74,23 @@ final class CurriculumOpenToFreelanceTest extends DatabaseTestCase
         self::assertTrue($this->stored($id));
     }
 
+    public function testAPutWithANullFieldKeepsTheStoredValue(): void
+    {
+        $curriculum = $this->createCurriculumWith();
+        $id = $curriculum->getId();
+        $this->em->getConnection()->executeStatement('UPDATE curriculum SET is_open_to_freelance = true WHERE id = ' . $id);
+
+        $this->put($id, ['isOpenToFreelance' => null]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertTrue($this->stored($id));
+
+        $this->client->request('GET', '/curriculum/' . $id . '?locale=en');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertTrue($this->json()['data']['isOpenToFreelance']);
+    }
+
     public function testAPutWithTheFieldChangesTheValueBothWays(): void
     {
         $curriculum = $this->createCurriculumWith();
