@@ -63,3 +63,9 @@ quote:
         invalid: "The catalog hash is not valid."
         required: "A detailed request requires the catalog hash of the estimate."
         not_allowed: "A simple question does not accept a catalog hash."
+curriculum:
+    contract_type:
+        invalid: "The contract type must be permanent, fixed_term, freelance, internship or apprenticeship."
+skill_category:
+    code:
+        invalid: "The code may only contain lowercase letters, digits and single hyphens."

@@ -15,6 +15,9 @@ final class SkillDTO
     #[Assert\Positive]
     public ?int $curriculum = null;
 
+    #[Assert\Positive]
+    public ?int $category = null;
+
     /**
      * @var int[]
      */

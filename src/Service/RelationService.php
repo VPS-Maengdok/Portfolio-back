@@ -12,6 +12,7 @@ use App\Repository\LinkRepository;
 use App\Repository\PictureRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\SchoolRepository;
+use App\Repository\SkillCategoryRepository;
 use App\Repository\SkillRepository;
 use App\Repository\StatusRepository;
 use App\Repository\TagRepository;
@@ -55,6 +56,7 @@ class RelationService {
         private readonly ProjectRepository      $projectRepository,
         private readonly SchoolRepository       $schoolRepository,
         private readonly SkillRepository        $skillRepository,
+        private readonly SkillCategoryRepository $skillCategoryRepository,
         private readonly StatusRepository       $statusRepository,
         private readonly TagRepository          $tagRepository,
         private readonly TechnologyRepository   $technologyRepository,
@@ -116,6 +118,7 @@ class RelationService {
     private function getRepository(string $key): object 
     {
         return match ($key) {
+            'category'          => $this->skillCategoryRepository,
             'company'           => $this->companyRepository,
             'country'           => $this->countryRepository,
             'curriculum'        => $this->curriculumRepository,

@@ -77,3 +77,11 @@ mail:
             priced: "- %label% : %price% €"
             multiplied: "- %label% : x%multiplier%"
         estimate: "Estimation : de %low% à %high% %currency%, de %weeksMin% à %weeksMax% semaines"
+contract_type:
+    permanent: "CDI"
+    fixed_term: "CDD"
+    freelance: "Freelance"
+    internship: "Stage"
+    apprenticeship: "Alternance"
+skill_category:
+    duplicate_code: "Une catégorie de compétences utilise déjà ce code."

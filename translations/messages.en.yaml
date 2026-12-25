@@ -77,3 +77,11 @@ mail:
             priced: "- %label%: %price% €"
             multiplied: "- %label%: x%multiplier%"
         estimate: "Estimate: from %low% to %high% %currency%, from %weeksMin% to %weeksMax% weeks"
+contract_type:
+    permanent: "Permanent contract"
+    fixed_term: "Fixed-term contract"
+    freelance: "Freelance"
+    internship: "Internship"
+    apprenticeship: "Apprenticeship"
+skill_category:
+    duplicate_code: "A skill category already uses this code."

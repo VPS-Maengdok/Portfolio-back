@@ -3,6 +3,8 @@
 namespace App\Serializer;
 
 use App\Entity\Curriculum;
+use App\Enum\ContractType;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class CurriculumSerializer extends Serializer
 {
@@ -15,7 +17,8 @@ final class CurriculumSerializer extends Serializer
         private readonly ProjectSerializer $projectSerializer,
         private readonly SkillSerializer $skillSerializer,
         private readonly TechnologySerializer $technologySerializer,
-        private readonly WorkTypeSerializer $workTypeSerializer
+        private readonly WorkTypeSerializer $workTypeSerializer,
+        private readonly TranslatorInterface $translator
     ) {}
 
     public function list(array $curriculums, array $collections, ?int $localeId = null): array
@@ -45,6 +48,8 @@ final class CurriculumSerializer extends Serializer
             'freelanceCompanyName' => $curriculum->getFreelanceCompanyName(),
             'isAvailable' => $curriculum->isAvailable(),
             'hasVisa' => $curriculum->hasVisa(),
+            'contractType' => $curriculum->getContractType()->value,
+            'contractTypeLabel' => $this->contractTypeLabel($curriculum->getContractType()),
             'i18n' => $everyLocale ?
                 $this->i18nComplete($curriculum->getI18n()->toArray(), ['slug']) :
                 $this->i18n($curriculum->getI18n(), ['slug'], $localeId),
@@ -92,5 +97,16 @@ final class CurriculumSerializer extends Serializer
     public function update(Curriculum $curriculum): array
     {
         return $this->details($curriculum, everyLocale: true);
+    }
+
+    private function contractTypeLabel(ContractType $type): string
+    {
+        return match ($type) {
+            ContractType::Permanent => $this->translator->trans('contract_type.permanent'),
+            ContractType::FixedTerm => $this->translator->trans('contract_type.fixed_term'),
+            ContractType::Freelance => $this->translator->trans('contract_type.freelance'),
+            ContractType::Internship => $this->translator->trans('contract_type.internship'),
+            ContractType::Apprenticeship => $this->translator->trans('contract_type.apprenticeship'),
+        };
     }
 }

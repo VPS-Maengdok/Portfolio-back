@@ -77,3 +77,11 @@ mail:
             priced: "- %label%: %price% €"
             multiplied: "- %label%: x%multiplier%"
         estimate: "견적: %low% ~ %high% %currency%, %weeksMin% ~ %weeksMax%주"
+contract_type:
+    permanent: "정규직"
+    fixed_term: "계약직"
+    freelance: "프리랜서"
+    internship: "인턴십"
+    apprenticeship: "견습 과정"
+skill_category:
+    duplicate_code: "이미 이 코드를 사용하는 기술 카테고리가 있습니다."

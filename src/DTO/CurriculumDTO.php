@@ -3,6 +3,7 @@
 namespace App\DTO;
 
 use App\DTO\I18n\CurriculumI18nDTO;
+use App\Enum\ContractType;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class CurriculumDTO
@@ -34,6 +35,9 @@ final class CurriculumDTO
     #[Assert\NotNull(groups: ['create', 'update'])]
     #[Assert\Type('bool')]
     public ?bool $hasVisa;
+
+    #[Assert\Choice(callback: [ContractType::class, 'values'], message: 'curriculum.contract_type.invalid')]
+    public ?string $contractType = null;
 
     /**
      * @var int[]

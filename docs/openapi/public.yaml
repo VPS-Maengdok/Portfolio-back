@@ -480,6 +480,66 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
+  /skill-category/:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: listSkillCategory
+      summary: List of skill category
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: The list, ordered by position.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SkillCategory'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /skill-category/{id}:
+    get:
+      tags: [admin-tooling]
+      x-audience: admin-tooling
+      operationId: getSkillCategory
+      summary: Detail of skill category
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/FromForm'
+      responses:
+        '200':
+          description: The detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        oneOf:
+                          - $ref: '#/components/schemas/SkillCategory'
+                          - $ref: '#/components/schemas/AdminForm'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /language/:
     get:
       tags: [admin-tooling]
@@ -1764,6 +1824,23 @@ components:
             - $ref: '#/components/schemas/EmptyI18n'
         curriculum:
           type: [integer, 'null']
+        category:
+          oneOf:
+            - $ref: '#/components/schemas/SkillCategory'
+            - type: 'null'
+    SkillCategory:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        position:
+          type: integer
+        i18n:
+          oneOf:
+            - $ref: '#/components/schemas/I18n'
+            - $ref: '#/components/schemas/EmptyI18n'
     Tag:
       type: object
       properties:
@@ -2203,6 +2280,11 @@ components:
           type: [boolean, 'null']
         hasVisa:
           type: [boolean, 'null']
+        contractType:
+          type: string
+          enum: [permanent, fixed_term, freelance, internship, apprenticeship]
+        contractTypeLabel:
+          type: string
         i18n:
           oneOf:
             - $ref: '#/components/schemas/I18nSlug'
