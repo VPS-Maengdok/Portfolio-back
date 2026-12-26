@@ -114,6 +114,9 @@ final class CurriculumOpenToFreelanceTest extends DatabaseTestCase
         $this->put($curriculum->getId(), ['isOpenToFreelance' => 'yes']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSame('error.validation_failed', $this->json()['request']['key']);
+        self::assertSame('isOpenToFreelance', $this->json()['data']['violations'][0]['path']);
+        self::assertArrayNotHasKey('key', $this->json()['data']['violations'][0]);
         self::assertFalse($this->stored($curriculum->getId()));
     }
 }
