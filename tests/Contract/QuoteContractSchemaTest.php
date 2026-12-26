@@ -289,7 +289,11 @@ final class QuoteContractSchemaTest extends TestCase
 
         foreach (['discriminator-requires-one-of', 'one-of-members-are-references', 'quote-request-is-discriminated'] as $name) {
             self::assertSame('error', $rules[$name]['severity'], $name);
+            self::assertFalse($rules[$name]['resolved'], $name . ' must read the references before they are resolved');
         }
+
+        self::assertSame('schema', $rules['one-of-members-are-references']['then']['function']);
+        self::assertSame(['$ref'], $rules['one-of-members-are-references']['then']['functionOptions']['schema']['required']);
 
         foreach ($this->document['components']['schemas'] as $name => $schema) {
             if (isset($schema['discriminator'])) {

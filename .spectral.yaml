@@ -27,6 +27,7 @@ rules:
   discriminator-requires-one-of:
     description: A schema with a discriminator must be a oneOf with an explicit mapping.
     severity: error
+    resolved: false
     given: "$.components.schemas[?(@.discriminator)]"
     then:
       - field: oneOf
@@ -38,13 +39,18 @@ rules:
   one-of-members-are-references:
     description: The members of a discriminated oneOf must be references to named schemas.
     severity: error
+    resolved: false
     given: "$.components.schemas[?(@.discriminator)].oneOf[*]"
     then:
-      field: $ref
-      function: truthy
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: ["$ref"]
   quote-request-is-discriminated:
     description: The quote request body must stay a oneOf discriminated by type.
     severity: error
+    resolved: false
     given: "$.components.schemas.QuoteRequest"
     then:
       field: discriminator.propertyName
