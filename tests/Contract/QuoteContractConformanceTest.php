@@ -19,6 +19,7 @@ final class QuoteContractConformanceTest extends DatabaseTestCase
     private array $document;
     private MiniJsonSchema $schema;
     private string $suffix;
+    private bool $rotateClient = true;
 
     protected function setUp(): void
     {
@@ -96,6 +97,11 @@ final class QuoteContractConformanceTest extends DatabaseTestCase
     private function post(string $uri, array|string $content = ''): void
     {
         $body = is_array($content) ? json_encode($content, JSON_THROW_ON_ERROR) : $content;
+
+        if ($this->rotateClient) {
+            $this->client->setServerParameter('REMOTE_ADDR', sprintf('10.%d.%d.%d', random_int(0, 255), random_int(0, 255), random_int(1, 254)));
+        }
+
         $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
     }
 
@@ -345,6 +351,7 @@ final class QuoteContractConformanceTest extends DatabaseTestCase
 
     public function testTwentyFirstEstimateIsRateLimitedWithARetryAfter(): void
     {
+        $this->rotateClient = false;
         $this->catalog();
 
         for ($index = 0; $index < 20; ++$index) {
@@ -359,6 +366,8 @@ final class QuoteContractConformanceTest extends DatabaseTestCase
 
     public function testSixthRequestIsRateLimitedAndRefusedRequestsConsumeTheQuota(): void
     {
+        $this->rotateClient = false;
+
         for ($index = 0; $index < 5; ++$index) {
             $this->post('/quotes', $this->question(['email' => 'nope']));
             self::assertResponseStatusCodeSame(422);
