@@ -16,10 +16,10 @@ final class LinkDTO
     public ?bool $isProject;
 
     #[Assert\Length(max: 255)]
-    public ?string $url;
+    public ?string $url = null;
 
     #[Assert\Length(max: 255)]
-    public ?string $repositoryUrl;
+    public ?string $repositoryUrl = null;
 
     /** @var LinkI18nDTO[] */
     #[Assert\NotBlank(groups: ['create', 'update'])]
