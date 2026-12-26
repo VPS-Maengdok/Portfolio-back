@@ -107,6 +107,33 @@ final class DtoValidationTest extends KernelTestCase
         self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
     }
 
+    public function testCompanyUrlIsOptionalAndDefaultsToNull(): void
+    {
+        $dto = new CompanyDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+
+        self::assertNull($dto->url);
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
+    }
+
+    public function testCompanyInvalidUrlUsesStableKey(): void
+    {
+        $dto = new CompanyDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+        $dto->url = 'javascript:alert(1)';
+
+        $violations = $this->validator()->validate($dto, null, self::CREATE);
+
+        self::assertCount(1, $violations);
+        self::assertSame('url', $violations[0]->getPropertyPath());
+        self::assertSame('company.url.invalid', $violations[0]->getMessageTemplate());
+    }
+
     public function testSchoolUrlIsOptionalOnCreateAndUpdate(): void
     {
         $dto = new SchoolDTO();
