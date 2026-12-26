@@ -91,7 +91,7 @@ class ProjectController extends AbstractController
         $project = $this->projectService->create($dto);
         $serializer = $this->projectSerializer->create($project);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

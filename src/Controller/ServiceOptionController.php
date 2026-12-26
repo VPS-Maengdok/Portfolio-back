@@ -77,7 +77,7 @@ class ServiceOptionController extends AbstractController
         $serviceOption = $this->serviceOptionService->create($dto);
         $serializer = $this->serviceOptionSerializer->create($serviceOption);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

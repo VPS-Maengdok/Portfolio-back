@@ -64,7 +64,7 @@ class CountryController extends AbstractController
         $country = $this->countryService->create($dto);
         $serializer = $this->countrySerializer->create($country);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
