@@ -5,6 +5,7 @@ namespace App\Tests\DTO;
 use App\DTO\CompanyDTO;
 use App\DTO\I18n\ProjectI18nDTO;
 use App\DTO\PictureDTO;
+use App\DTO\SchoolDTO;
 use App\DTO\ProjectDTO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -131,6 +132,41 @@ final class DtoValidationTest extends KernelTestCase
         self::assertCount(1, $violations);
         self::assertSame('url', $violations[0]->getPropertyPath());
         self::assertSame('company.url.invalid', $violations[0]->getMessageTemplate());
+    }
+
+    public function testSchoolUrlIsOptionalOnCreateAndUpdate(): void
+    {
+        $dto = new SchoolDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
+
+        $dto->url = null;
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
+    }
+
+    public function testSchoolInvalidUrlIsRejectedWithStableKey(): void
+    {
+        $dto = new SchoolDTO();
+        $dto->label = 'x';
+        $dto->city = 'y';
+        $dto->country = 1;
+        $dto->url = 'javascript:alert(1)';
+
+        foreach ([self::CREATE, ['Default', 'update']] as $groups) {
+            $violations = $this->validator()->validate($dto, null, $groups);
+
+            self::assertCount(1, $violations);
+            self::assertSame('url', $violations[0]->getPropertyPath());
+            self::assertSame('school.url.invalid', $violations[0]->getMessageTemplate());
+        }
+
+        $dto->url = 'https://example.com/path';
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
     }
 
     public function testFalseBooleanIsAccepted(): void

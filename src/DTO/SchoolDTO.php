@@ -10,9 +10,9 @@ final class SchoolDTO
     #[Assert\Length(max: 255)]
     public ?string $label;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Length(max: 255)]
-    public ?string $url;
+    #[Assert\Url(protocols: ['http', 'https'], requireTld: true, message: 'school.url.invalid')]
+    public ?string $url = null;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Length(max: 255)]

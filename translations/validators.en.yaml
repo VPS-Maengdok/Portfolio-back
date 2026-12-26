@@ -6,6 +6,10 @@ company:
     url:
         invalid: "The URL is not valid."
 
+school:
+    url:
+        invalid: "The URL is not valid."
+
 project:
     duration_weeks:
         invalid: "The duration must be a whole number of weeks between 1 and 520."
