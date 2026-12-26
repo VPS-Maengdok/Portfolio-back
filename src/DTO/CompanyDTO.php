@@ -12,7 +12,7 @@ final class CompanyDTO
 
     #[Assert\Length(max: 255)]
     #[Assert\Url(protocols: ['http', 'https'], requireTld: true, message: 'company.url.invalid')]
-    public ?string $url;
+    public ?string $url = null;
 
     #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Length(max: 255)]
