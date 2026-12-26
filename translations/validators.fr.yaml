@@ -6,6 +6,10 @@ company:
     url:
         invalid: "URL invalide."
 
+school:
+    url:
+        invalid: "URL invalide."
+
 project:
     duration_weeks:
         invalid: "La durée doit être un nombre entier de semaines compris entre 1 et 520."

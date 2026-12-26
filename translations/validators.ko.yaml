@@ -6,6 +6,10 @@ company:
     url:
         invalid: "올바른 URL이 아닙니다."
 
+school:
+    url:
+        invalid: "올바른 URL이 아닙니다."
+
 project:
     duration_weeks:
         invalid: "기간은 1주에서 520주 사이의 정수여야 합니다."
