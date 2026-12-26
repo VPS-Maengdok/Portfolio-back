@@ -101,13 +101,22 @@ final class ProjectSerializer extends Serializer
             'role' => $translation?->getRole(),
         ];
 
-        $hasText = array_filter($texts, static fn ($value): bool => is_string($value) && trim($value) !== '') !== [];
+        $hasText = array_filter($texts, fn ($value): bool => $this->hasDisplayableText($value)) !== [];
 
         if (!$hasText && !(is_int($durationWeeks) && $durationWeeks > 0)) {
             return null;
         }
 
         return ['durationWeeks' => $durationWeeks] + $texts;
+    }
+
+    private function hasDisplayableText(?string $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+
+        return preg_match('/\A[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]*\z/u', $value) !== 1;
     }
 
     private function getI18n(Collection $i18n, string $format, ?int $localeId = null): array
