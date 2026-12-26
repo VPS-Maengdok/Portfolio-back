@@ -93,15 +93,30 @@ final class ProjectSerializer extends Serializer
     {
         $translation = $this->first18nWithLocale($project->getI18n(), $localeId);
 
-        $caseStudy = [
-            'durationWeeks' => $project->getDurationWeeks(),
+        $durationWeeks = $project->getDurationWeeks();
+        $texts = [
             'problem' => $translation?->getProblem(),
             'solution' => $translation?->getSolution(),
             'result' => $translation?->getResult(),
             'role' => $translation?->getRole(),
         ];
 
-        return array_filter($caseStudy, static fn ($value): bool => $value !== null) === [] ? null : $caseStudy;
+        $hasText = array_filter($texts, fn ($value): bool => $this->hasDisplayableText($value)) !== [];
+
+        if (!$hasText && !(is_int($durationWeeks) && $durationWeeks > 0)) {
+            return null;
+        }
+
+        return ['durationWeeks' => $durationWeeks] + $texts;
+    }
+
+    private function hasDisplayableText(?string $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+
+        return preg_match('/\A[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]*\z/u', $value) !== 1;
     }
 
     private function getI18n(Collection $i18n, string $format, ?int $localeId = null): array

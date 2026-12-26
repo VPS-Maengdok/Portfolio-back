@@ -2377,7 +2377,7 @@ components:
           type: [integer, 'null']
     CaseStudy:
       type: [object, 'null']
-      description: Null when the five values are null.
+      description: Null when problem, solution, result and role are all null, empty or blank and durationWeeks is not an integer greater than 0.
       properties:
         durationWeeks:
           type: [integer, 'null']
@@ -2460,6 +2460,7 @@ components:
                 - $ref: '#/components/schemas/EmptyI18n'
             hasCaseStudy:
               type: boolean
+              description: False when caseStudy would be null for the requested language.
     ProjectDetails:
       allOf:
         - $ref: '#/components/schemas/ProjectBase'
