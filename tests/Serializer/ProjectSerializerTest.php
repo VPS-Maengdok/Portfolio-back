@@ -14,6 +14,7 @@ use App\Serializer\SkillSerializer;
 use App\Serializer\StatusSerializer;
 use App\Serializer\TagSerializer;
 use App\Serializer\TechnologySerializer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ProjectSerializerTest extends TestCase
@@ -97,6 +98,63 @@ final class ProjectSerializerTest extends TestCase
         $project = (new Project())->setIsHidden(false);
 
         self::assertNull($this->serializer()->details($project)['caseStudy']);
+    }
+
+    private function projectWith(?int $durationWeeks, array $fields): Project
+    {
+        $project = (new Project())->setIsHidden(false)->setDurationWeeks($durationWeeks);
+        $project->addI18n(
+            (new ProjectI18n())
+                ->setLabel('Label')
+                ->setSlug('label')
+                ->setLocale(new Locale())
+                ->setProblem($fields['problem'] ?? null)
+                ->setSolution($fields['solution'] ?? null)
+                ->setResult($fields['result'] ?? null)
+                ->setRole($fields['role'] ?? null)
+        );
+
+        return $project;
+    }
+
+    public static function emptyCaseStudies(): iterable
+    {
+        yield 'nothing' => [null, []];
+        yield 'empty strings' => [null, ['problem' => '', 'solution' => '', 'result' => '', 'role' => '']];
+        yield 'whitespace' => [null, ['problem' => '   ', 'solution' => "\n\t", 'result' => ' ', 'role' => '  ']];
+        yield 'zero duration alone' => [0, []];
+        yield 'zero duration with blanks' => [0, ['problem' => ' ', 'role' => '']];
+    }
+
+    #[DataProvider('emptyCaseStudies')]
+    public function testCaseStudyWithoutDisplayableContentIsNull(?int $durationWeeks, array $fields): void
+    {
+        $project = $this->projectWith($durationWeeks, $fields);
+
+        self::assertNull($this->serializer()->details($project)['caseStudy']);
+        self::assertFalse($this->serializer()->details($project, false, 'list')['hasCaseStudy']);
+    }
+
+    public static function filledCaseStudies(): iterable
+    {
+        yield 'duration alone' => [3, []];
+        yield 'problem alone' => [null, ['problem' => 'Problem']];
+        yield 'solution alone' => [0, ['solution' => 'Solution']];
+        yield 'result alone' => [null, ['result' => 'Result']];
+        yield 'role alone' => [null, ['role' => 'Role']];
+        yield 'padded text' => [null, ['role' => ' Role ']];
+    }
+
+    #[DataProvider('filledCaseStudies')]
+    public function testCaseStudyWithDisplayableContentIsAnObject(?int $durationWeeks, array $fields): void
+    {
+        $project = $this->projectWith($durationWeeks, $fields);
+        $caseStudy = $this->serializer()->details($project)['caseStudy'];
+
+        self::assertIsArray($caseStudy);
+        self::assertSame(['durationWeeks', 'problem', 'solution', 'result', 'role'], array_keys($caseStudy));
+        self::assertSame($durationWeeks, $caseStudy['durationWeeks']);
+        self::assertTrue($this->serializer()->details($project, false, 'list')['hasCaseStudy']);
     }
 
     public function testAdminFormatExposesTheDurationInsteadOfTheObject(): void

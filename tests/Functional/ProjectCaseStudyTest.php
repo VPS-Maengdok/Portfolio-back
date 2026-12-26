@@ -147,6 +147,31 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
         self::assertFalse($entries[0]['hasCaseStudy']);
     }
 
+    public function testZeroDurationAndBlankTextsGiveNoCaseStudyOnDetailsAndList(): void
+    {
+        $project = $this->createCaseStudyProject(0, ['problem' => '   ', 'solution' => '', 'role' => ' ']);
+
+        $this->client->request('GET', '/project/' . $project->getId() . '?locale=fr');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertNull($this->json()['data']['caseStudy']);
+
+        $this->client->request('GET', '/project/?locale=fr');
+
+        $entries = array_values(array_filter($this->json()['data'], static fn (array $e): bool => $e['id'] === $project->getId()));
+        self::assertFalse($entries[0]['hasCaseStudy']);
+    }
+
+    public function testPositiveDurationWithoutTextGivesACaseStudyObject(): void
+    {
+        $project = $this->createCaseStudyProject(3, []);
+
+        $this->client->request('GET', '/project/' . $project->getId() . '?locale=fr');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(3, $this->json()['data']['caseStudy']['durationWeeks']);
+    }
+
     public function testAdminCreateStoresAndReturnsEveryCaseStudyField(): void
     {
         $this->createCurriculum();
