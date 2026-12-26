@@ -77,6 +77,6 @@ Other CI jobs: `lint:container`, `lint:yaml`, `composer audit`, production image
 
 1. `git fetch origin`, `git checkout main`, `git pull --ff-only origin main`, then create a new branch from `main` (never from an old batch branch or a `backup/*` branch).
 2. One commit per step, Conventional Commits in English (`type(scope): subject`, lowercase type, no trailing period, header up to 100 characters). On pull requests, commitlint checks them (`.commitlintrc.json`).
-3. Commit identity: author and committer `Maengdok <maengdok@outlook.com>`, with the trailer `Co-authored-by: Cockpit <noreply@cockpit.invalid>`.
+3. Commit identity: commits are made solely in the name of `Maengdok <maengdok@outlook.com>` (author and committer), with no `Co-authored-by` or `Co-Authored-By` trailer and no "Generated with" mention.
 4. Run the full test suite before opening the pull request. One pull request per batch.
 5. No migration, dependency or change of behavior outside the batch scope.
