@@ -88,7 +88,7 @@ final class SkillCategoryTest extends DatabaseTestCase
         $admin = $this->adminHeaders();
 
         $this->send('POST', '/skill-category/', $this->payload(), $admin);
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $created = $this->json()['data'];
         self::assertSame('example-' . $this->suffix, $created['code']);
         self::assertCount(2, $created['i18n']);
@@ -113,7 +113,7 @@ final class SkillCategoryTest extends DatabaseTestCase
     {
         $admin = $this->adminHeaders();
         $this->send('POST', '/skill-category/', $this->payload(), $admin);
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
 
         $this->send('POST', '/skill-category/', $this->payload(), $admin);
 
@@ -140,7 +140,7 @@ final class SkillCategoryTest extends DatabaseTestCase
             'category' => $category->getId(),
             'i18n' => [['label' => 'Example skill', 'locale' => $this->locale('en')->getId()]],
         ], $admin);
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $skillId = $this->json()['data']['id'];
         self::assertSame($category->getId(), $this->json()['data']['category']['id']);
 
@@ -170,7 +170,7 @@ final class SkillCategoryTest extends DatabaseTestCase
                 'category' => $category?->getId(),
                 'i18n' => [['label' => $label, 'locale' => $this->locale('fr')->getId()]],
             ]), $admin);
-            self::assertResponseStatusCodeSame(200);
+            self::assertResponseStatusCodeSame(201);
             $ids[$label] = $this->json()['data']['id'];
         }
         $this->em->clear();

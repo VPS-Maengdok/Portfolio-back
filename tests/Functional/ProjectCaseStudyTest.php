@@ -182,7 +182,7 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
             'i18n' => ['problem' => '  Problem  ', 'solution' => 'Solution', 'result' => '', 'role' => 'Lead'],
         ]), $token);
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $data = $this->json()['data'];
         self::assertSame(8, $data['durationWeeks']);
         self::assertSame('Problem', $data['i18n'][0]['problem']);

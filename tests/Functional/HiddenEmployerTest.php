@@ -291,7 +291,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
 
         $this->send('POST', '/experience/', $this->payload(['company' => $ids['company'], 'isCompanyVisible' => false], ['companySector' => 'web agency']), $this->adminHeaders());
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $data = $this->json()['data'];
         self::assertFalse($data['isCompanyVisible']);
         self::assertSame(self::COMPANY, $data['company']['label']);
@@ -318,7 +318,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
 
         $this->send('POST', '/experience/', $this->payload(['company' => $ids['company']], ['description' => 'Worked at Zorgblat Industries']), $this->adminHeaders());
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         self::assertTrue($this->json()['data']['isCompanyVisible']);
     }
 
@@ -343,7 +343,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
 
         $this->send('POST', '/project/', $this->projectPayload($this->createStatus(), ['company' => $ids['company'], 'school' => $ids['school'], 'isCompanyVisible' => false, 'isSchoolVisible' => false], ['companySector' => 'web agency']), $this->adminHeaders());
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $data = $this->json()['data'];
         self::assertFalse($data['isCompanyVisible']);
         self::assertFalse($data['isSchoolVisible']);
@@ -392,7 +392,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
 
         $this->send('POST', '/link/', $this->linkPayload($ids['project']), $this->adminHeaders());
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         self::assertSame($ids['project'], $this->json()['data']['project']);
     }
 

@@ -109,7 +109,7 @@ final class ServiceCatalogTest extends DatabaseTestCase
     private function createOption(array $headers, array $override = []): array
     {
         $this->send('POST', '/service-option/', $this->optionPayload($override), $headers);
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
 
         return $this->json()['data'];
     }
@@ -277,7 +277,7 @@ final class ServiceCatalogTest extends DatabaseTestCase
         self::assertSame('service_option.duplicate_code', $this->json()['request']['key']);
 
         $this->send('POST', '/service-option/', $this->optionPayload(['kind' => 'type']), $headers);
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
     }
 
     public function testUpdateWithTheCodeOfAnotherOptionIsAConflictButOwnCodeIsAccepted(): void
@@ -355,7 +355,7 @@ final class ServiceCatalogTest extends DatabaseTestCase
         $payload = $this->offerPayload();
 
         $this->send('POST', '/service-offer/', $payload, $headers);
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $created = $this->json()['data'];
         self::assertSame('month', $created['period']);
         self::assertSame(['Updates', 'Fixes'], $created['i18n'][0]['items']);
