@@ -1394,7 +1394,7 @@ paths:
                       code: 200
                       msg: ''
                     data:
-                      token: 1766620800.0123456789abcdef.0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+                      token: example-form-token-0001
                       expiresAt: '2026-12-25T02:00:00+00:00'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
@@ -1435,7 +1435,7 @@ paths:
                   locale: en
                   consent: true
                   consentVersion: example-v1
-                  formToken: 1766620800.0123456789abcdef.0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+                  formToken: example-form-token-0001
                   selection:
                     type: showcase-website
                     features: [contact-form]
@@ -1452,7 +1452,7 @@ paths:
                   locale: fr
                   consent: true
                   consentVersion: example-v1
-                  formToken: 1766620800.0123456789abcdef.0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+                  formToken: example-form-token-0001
       responses:
         '201':
           description: The request is saved.
