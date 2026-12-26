@@ -122,6 +122,13 @@ final class ProjectSerializerTest extends TestCase
         yield 'nothing' => [null, []];
         yield 'empty strings' => [null, ['problem' => '', 'solution' => '', 'result' => '', 'role' => '']];
         yield 'whitespace' => [null, ['problem' => '   ', 'solution' => "\n\t", 'result' => ' ', 'role' => '  ']];
+        yield 'no-break spaces' => [null, ['problem' => "\u{00A0}\u{00A0}"]];
+        yield 'byte order mark' => [null, ['solution' => "\u{FEFF}"]];
+        yield 'ideographic space' => [null, ['result' => "\u{3000}"]];
+        yield 'line and paragraph separators' => [null, ['role' => "\u{2028}\u{2029}"]];
+        yield 'mixed ascii and unicode spaces' => [null, ['problem' => " \t\u{00A0}\u{2003}\u{202F}\u{205F}\u{1680}\u{FEFF}\n"]];
+        yield 'negative duration alone' => [-2, []];
+        yield 'negative duration with blanks' => [-1, ['role' => "\u{00A0}"]];
         yield 'zero duration alone' => [0, []];
         yield 'zero duration with blanks' => [0, ['problem' => ' ', 'role' => '']];
     }
@@ -143,6 +150,10 @@ final class ProjectSerializerTest extends TestCase
         yield 'result alone' => [null, ['result' => 'Result']];
         yield 'role alone' => [null, ['role' => 'Role']];
         yield 'padded text' => [null, ['role' => ' Role ']];
+        yield 'text padded with no-break spaces' => [null, ['problem' => "\u{00A0}Problem\u{00A0}"]];
+        yield 'text between unicode spaces' => [null, ['result' => "\u{3000}\u{FEFF}Result\u{2003}"]];
+        yield 'invalid utf-8 is kept as text' => [null, ['solution' => "\xC3\x28"]];
+        yield 'unicode spaces with positive duration' => [2, ['role' => "\u{00A0}"]];
     }
 
     #[DataProvider('filledCaseStudies')]
