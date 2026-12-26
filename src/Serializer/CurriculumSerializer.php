@@ -48,6 +48,7 @@ final class CurriculumSerializer extends Serializer
             'freelanceCompanyName' => $curriculum->getFreelanceCompanyName(),
             'isAvailable' => $curriculum->isAvailable(),
             'hasVisa' => $curriculum->hasVisa(),
+            'isOpenToFreelance' => $curriculum->isOpenToFreelance(),
             'contractType' => $curriculum->getContractType()->value,
             'contractTypeLabel' => $this->contractTypeLabel($curriculum->getContractType()),
             'i18n' => $everyLocale ?

@@ -44,6 +44,9 @@ class Curriculum
     #[ORM\Column(length: 16, enumType: ContractType::class, options: ['default' => 'permanent'])]
     private ContractType $contractType = ContractType::Permanent;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isOpenToFreelance = false;
+
     #[ORM\OneToMany(targetEntity: Country::class, mappedBy: 'visaAvailability')]
     private Collection $visaAvailableFor;
 
@@ -180,6 +183,18 @@ class Curriculum
     public function setHasVisa(bool $hasVisa): static
     {
         $this->hasVisa = $hasVisa;
+
+        return $this;
+    }
+
+    public function isOpenToFreelance(): bool
+    {
+        return $this->isOpenToFreelance;
+    }
+
+    public function setIsOpenToFreelance(bool $isOpenToFreelance): static
+    {
+        $this->isOpenToFreelance = $isOpenToFreelance;
 
         return $this;
     }

@@ -2664,6 +2664,10 @@ components:
           type: [boolean, 'null']
         hasVisa:
           type: [boolean, 'null']
+        isOpenToFreelance:
+          type: boolean
+          default: false
+          description: Whether the owner accepts freelance missions, independent of isFreelance and contractType.
         contractType:
           type: string
           enum: [permanent, fixed_term, freelance, internship, apprenticeship]

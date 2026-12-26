@@ -39,6 +39,9 @@ final class CurriculumDTO
     #[Assert\Choice(callback: [ContractType::class, 'values'], message: 'curriculum.contract_type.invalid')]
     public ?string $contractType = null;
 
+    #[Assert\Type('bool')]
+    public ?bool $isOpenToFreelance = null;
+
     /**
      * @var int[]
      */
