@@ -16,6 +16,9 @@ final class ProjectDTO
     public ?bool $isHidden;
 
     #[Assert\Type('bool')]
+    public ?bool $isExample = null;
+
+    #[Assert\Type('bool')]
     public ?bool $isCompanyVisible = null;
 
     #[Assert\Type('bool')]
