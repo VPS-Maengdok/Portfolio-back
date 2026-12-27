@@ -46,7 +46,7 @@ final class PictureTranslationsTest extends DatabaseTestCase
     {
         $this->post('/picture/', ['slug' => 'capture-' . bin2hex(random_bytes(3)), 'project' => (string) $projectId, 'i18n' => $this->translations($alts)]);
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         $data = $this->json()['data'];
         $this->createdIds[] = $data['id'];
 
