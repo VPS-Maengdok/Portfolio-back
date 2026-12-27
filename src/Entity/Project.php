@@ -26,6 +26,9 @@ class Project
     #[ORM\Column]
     private ?bool $isHidden = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isExample = false;
+
     #[ORM\Column(options: ['default' => true])]
     private bool $isCompanyVisible = true;
 
@@ -301,6 +304,18 @@ class Project
     public function setCurriculum(?Curriculum $curriculum): static
     {
         $this->curriculum = $curriculum;
+
+        return $this;
+    }
+
+    public function isExample(): bool
+    {
+        return $this->isExample;
+    }
+
+    public function setIsExample(bool $isExample): static
+    {
+        $this->isExample = $isExample;
 
         return $this;
     }

@@ -37,6 +37,7 @@ final class ProjectSerializer extends Serializer
         $payload = [
             'id' => $project->getId(),
             'isHidden' => $project->isHidden(),
+            'isExample' => $project->isExample(),
             'isCompanyVisible' => $project->isCompanyVisible(),
             'isSchoolVisible' => $project->isSchoolVisible(),
             'i18n' => $everyLocale ?
@@ -123,7 +124,7 @@ final class ProjectSerializer extends Serializer
     {
         return match ($format) {
             'list' => $this->i18n($i18n, ['shortDescription', 'slug', 'companySector']),
-            'details' => $this->i18n($i18n, ['description', 'slug', 'companySector']),
+            'details' => $this->i18n($i18n, ['description', 'shortDescription', 'slug', 'companySector']),
             'cv' => $this->i18n($i18n, ['cvDescription', 'slug', 'companySector']),
             'admin' => $this->i18nComplete($i18n->toArray(), ['description', 'shortDescription', 'cvDescription', 'slug', 'problem', 'solution', 'result', 'role', 'companySector'])
         };

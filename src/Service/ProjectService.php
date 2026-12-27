@@ -80,6 +80,7 @@ final class ProjectService
             ->setCreationDate($dto->creationDate)
             ->setDurationWeeks($dto->durationWeeks)
             ->setIsHidden($dto->isHidden)
+            ->setIsExample($dto->isExample ?? $project->isExample())
             ->setIsCompanyVisible($dto->isCompanyVisible ?? $project->isCompanyVisible())
             ->setIsSchoolVisible($dto->isSchoolVisible ?? $project->isSchoolVisible());
     }
