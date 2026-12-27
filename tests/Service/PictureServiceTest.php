@@ -98,6 +98,27 @@ final class PictureServiceTest extends TestCase
         self::assertSame([], $this->storedFiles());
     }
 
+    public function testCreateReportsADuplicateTranslationWithTheI18nKeyAndRemovesNewFile(): void
+    {
+        $driver = new class ('duplicate key value violates unique constraint "uniq_picture_i18n_locale"') extends \Exception implements DriverException {
+            public function getSQLState(): ?string
+            {
+                return '23505';
+            }
+        };
+        $this->em->method('flush')->willThrowException(new UniqueConstraintViolationException($driver, null));
+
+        try {
+            $this->service->create($this->dto(), $this->upload($this->pngBytes()));
+            self::fail('A conflict was expected.');
+        } catch (ConflictHttpException $exception) {
+            self::assertSame('i18n.duplicate', $exception->getMessage());
+            self::assertSame(409, $exception->getStatusCode());
+        }
+
+        self::assertSame([], $this->storedFiles());
+    }
+
     public function testCreateRemovesNewFileWhenFlushFails(): void
     {
         $this->em->method('flush')->willThrowException(new \RuntimeException('db down'));
