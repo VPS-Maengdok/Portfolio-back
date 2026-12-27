@@ -2097,6 +2097,9 @@ components:
           properties:
             description:
               type: [string, 'null']
+            shortDescription:
+              type: [string, 'null']
+              description: Tagline shown under the title, same value as in the list format.
             companySector:
               type: [string, 'null']
               description: Generic sector shown when the employer is hidden.
@@ -2405,6 +2408,10 @@ components:
           type: integer
         isHidden:
           type: [boolean, 'null']
+        isExample:
+          type: boolean
+          default: false
+          description: True for a fictional demonstration project, shown with an example badge.
         isCompanyVisible:
           type: boolean
           description: When false, company is null and the employer name is never sent.
