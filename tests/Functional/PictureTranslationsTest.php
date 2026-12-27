@@ -138,6 +138,21 @@ final class PictureTranslationsTest extends DatabaseTestCase
         self::assertSame($picture['path'], $this->json()['data']['path']);
     }
 
+    public function testAnUpdateOfAnExistingLocaleChangesTheTranslationInPlace(): void
+    {
+        $project = $this->createProject('Example', 'example', 'fr', 'en');
+        $picture = $this->createPicture($project->getId(), ['fr' => 'Capture', 'en' => 'Screenshot']);
+        $before = $this->em->getConnection()->fetchAllAssociative('SELECT id, alt FROM picture_i18n WHERE picture_id = ' . $picture['id'] . ' ORDER BY id');
+
+        $this->post('/picture/' . $picture['id'], ['project' => (string) $project->getId(), 'i18n' => $this->translations(['en' => 'Screenshot of the app'])], false);
+
+        self::assertResponseStatusCodeSame(200);
+        $after = $this->em->getConnection()->fetchAllAssociative('SELECT id, alt FROM picture_i18n WHERE picture_id = ' . $picture['id'] . ' ORDER BY id');
+        self::assertCount(2, $after);
+        self::assertSame(array_column($before, 'id'), array_column($after, 'id'));
+        self::assertSame(['Capture', 'Screenshot of the app'], array_column($after, 'alt'));
+    }
+
     public function testAnUpdateWithoutTranslationsKeepsTheExistingOnes(): void
     {
         $project = $this->createProject('Example', 'example', 'en');
