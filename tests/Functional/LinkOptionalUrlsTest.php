@@ -25,7 +25,7 @@ final class LinkOptionalUrlsTest extends DatabaseTestCase
     {
         $this->send('POST', '/link/', $this->payload($override));
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
 
         return $this->json()['data']['id'];
     }
