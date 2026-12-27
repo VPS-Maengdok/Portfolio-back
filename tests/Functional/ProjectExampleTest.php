@@ -49,7 +49,7 @@ final class ProjectExampleTest extends DatabaseTestCase
         $this->createCurriculum();
         $this->send('POST', '/project/?locale=en', $this->payload($overrides));
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
 
         return $this->json()['data'];
     }
