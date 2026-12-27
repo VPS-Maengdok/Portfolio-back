@@ -26,7 +26,7 @@ final class CompanyOptionalUrlTest extends DatabaseTestCase
     {
         $this->send('POST', '/company/', $this->payload());
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         self::assertNull($this->json()['data']['url']);
     }
 
@@ -34,7 +34,7 @@ final class CompanyOptionalUrlTest extends DatabaseTestCase
     {
         $this->send('POST', '/company/', $this->payload(['url' => null]));
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         self::assertNull($this->json()['data']['url']);
     }
 
@@ -54,7 +54,7 @@ final class CompanyOptionalUrlTest extends DatabaseTestCase
     {
         $this->send('POST', '/company/', $this->payload(['url' => 'https://example.com/company']));
 
-        self::assertResponseStatusCodeSame(200);
+        self::assertResponseStatusCodeSame(201);
         self::assertSame('https://example.com/company', $this->json()['data']['url']);
     }
 

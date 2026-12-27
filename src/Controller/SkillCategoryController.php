@@ -64,7 +64,7 @@ class SkillCategoryController extends AbstractController
         $category = $this->skillCategoryService->create($dto);
         $serializer = $this->skillCategorySerializer->create($category);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

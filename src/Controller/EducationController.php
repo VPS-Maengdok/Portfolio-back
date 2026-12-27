@@ -64,7 +64,7 @@ class EducationController extends AbstractController
         $education = $this->educationService->create($dto);
         $serializer = $this->educationSerializer->create($education);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

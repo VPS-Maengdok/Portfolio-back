@@ -50,7 +50,7 @@ class LocaleController extends AbstractController
         $locale = $this->localeService->create($dto);
         $serializer = LocaleSerializer::create($locale);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

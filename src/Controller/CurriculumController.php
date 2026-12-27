@@ -101,7 +101,7 @@ class CurriculumController extends AbstractController
         $curriculum = $this->curriculumService->create($dto);
         $serializer = $this->curriculumSerializer->create($curriculum);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

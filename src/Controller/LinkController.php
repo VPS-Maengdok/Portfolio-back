@@ -65,7 +65,7 @@ class LinkController extends AbstractController
         $link = $this->linkService->create($dto);
         $serializer = $this->linkSerializer->create($link);
 
-        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.created'], $serializer);
+        return $this->apiResponse->getApiResponse(201, ['result' => 'success', 'msg' => 'success.created'], $serializer);
     }
 
     #[Route('/{id}', name: '_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
