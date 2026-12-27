@@ -54,6 +54,14 @@ final class ProjectExampleTest extends DatabaseTestCase
         return $this->json()['data'];
     }
 
+    private function update(array $created, array $overrides = []): void
+    {
+        $payload = $this->payload($overrides);
+        $payload['i18n'][0]['id'] = $created['i18n'][0]['id'];
+
+        $this->send('PUT', '/project/' . $created['id'] . '?locale=en', $payload);
+    }
+
     private function stored(int $id): bool
     {
         return (bool) $this->em->getConnection()->fetchOne('SELECT is_example FROM project WHERE id = ' . $id);
@@ -102,9 +110,10 @@ final class ProjectExampleTest extends DatabaseTestCase
 
     public function testAPutWithoutTheFieldKeepsTheStoredValue(): void
     {
-        $id = $this->create(['isExample' => true])['id'];
+        $created = $this->create(['isExample' => true]);
+        $id = $created['id'];
 
-        $this->send('PUT', '/project/' . $id . '?locale=en', $this->payload());
+        $this->update($created);
 
         self::assertResponseStatusCodeSame(200);
         self::assertTrue($this->json()['data']['isExample']);
@@ -113,9 +122,10 @@ final class ProjectExampleTest extends DatabaseTestCase
 
     public function testAPutWithANullFieldKeepsTheStoredValue(): void
     {
-        $id = $this->create(['isExample' => true])['id'];
+        $created = $this->create(['isExample' => true]);
+        $id = $created['id'];
 
-        $this->send('PUT', '/project/' . $id . '?locale=en', $this->payload(['isExample' => null]));
+        $this->update($created, ['isExample' => null]);
 
         self::assertResponseStatusCodeSame(200);
         self::assertTrue($this->stored($id));
@@ -123,13 +133,14 @@ final class ProjectExampleTest extends DatabaseTestCase
 
     public function testAPutWithTheFieldChangesTheValueBothWays(): void
     {
-        $id = $this->create()['id'];
+        $created = $this->create();
+        $id = $created['id'];
 
-        $this->send('PUT', '/project/' . $id . '?locale=en', $this->payload(['isExample' => true]));
+        $this->update($created, ['isExample' => true]);
         self::assertResponseStatusCodeSame(200);
         self::assertTrue($this->stored($id));
 
-        $this->send('PUT', '/project/' . $id . '?locale=en', $this->payload(['isExample' => false]));
+        $this->update($created, ['isExample' => false]);
         self::assertResponseStatusCodeSame(200);
         self::assertFalse($this->stored($id));
     }
