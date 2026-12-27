@@ -168,6 +168,45 @@ final class ProjectSerializerTest extends TestCase
         self::assertTrue($this->serializer()->details($project, false, 'list')['hasCaseStudy']);
     }
 
+    public function testIsExampleDefaultsToFalseAndIsExposedInEveryFormat(): void
+    {
+        foreach (['list', 'details', 'cv'] as $format) {
+            self::assertFalse($this->serializer()->details($this->project(), false, $format)['isExample']);
+        }
+        self::assertFalse($this->serializer()->details($this->project(), true)['isExample']);
+    }
+
+    public function testIsExampleIsTrueWhenTheProjectIsAnExample(): void
+    {
+        $project = $this->project()->setIsExample(true);
+
+        foreach (['list', 'details', 'cv'] as $format) {
+            self::assertTrue($this->serializer()->details($project, false, $format)['isExample']);
+        }
+        self::assertTrue($this->serializer()->details($project, true)['isExample']);
+    }
+
+    public function testDetailsFormatExposesTheShortDescriptionLikeTheListFormat(): void
+    {
+        $project = (new Project())->setIsHidden(false);
+        $project->addI18n(
+            (new ProjectI18n())
+                ->setLabel('Label')
+                ->setSlug('label')
+                ->setLocale(new Locale())
+                ->setDescription('Long text')
+                ->setShortDescription('Short pitch')
+        );
+
+        $details = $this->serializer()->details($project)['i18n'];
+        $list = $this->serializer()->details($project, false, 'list')['i18n'];
+
+        self::assertSame('Short pitch', $details['shortDescription']);
+        self::assertSame('Long text', $details['description']);
+        self::assertSame($list['shortDescription'], $details['shortDescription']);
+        self::assertArrayNotHasKey('description', $list);
+    }
+
     public function testAdminFormatExposesTheDurationInsteadOfTheObject(): void
     {
         $payload = $this->serializer()->details($this->project(), true);
