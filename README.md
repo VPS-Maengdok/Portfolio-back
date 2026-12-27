@@ -29,6 +29,22 @@ The repository is bind-mounted on `/srv/app`; the API listens on
   containers on these private Docker networks (Traefik) can reach the back, and
   Traefik overwrites any `X-Forwarded-For` sent by the client.
 
+## Uploaded pictures and backups
+
+- Project pictures are written to `public/uploads/projects/<project id>/` and served by
+  Caddy at `PUBLIC_UPLOADS_BASE_URL` (`https://back.maengdok.fr/uploads` in production,
+  set in `docker-compose.prod.yaml`; the API exposes it as `url` on every picture).
+- In production this directory is the external Docker volume `portfolio_uploads`.
+  It is not in the image and not in Git, and the database only stores the relative
+  `path`: losing the volume loses every image file.
+- Back it up regularly with one line (run on the host, nothing runs automatically):
+
+  ```
+  docker run --rm -v portfolio_uploads:/data:ro -v "$PWD":/backup alpine tar czf /backup/portfolio_uploads-$(date +%F).tar.gz -C /data .
+  ```
+
+  To restore, extract the archive into an empty `portfolio_uploads` volume the same way.
+
 ## CI
 
 Every pull request, and every push to `main`, runs
