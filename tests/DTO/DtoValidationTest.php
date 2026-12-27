@@ -4,6 +4,7 @@ namespace App\Tests\DTO;
 
 use App\DTO\CompanyDTO;
 use App\DTO\I18n\ProjectI18nDTO;
+use App\DTO\I18n\PictureI18nDTO;
 use App\DTO\PictureDTO;
 use App\DTO\SchoolDTO;
 use App\DTO\ProjectDTO;
@@ -167,6 +168,72 @@ final class DtoValidationTest extends KernelTestCase
 
         $dto->url = 'https://example.com/path';
         self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+    }
+
+    private function pictureWith(array $translations): PictureDTO
+    {
+        $dto = $this->picture('capture');
+        $dto->i18n = array_map(static function (array $row): PictureI18nDTO {
+            $translation = new PictureI18nDTO();
+            $translation->alt = $row['alt'] ?? null;
+            $translation->locale = $row['locale'] ?? null;
+
+            return $translation;
+        }, $translations);
+
+        return $dto;
+    }
+
+    public function testPictureWithoutTranslationsIsValid(): void
+    {
+        self::assertCount(0, $this->validator()->validate($this->picture('capture'), null, self::CREATE));
+    }
+
+    public function testPictureTranslationsAreValidOnCreateAndUpdate(): void
+    {
+        $dto = $this->pictureWith([['alt' => 'Capture', 'locale' => 1], ['alt' => 'Screenshot', 'locale' => 2]]);
+
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
+    }
+
+    public function testPictureAltIsRequired(): void
+    {
+        foreach ([self::CREATE, ['Default', 'update']] as $groups) {
+            foreach ([null, ''] as $alt) {
+                $violations = $this->validator()->validate($this->pictureWith([['alt' => $alt, 'locale' => 1]]), null, $groups);
+
+                self::assertGreaterThan(0, count($violations));
+                self::assertSame('i18n[0].alt', $violations[0]->getPropertyPath());
+            }
+        }
+    }
+
+    public function testPictureAltIsLimitedTo255Characters(): void
+    {
+        self::assertCount(0, $this->validator()->validate($this->pictureWith([['alt' => str_repeat('a', 255), 'locale' => 1]]), null, self::CREATE));
+
+        $violations = $this->validator()->validate($this->pictureWith([['alt' => str_repeat('a', 256), 'locale' => 1]]), null, self::CREATE);
+
+        self::assertCount(1, $violations);
+        self::assertSame('i18n[0].alt', $violations[0]->getPropertyPath());
+    }
+
+    public function testPictureTranslationRequiresALocale(): void
+    {
+        $violations = $this->validator()->validate($this->pictureWith([['alt' => 'Capture', 'locale' => null]]), null, self::CREATE);
+
+        self::assertGreaterThan(0, count($violations));
+        self::assertSame('i18n[0].locale', $violations[0]->getPropertyPath());
+    }
+
+    public function testPictureTranslationsCannotRepeatALocale(): void
+    {
+        $violations = $this->validator()->validate($this->pictureWith([['alt' => 'One', 'locale' => 1], ['alt' => 'Two', 'locale' => 1]]), null, self::CREATE);
+
+        self::assertCount(1, $violations);
+        self::assertSame('i18n[1].locale', $violations[0]->getPropertyPath());
+        self::assertSame('i18n.duplicate_locale', $violations[0]->getMessageTemplate());
     }
 
     public function testFalseBooleanIsAccepted(): void
