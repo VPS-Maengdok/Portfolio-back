@@ -2304,30 +2304,30 @@ components:
         id:
           type: integer
         label:
-          type: [string, null]
+          type: [string, 'null']
           description: Technical file name given by the server. It is not a caption, use `alt` for the text of the image.
         slug:
-          type: [string, null]
+          type: [string, 'null']
         path:
-          type: [string, null]
+          type: [string, 'null']
           description: Path of the file relative to the public upload directory, for example `projects/12/3f2a.webp`. It is not a web address, use `url`.
         url:
           type: string
           format: uri
           description: Public address of the image file, built from the configured public uploads base URL and `path`.
         alt:
-          type: [string, null]
+          type: [string, 'null']
           description: Alternative text in the requested language, with the same fallback as the other translations. Null when the picture has no translation.
         mimeType:
-          type: [string, null]
+          type: [string, 'null']
         bytesSize:
-          type: [integer, null]
+          type: [integer, 'null']
         width:
-          type: [integer, null]
+          type: [integer, 'null']
         height:
-          type: [integer, null]
+          type: [integer, 'null']
         sha256:
-          type: [string, null]
+          type: [string, 'null']
         createdAt:
           type: string
           description: Format Y-m-d H:i:s.
