@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\Repository\PictureRepository;
 use App\Entity\Trait\TimestampableTrait;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -45,9 +47,41 @@ class Picture
     #[ORM\ManyToOne(inversedBy: 'picture')]
     private ?Project $project = null;
 
+    #[ORM\OneToMany(targetEntity: PictureI18n::class, mappedBy: 'picture', cascade: ['persist'], orphanRemoval: true)]
+    private Collection $i18n;
+
+    public function __construct()
+    {
+        $this->i18n = new ArrayCollection();
+    }
+
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getI18n(): Collection
+    {
+        return $this->i18n;
+    }
+
+    public function addI18n(PictureI18n $i18n): static
+    {
+        if (!$this->i18n->contains($i18n)) {
+            $this->i18n->add($i18n);
+            $i18n->setPicture($this);
+        }
+
+        return $this;
+    }
+
+    public function removeI18n(PictureI18n $i18n): static
+    {
+        if ($this->i18n->removeElement($i18n) && $i18n->getPicture() === $this) {
+            $i18n->setPicture(null);
+        }
+
+        return $this;
     }
 
     public function getLabel(): ?string

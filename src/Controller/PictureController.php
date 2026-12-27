@@ -8,9 +8,11 @@ use App\Repository\PictureRepository;
 use App\Serializer\PictureSerializer;
 use App\Service\PictureService;
 use App\Service\Shared\ApiResponseService;
+use App\Service\Shared\LocaleRequestService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -27,24 +29,26 @@ class PictureController extends AbstractController
     ) {}
 
     #[Route('/', name: '_list', methods: ['GET'])]
-    public function list(): JsonResponse
+    public function list(Request $request, LocaleRequestService $localeRequestService): JsonResponse
     {
+        $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->pictureRepository->findAllVisible($this->isGranted('ROLE_ADMIN'));
-        $serializer = PictureSerializer::list($data);
+        $serializer = $this->pictureSerializer->list($data, $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
     }
 
     #[Route('/{id}', name: '_details', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function details(Picture $picture): JsonResponse
+    public function details(Request $request, Picture $picture, LocaleRequestService $localeRequestService): JsonResponse
     {
+        $lang = $localeRequestService->getLocaleFromRequest($request);
         $data = $this->pictureRepository->findOneVisible($picture->getId(), $this->isGranted('ROLE_ADMIN'));
 
         if (!$data) {
             throw new NotFoundHttpException();
         }
 
-        $serializer = PictureSerializer::details($data);
+        $serializer = $this->pictureSerializer->details($data, false, $lang->getId());
 
         return $this->apiResponse->getApiResponse(code: 200, data: $serializer);
     }

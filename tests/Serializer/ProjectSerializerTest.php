@@ -8,6 +8,7 @@ use App\Entity\ProjectI18n;
 use App\Serializer\CompanySerializer;
 use App\Serializer\CountrySerializer;
 use App\Serializer\LinkSerializer;
+use App\Serializer\PictureSerializer;
 use App\Serializer\ProjectSerializer;
 use App\Serializer\SchoolSerializer;
 use App\Serializer\SkillSerializer;
@@ -31,6 +32,7 @@ final class ProjectSerializerTest extends TestCase
             new TechnologySerializer(),
             new TagSerializer(),
             new LinkSerializer(),
+            new PictureSerializer('https://files.example.test/uploads'),
         );
     }
 

@@ -4,6 +4,7 @@ namespace App\Tests\Service;
 
 use App\DTO\PictureDTO;
 use App\Entity\Picture;
+use App\Service\I18nService;
 use App\Service\PictureService;
 use App\Service\RelationService;
 use App\Service\Shared\ImageUploadValidator;
@@ -33,6 +34,7 @@ final class PictureServiceTest extends TestCase
             $this->em,
             new ImageUploadValidator(),
             new PictureFileStorage(new Filesystem(), $this->uploadDirectory()),
+            $this->createMock(I18nService::class),
         );
     }
 

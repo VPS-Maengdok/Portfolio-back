@@ -12,6 +12,7 @@ use App\Serializer\EducationSerializer;
 use App\Serializer\ExperienceSerializer;
 use App\Serializer\LanguageSerializer;
 use App\Serializer\LinkSerializer;
+use App\Serializer\PictureSerializer;
 use App\Serializer\ProjectSerializer;
 use App\Serializer\SchoolSerializer;
 use App\Serializer\SkillSerializer;
@@ -38,7 +39,7 @@ final class CurriculumSerializerTest extends TestCase
             new ExperienceSerializer(new CompanySerializer($country), $skill, $technology),
             new LanguageSerializer(),
             $link,
-            new ProjectSerializer(new CompanySerializer($country), $school, new StatusSerializer(), $skill, $technology, new TagSerializer(), $link),
+            new ProjectSerializer(new CompanySerializer($country), $school, new StatusSerializer(), $skill, $technology, new TagSerializer(), $link, new PictureSerializer()),
             $skill,
             $technology,
             new WorkTypeSerializer(),

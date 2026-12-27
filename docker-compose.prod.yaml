@@ -9,6 +9,7 @@ services:
     environment:
       APP_ENV: prod
       APP_DEBUG: "0"
+      PUBLIC_UPLOADS_BASE_URL: https://back.maengdok.fr/uploads
       SYMFONY_TRUSTED_PROXIES: private_ranges
       SYMFONY_TRUSTED_HEADERS: x-forwarded-for,x-forwarded-proto,x-forwarded-host
     volumes:
