@@ -150,10 +150,13 @@ class PictureService
     {
         try {
             $this->em->flush();
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $exception) {
             $this->storage->delete($newPath);
 
-            throw new ConflictHttpException(self::ERROR_DUPLICATE);
+            throw match (true) {
+                str_contains($exception->getMessage(), 'uniq_picture_i18n_locale') => new ConflictHttpException('i18n.duplicate', $exception),
+                default => new ConflictHttpException(self::ERROR_DUPLICATE),
+            };
         } catch (\Throwable $exception) {
             $this->storage->delete($newPath);
 
