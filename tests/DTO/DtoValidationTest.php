@@ -3,6 +3,8 @@
 namespace App\Tests\DTO;
 
 use App\DTO\CompanyDTO;
+use App\DTO\I18n\LinkI18nDTO;
+use App\DTO\LinkDTO;
 use App\DTO\I18n\ProjectI18nDTO;
 use App\DTO\PictureDTO;
 use App\DTO\SchoolDTO;
@@ -105,6 +107,23 @@ final class DtoValidationTest extends KernelTestCase
 
         $dto->url = 'http://localhost';
         self::assertGreaterThan(0, count($this->validator()->validate($dto, null, self::CREATE)));
+    }
+
+    public function testLinkUrlsDefaultToNullAndAreOptional(): void
+    {
+        $i18n = new LinkI18nDTO();
+        $i18n->label = 'x';
+        $i18n->locale = 1;
+
+        $dto = new LinkDTO();
+        $dto->icon = 'github';
+        $dto->isProject = false;
+        $dto->i18n = [$i18n];
+
+        self::assertNull($dto->url);
+        self::assertNull($dto->repositoryUrl);
+        self::assertCount(0, $this->validator()->validate($dto, null, self::CREATE));
+        self::assertCount(0, $this->validator()->validate($dto, null, ['Default', 'update']));
     }
 
     public function testCompanyUrlIsOptionalAndDefaultsToNull(): void
