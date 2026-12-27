@@ -7,6 +7,7 @@ use App\Repository\PictureI18nRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: PictureI18nRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_picture_i18n_locale', columns: ['picture_id', 'locale_id'])]
 #[ORM\HasLifecycleCallbacks]
 class PictureI18n
 {
