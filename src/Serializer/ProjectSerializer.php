@@ -15,6 +15,7 @@ final class ProjectSerializer extends Serializer
         private readonly TechnologySerializer $technologySerializer,
         private readonly TagSerializer $tagSerializer,
         private readonly LinkSerializer $linkSerializer,
+        private readonly PictureSerializer $pictureSerializer,
     ) {}
 
     public function list(
@@ -57,7 +58,7 @@ final class ProjectSerializer extends Serializer
             'tag' => $project->getTag()
                 ? $this->tagSerializer->list($project->getTag()->toArray(), $localeId)
                 : [],
-            'picture' => $project->getPicture() ? PictureSerializer::list($project->getPicture()->toArray()) : [],
+            'picture' => $project->getPicture() ? $this->pictureSerializer->list($project->getPicture()->toArray(), $localeId) : [],
             'link' => $project->getLink()
                 ? $this->linkSerializer->list($project->getLink()->toArray(), $localeId)
                 : [],

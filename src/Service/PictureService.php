@@ -2,8 +2,11 @@
 
 namespace App\Service;
 
+use App\DTO\I18n\PictureI18nDTO;
 use App\DTO\PictureDTO;
+use App\Entity\Locale;
 use App\Entity\Picture;
+use App\Entity\PictureI18n;
 use App\Service\Shared\ImageUploadValidator;
 use App\Service\Shared\PictureFileStorage;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -20,6 +23,7 @@ class PictureService
         private readonly EntityManagerInterface $em,
         private readonly ImageUploadValidator   $imageValidator,
         private readonly PictureFileStorage     $storage,
+        private readonly I18nService            $i18nService,
     ) {}
 
     public function create(PictureDTO $dto, UploadedFile $file): Picture
@@ -32,6 +36,20 @@ class PictureService
         $newPath = $this->storeFile($picture, $file, $image, (int) $dto->project);
 
         $this->em->persist($picture);
+
+        try {
+            $this->i18nService->setCollectionOnCreate(
+                $picture,
+                $dto->i18n ?? [],
+                fn () => new PictureI18n(),
+                fn (PictureI18n $i18n, PictureI18nDTO $i18nDTO, Locale $locale) => $this->hydratePictureI18n($i18n, $i18nDTO, $locale)
+            );
+        } catch (\Throwable $exception) {
+            $this->storage->delete($newPath);
+
+            throw $exception;
+        }
+
         $this->flushOrDiscard($newPath);
 
         return $picture;
@@ -47,6 +65,14 @@ class PictureService
         $newPath = null;
         if ($file) {
             $newPath = $this->storeFile($picture, $file, $image, (int) $dto->project);
+        }
+
+        try {
+            $this->upsertTranslations($picture, $dto->i18n ?? []);
+        } catch (\Throwable $exception) {
+            $this->storage->delete($newPath);
+
+            throw $exception;
         }
 
         $this->flushOrDiscard($newPath);
@@ -66,6 +92,41 @@ class PictureService
         $this->em->flush();
 
         $this->storage->delete($path);
+    }
+
+    private function upsertTranslations(Picture $picture, array $translations): void
+    {
+        $new = [];
+
+        foreach ($translations as $translation) {
+            $existing = null;
+            foreach ($picture->getI18n() as $candidate) {
+                if ($candidate->getLocale()?->getId() === $translation->locale) {
+                    $existing = $candidate;
+                    break;
+                }
+            }
+
+            if ($existing !== null) {
+                $existing->setAlt($translation->alt);
+            } else {
+                $new[] = $translation;
+            }
+        }
+
+        $this->i18nService->setCollectionOnCreate(
+            $picture,
+            $new,
+            fn () => new PictureI18n(),
+            fn (PictureI18n $i18n, PictureI18nDTO $i18nDTO, Locale $locale) => $this->hydratePictureI18n($i18n, $i18nDTO, $locale)
+        );
+    }
+
+    private function hydratePictureI18n(PictureI18n $i18n, PictureI18nDTO $dto, Locale $locale): PictureI18n
+    {
+        return $i18n
+            ->setAlt($dto->alt)
+            ->setLocale($locale);
     }
 
     private function storeFile(Picture $picture, UploadedFile $file, array $image, int $projectId): string
@@ -89,10 +150,13 @@ class PictureService
     {
         try {
             $this->em->flush();
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $exception) {
             $this->storage->delete($newPath);
 
-            throw new ConflictHttpException(self::ERROR_DUPLICATE);
+            throw match (true) {
+                str_contains($exception->getMessage(), 'uniq_picture_i18n_locale') => new ConflictHttpException('i18n.duplicate', $exception),
+                default => new ConflictHttpException(self::ERROR_DUPLICATE),
+            };
         } catch (\Throwable $exception) {
             $this->storage->delete($newPath);
 

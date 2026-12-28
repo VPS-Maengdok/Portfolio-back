@@ -1,5 +1,7 @@
 parameters:
+    env(PUBLIC_UPLOADS_BASE_URL): 'http://localhost:8000/uploads'
     app.upload_dir: '%kernel.project_dir%/public/uploads'
+    app.public_uploads_base_url: '%env(PUBLIC_UPLOADS_BASE_URL)%'
     app.access_token_ttl: 'P30D'
     app.quote_mail_sender: 'axel@maengdok.fr'
 
