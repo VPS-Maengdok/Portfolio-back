@@ -52,7 +52,14 @@ with an error in any other environment), an example project (`isExample`, fr/en/
 with three generated 1600x1000 screenshots and their fr/en/ko `alt`. No HTTP call, no
 token, no user.
 
-- Idempotent: an existing example project is left untouched and reported.
+- Idempotent: a complete example project is left untouched and reported. Complete means
+  the expected number of pictures (3, 1 or 0), fr/en/ko translations on the project and
+  fr/en/ko `alt` on every picture, and every picture file present on disk.
+- An incomplete example project (for example left without picture by an older failed run)
+  is reported with what is missing and the command exits with a non-zero code, changing
+  nothing. `--repair` deletes only the incomplete example projects (database, pictures,
+  files, `projects/<id>` folder) and recreates them; complete and non example projects
+  are never touched.
 - `--reset` deletes the example projects, their pictures and their files, then recreates them.
 - `--without-gallery` also creates a second example project with no picture.
 - `--single-image` also creates a third example project with exactly one picture
