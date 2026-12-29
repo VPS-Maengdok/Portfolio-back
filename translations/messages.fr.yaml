@@ -51,6 +51,8 @@ command:
         created: "Projet exemple %slug% créé (id %id%) avec %count% image(s)."
         deleted: "Projet exemple %id% supprimé."
         failed: "La création ou la suppression du projet exemple %slug% a échoué, rien n'a été conservé : %message%"
+        option_count: "Crée aussi N projets exemple (1 à 50) pour remplir la liste, un sur cinq avec une image."
+        invalid_count: "L'option --count doit être un entier compris entre 1 et %max%."
         option_repair: "Supprime puis recrée les projets exemple incomplets, sans toucher aux projets complets."
         incomplete: "Le projet exemple %slug% (id %id%) est incomplet : %details%. Relancez la commande avec --repair, ou avec --reset pour tout recréer."
         missing_i18n: "traductions manquantes (%locales%)"

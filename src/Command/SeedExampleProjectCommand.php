@@ -8,6 +8,8 @@ use App\Entity\PictureI18n;
 use App\Entity\Project;
 use App\Entity\ProjectI18n;
 use App\Entity\Status;
+use App\Entity\Tag;
+use App\Entity\Technology;
 use App\Service\Shared\ImageUploadValidator;
 use App\Service\Shared\PictureFileStorage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -148,6 +150,55 @@ class SeedExampleProjectCommand extends Command
         'ko' => '예시 스크린샷 %d',
     ];
 
+    private const SERIES_MAX = 50;
+    private const SERIES_LONG_TITLE_INDEX = 4;
+    private const SERIES_NO_KOREAN_INDEX = 6;
+    private const SERIES_IMAGE_EVERY = 5;
+    private const SERIES_SLUGS = [
+        'fr' => 'projet-exemple-liste-%s',
+        'en' => 'example-list-%s',
+        'ko' => '예시-목록-%s',
+    ];
+    private const SERIES_LABELS = [
+        'fr' => 'Projet exemple liste %s',
+        'en' => 'Example list project %s',
+        'ko' => '예시 목록 프로젝트 %s',
+    ];
+    private const SERIES_LONG_LABELS = [
+        'fr' => 'Projet exemple liste %s avec un titre exemple volontairement très long afin de tester le retour à la ligne et la troncature dans la grille',
+        'en' => 'Example list project %s with a deliberately very long example title to test line wrapping and truncation in the grid',
+        'ko' => '예시 목록 프로젝트 %s: 그리드에서 줄바꿈과 말줄임 처리가 올바르게 동작하는지 확인하기 위해 일부러 매우 길게 만든 예시 프로젝트 제목입니다',
+    ];
+    private const SERIES_TEXTS = [
+        'fr' => [
+            'description' => 'Projet exemple %s destiné à remplir la liste des projets.',
+            'shortDescription' => 'Projet exemple de liste %s.',
+            'cvDescription' => 'Projet exemple fictif %s pour les tests de liste.',
+            'problem' => 'Exemple : tester l’affichage d’une longue liste de projets.',
+            'solution' => 'Exemple : générer des projets fictifs variés.',
+            'result' => 'Exemple : la liste et la grille se remplissent.',
+            'role' => 'Développeur exemple',
+        ],
+        'en' => [
+            'description' => 'Example project %s meant to fill the project list.',
+            'shortDescription' => 'Example list project %s.',
+            'cvDescription' => 'Fictional example project %s for list testing.',
+            'problem' => 'Example: test how a long list of projects is displayed.',
+            'solution' => 'Example: generate varied fictional projects.',
+            'result' => 'Example: the list and the grid get filled.',
+            'role' => 'Example developer',
+        ],
+        'ko' => [
+            'description' => '프로젝트 목록을 채우기 위한 예시 프로젝트 %s입니다.',
+            'shortDescription' => '목록용 예시 프로젝트 %s입니다.',
+            'cvDescription' => '목록 테스트를 위한 가상의 예시 프로젝트 %s입니다.',
+            'problem' => '예시: 긴 프로젝트 목록의 표시를 테스트합니다.',
+            'solution' => '예시: 다양한 가상의 프로젝트를 생성합니다.',
+            'result' => '예시: 목록과 그리드가 채워집니다.',
+            'role' => '예시 개발자',
+        ],
+    ];
+
     private const PALETTE = [[200, 60, 60], [60, 160, 90], [60, 90, 200]];
 
     public function __construct(
@@ -171,7 +222,8 @@ class SeedExampleProjectCommand extends Command
             ->addOption('reset', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_reset'))
             ->addOption('without-gallery', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_without_gallery'))
             ->addOption('single-image', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_single_image'))
-            ->addOption('repair', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_repair'));
+            ->addOption('repair', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_repair'))
+            ->addOption('count', null, InputOption::VALUE_REQUIRED, $this->translator->trans('command.seed_example_project.option_count'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -193,12 +245,31 @@ class SeedExampleProjectCommand extends Command
             return Command::FAILURE;
         }
 
-        $definitions = [[self::GALLERY_PROJECT, self::IMAGE_COUNT, self::GALLERY_PICTURE_SLUG_PREFIX]];
+        $count = 0;
+        if ($input->getOption('count') !== null) {
+            $count = filter_var($input->getOption('count'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::SERIES_MAX]]);
+            if ($count === false) {
+                $io->error($this->translator->trans('command.seed_example_project.invalid_count', ['%max%' => self::SERIES_MAX]));
+
+                return Command::FAILURE;
+            }
+        }
+
+        $definitions = [[self::GALLERY_PROJECT, self::IMAGE_COUNT, self::GALLERY_PICTURE_SLUG_PREFIX, []]];
         if ($input->getOption('without-gallery')) {
-            $definitions[] = [self::BARE_PROJECT, 0, self::GALLERY_PICTURE_SLUG_PREFIX];
+            $definitions[] = [self::BARE_PROJECT, 0, self::GALLERY_PICTURE_SLUG_PREFIX, []];
         }
         if ($input->getOption('single-image')) {
-            $definitions[] = [self::SINGLE_IMAGE_PROJECT, 1, self::SINGLE_IMAGE_PICTURE_SLUG_PREFIX];
+            $definitions[] = [self::SINGLE_IMAGE_PROJECT, 1, self::SINGLE_IMAGE_PICTURE_SLUG_PREFIX, []];
+        }
+        if ($count > 0) {
+            $statuses = $this->em->getRepository(Status::class)->findBy([], ['id' => 'ASC']);
+            $tags = $this->em->getRepository(Tag::class)->findBy([], ['id' => 'ASC'], 20);
+            $technologies = $this->em->getRepository(Technology::class)->findBy([], ['id' => 'ASC'], 20);
+
+            for ($number = 1; $number <= $count; ++$number) {
+                $definitions[] = $this->seriesDefinition($number, $statuses, $tags, $technologies);
+            }
         }
 
         $current = null;
@@ -215,13 +286,19 @@ class SeedExampleProjectCommand extends Command
                         $io->writeln($this->translator->trans('command.seed_example_project.deleted', ['%id%' => $id]));
                     }
                 }
+
+                foreach ($this->seriesProjects() as $seriesProject) {
+                    $id = $seriesProject->getId();
+                    $this->purge($seriesProject);
+                    $io->writeln($this->translator->trans('command.seed_example_project.deleted', ['%id%' => $id]));
+                }
             }
 
-            foreach ($definitions as [$translations, $imageCount, $slugPrefix]) {
+            foreach ($definitions as [$translations, $imageCount, $slugPrefix, $extra]) {
                 $current = $translations['en']['slug'];
                 $existing = $this->findProject($translations);
                 if ($existing !== null) {
-                    $missing = $this->missing($existing, $imageCount);
+                    $missing = $this->missing($existing, $imageCount, array_keys($translations));
 
                     if ($missing === []) {
                         $io->warning($this->translator->trans('command.seed_example_project.exists', [
@@ -248,7 +325,7 @@ class SeedExampleProjectCommand extends Command
                     $io->writeln($this->translator->trans('command.seed_example_project.deleted', ['%id%' => $id]));
                 }
 
-                $project = $this->createProject($translations, $locales, $status, $imageCount, $slugPrefix);
+                $project = $this->createProject($translations, $locales, $extra['status'] ?? $status, $imageCount, $slugPrefix, $extra);
                 $io->success($this->translator->trans('command.seed_example_project.created', [
                     '%slug%' => $current,
                     '%id%' => $project->getId(),
@@ -267,13 +344,13 @@ class SeedExampleProjectCommand extends Command
         return $incomplete ? Command::FAILURE : Command::SUCCESS;
     }
 
-    private function missing(Project $project, int $expectedImages): array
+    private function missing(Project $project, int $expectedImages, array $projectCodes): array
     {
         $problems = [];
         $codes = array_keys(self::ALTS);
 
         $present = array_map(static fn (ProjectI18n $i18n): ?string => $i18n->getLocale()?->getShortened(), $project->getI18n()->toArray());
-        $absent = array_diff($codes, $present);
+        $absent = array_diff($projectCodes, $present);
         if ($absent !== []) {
             $problems[] = $this->translator->trans('command.seed_example_project.missing_i18n', ['%locales%' => implode(', ', $absent)]);
         }
@@ -319,6 +396,89 @@ class SeedExampleProjectCommand extends Command
         return $locales;
     }
 
+    private function seriesDefinition(int $number, array $statuses, array $tags, array $technologies): array
+    {
+        $suffix = sprintf('%02d', $number);
+        $withCaseStudy = $number % 2 === 0;
+        $withoutShort = $number % 3 === 0;
+        $translations = [];
+
+        foreach (self::SERIES_SLUGS as $code => $slug) {
+            if ($number === self::SERIES_NO_KOREAN_INDEX && $code === 'ko') {
+                continue;
+            }
+
+            $texts = self::SERIES_TEXTS[$code];
+            $labels = $number === self::SERIES_LONG_TITLE_INDEX ? self::SERIES_LONG_LABELS : self::SERIES_LABELS;
+            $values = [
+                'label' => sprintf($labels[$code], $suffix),
+                'slug' => sprintf($slug, $suffix),
+                'description' => sprintf($texts['description'], $suffix),
+                'cvDescription' => sprintf($texts['cvDescription'], $suffix),
+            ];
+
+            if (!$withoutShort) {
+                $values['shortDescription'] = sprintf($texts['shortDescription'], $suffix);
+            }
+
+            if ($withCaseStudy) {
+                $values += array_intersect_key($texts, array_flip(['problem', 'solution', 'result', 'role']));
+            }
+
+            $translations[$code] = $values;
+        }
+
+        $extra = [
+            'date' => (new \DateTimeImmutable(self::CREATION_DATE))->modify(sprintf('-%d days', $number * 17)),
+            'weeks' => $withCaseStudy ? 2 + $number % 10 : null,
+            'tags' => $this->rotate($tags, $number),
+            'technologies' => $this->rotate($technologies, $number),
+        ];
+
+        if ($statuses !== []) {
+            $extra['status'] = $statuses[($number - 1) % count($statuses)];
+        }
+
+        $imageCount = $number % self::SERIES_IMAGE_EVERY === 0 ? 1 : 0;
+
+        return [$translations, $imageCount, 'example-list-' . $suffix . '-capture-', $extra];
+    }
+
+    private function rotate(array $items, int $number): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $selected = [];
+        $size = min(count($items), 1 + $number % 3);
+        for ($offset = 0; $offset < $size; ++$offset) {
+            $selected[] = $items[($number + $offset) % count($items)];
+        }
+
+        return $selected;
+    }
+
+    private function seriesProjects(): array
+    {
+        $slugs = [];
+        for ($number = 1; $number <= self::SERIES_MAX; ++$number) {
+            foreach (self::SERIES_SLUGS as $slug) {
+                $slugs[] = sprintf($slug, sprintf('%02d', $number));
+            }
+        }
+
+        return $this->em->createQueryBuilder()
+            ->select('DISTINCT p')
+            ->from(Project::class, 'p')
+            ->innerJoin('p.i18n', 'i')
+            ->where('p.isExample = true')
+            ->andWhere('i.slug IN (:slugs)')
+            ->setParameter('slugs', $slugs)
+            ->getQuery()
+            ->getResult();
+    }
+
     private function findProject(array $translations): ?Project
     {
         foreach ($translations as $values) {
@@ -331,14 +491,22 @@ class SeedExampleProjectCommand extends Command
         return null;
     }
 
-    private function createProject(array $translations, array $locales, Status $status, int $imageCount, string $slugPrefix): Project
+    private function createProject(array $translations, array $locales, Status $status, int $imageCount, string $slugPrefix, array $extra = []): Project
     {
         $project = (new Project())
             ->setIsHidden(false)
             ->setIsExample(true)
             ->setStatus($status)
-            ->setCreationDate(new \DateTimeImmutable(self::CREATION_DATE))
-            ->setDurationWeeks(self::DURATION_WEEKS);
+            ->setCreationDate($extra['date'] ?? new \DateTimeImmutable(self::CREATION_DATE))
+            ->setDurationWeeks(array_key_exists('weeks', $extra) ? $extra['weeks'] : self::DURATION_WEEKS);
+
+        foreach ($extra['tags'] ?? [] as $tag) {
+            $project->addTag($tag);
+        }
+
+        foreach ($extra['technologies'] ?? [] as $technology) {
+            $project->addTechnology($technology);
+        }
 
         foreach ($translations as $code => $values) {
             $project->addI18n(
@@ -346,12 +514,12 @@ class SeedExampleProjectCommand extends Command
                     ->setLabel($values['label'])
                     ->setSlug($values['slug'])
                     ->setDescription($values['description'])
-                    ->setShortDescription($values['shortDescription'])
+                    ->setShortDescription($values['shortDescription'] ?? null)
                     ->setCvDescription($values['cvDescription'])
-                    ->setProblem($values['problem'])
-                    ->setSolution($values['solution'])
-                    ->setResult($values['result'])
-                    ->setRole($values['role'])
+                    ->setProblem($values['problem'] ?? null)
+                    ->setSolution($values['solution'] ?? null)
+                    ->setResult($values['result'] ?? null)
+                    ->setRole($values['role'] ?? null)
                     ->setLocale($locales[$code])
             );
         }

@@ -51,6 +51,8 @@ command:
         created: "Example project %slug% created (id %id%) with %count% picture(s)."
         deleted: "Example project %id% deleted."
         failed: "Creating or deleting the example project %slug% failed, nothing was kept: %message%"
+        option_count: "Also create N example projects (1 to 50) to fill the project list, one in five with a picture."
+        invalid_count: "The --count option must be an integer between 1 and %max%."
         option_repair: "Delete and recreate the example projects that are incomplete, leaving the complete ones untouched."
         incomplete: "The example project %slug% (id %id%) is incomplete: %details%. Run the command again with --repair, or with --reset to recreate everything."
         missing_i18n: "missing translations (%locales%)"
