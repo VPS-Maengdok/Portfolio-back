@@ -268,6 +268,85 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
         self::assertStringContainsString($this->flat($path), $this->flat($tester->getDisplay()));
     }
 
+    public function testCountCreatesAVariedSeriesOfProjects(): void
+    {
+        $tester = $this->runCommand(['--count' => '10']);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertSame(11, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertSame(10, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(DISTINCT p.creation_date) FROM project p JOIN project_i18n i ON i.project_id = p.id WHERE i.slug LIKE ?', ['example-list-%']));
+
+        foreach (range(1, 10) as $number) {
+            $project = $this->seriesProject(sprintf('example-list-%02d', $number));
+            self::assertNotNull($project);
+            self::assertTrue($project->isExample());
+            self::assertCount($number === 6 ? 2 : 3, $project->getI18n());
+            self::assertCount($number % 5 === 0 ? 1 : 0, $project->getPicture());
+
+            foreach ($project->getI18n() as $i18n) {
+                self::assertSame($number % 3 === 0, $i18n->getShortDescription() === null);
+                self::assertSame($number % 2 === 0, $i18n->getProblem() !== null);
+                self::assertSame($number === 4, mb_strlen($i18n->getLabel()) > 80);
+            }
+
+            foreach ($project->getPicture() as $picture) {
+                self::assertFileExists($this->uploadDir() . '/' . $picture->getPath());
+            }
+        }
+    }
+
+    public function testCountIsIdempotentAndCanBeExtended(): void
+    {
+        $this->runCommand(['--count' => '10']);
+        $first = $this->seriesProject('example-list-01')->getId();
+        $this->em->clear();
+
+        $again = $this->runCommand(['--count' => '10']);
+
+        self::assertSame(Command::SUCCESS, $again->getStatusCode());
+        self::assertSame(11, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertSame($first, $this->seriesProject('example-list-01')->getId());
+
+        $extended = $this->runCommand(['--count' => '12']);
+
+        self::assertSame(Command::SUCCESS, $extended->getStatusCode());
+        self::assertSame(13, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertSame($first, $this->seriesProject('example-list-01')->getId());
+    }
+
+    public function testResetRemovesTheSeriesWithItsFilesAndKeepsRealProjects(): void
+    {
+        $real = $this->createProject('Real project', 'real-project', 'fr', 'en', 'ko');
+        $realId = $real->getId();
+        $this->em->clear();
+
+        $this->runCommand(['--count' => '10']);
+        $withImage = $this->seriesProject('example-list-05');
+        $withImageId = $withImage->getId();
+        $path = $withImage->getPicture()->first()->getPath();
+        $this->em->clear();
+
+        $tester = $this->runCommand(['--reset' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertNull($this->seriesProject('example-list-05'));
+        self::assertFileDoesNotExist($this->uploadDir() . '/' . $path);
+        self::assertDirectoryDoesNotExist($this->uploadDir() . '/projects/' . $withImageId);
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertNotNull($this->em->getRepository(Project::class)->find($realId));
+    }
+
+    public function testInvalidCountIsRejected(): void
+    {
+        foreach (['0', '51', 'abc'] as $value) {
+            $tester = $this->runCommand(['--count' => $value]);
+
+            self::assertNotSame(Command::SUCCESS, $tester->getStatusCode());
+        }
+
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+    }
+
     public function testItRefusesToRunInProduction(): void
     {
         $container = static::getContainer();
@@ -295,6 +374,11 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
         $tester->execute($input);
 
         return $tester;
+    }
+
+    private function seriesProject(string $slug): ?Project
+    {
+        return $this->em->getRepository(ProjectI18n::class)->findOneBy(['slug' => $slug])?->getProject();
     }
 
     private function flat(string $text): string
