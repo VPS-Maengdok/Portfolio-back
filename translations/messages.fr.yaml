@@ -40,6 +40,15 @@ command:
     access_token_purge:
         description: "Supprime les jetons d'accès d'administration expirés."
         done: "Jetons expirés supprimés : %count%."
+    seed_example_project:
+        description: "Crée un projet exemple avec une galerie de captures générées (dev et test uniquement)."
+        option_reset: "Supprime les projets exemple, leurs images et leurs fichiers, puis les recrée."
+        option_without_gallery: "Crée aussi un projet exemple sans aucune image."
+        forbidden: "Cette commande n'est disponible que dans les environnements dev et test (actuel : %env%)."
+        missing_reference_data: "Les langues (fr, en, ko) et au moins un statut doivent exister. Lancez d'abord les migrations."
+        exists: "Le projet exemple %slug% existe déjà (id %id%). Rien n'a été modifié, utilisez --reset pour le recréer."
+        created: "Projet exemple %slug% créé (id %id%) avec %count% image(s)."
+        deleted: "Projet exemple %id% supprimé."
 service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
 quote:

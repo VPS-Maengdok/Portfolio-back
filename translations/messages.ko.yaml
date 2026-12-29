@@ -40,6 +40,15 @@ command:
     access_token_purge:
         description: "만료된 관리자 액세스 토큰을 삭제합니다."
         done: "삭제된 만료 토큰 수: %count%."
+    seed_example_project:
+        description: "생성된 스크린샷 갤러리가 있는 예시 프로젝트를 만듭니다 (dev 및 test 환경 전용)."
+        option_reset: "예시 프로젝트와 이미지, 파일을 삭제한 뒤 다시 만듭니다."
+        option_without_gallery: "이미지가 없는 예시 프로젝트도 함께 만듭니다."
+        forbidden: "이 명령은 dev 및 test 환경에서만 사용할 수 있습니다 (현재: %env%)."
+        missing_reference_data: "언어(fr, en, ko)와 상태가 최소 하나 있어야 합니다. 먼저 마이그레이션을 실행하세요."
+        exists: "예시 프로젝트 %slug%이(가) 이미 존재합니다 (id %id%). 변경된 내용이 없습니다. 다시 만들려면 --reset을 사용하세요."
+        created: "예시 프로젝트 %slug%을(를) 만들었습니다 (id %id%, 이미지 %count%개)."
+        deleted: "예시 프로젝트 %id%을(를) 삭제했습니다."
 service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:
