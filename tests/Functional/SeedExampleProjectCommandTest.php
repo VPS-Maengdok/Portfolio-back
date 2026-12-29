@@ -213,6 +213,61 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
         self::assertSame(3, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
     }
 
+    public function testIncompleteProjectIsDetectedThenRepaired(): void
+    {
+        $this->runCommand(['--single-image' => true]);
+        $gallery = $this->galleryProject();
+        $galleryId = $gallery->getId();
+        $galleryPaths = array_map(static fn (Picture $picture): string => $picture->getPath(), $gallery->getPicture()->toArray());
+        $brokenId = $this->singleImageProject()->getId();
+        $this->em->getConnection()->executeStatement('DELETE FROM picture WHERE project_id = ?', [$brokenId]);
+        $this->em->clear();
+
+        $detected = $this->runCommand(['--single-image' => true]);
+
+        self::assertNotSame(Command::SUCCESS, $detected->getStatusCode());
+        self::assertStringContainsString('example-project-single-image', $this->flat($detected->getDisplay()));
+        self::assertStringContainsString('--repair', $this->flat($detected->getDisplay()));
+        self::assertSame($brokenId, $this->singleImageProject()->getId());
+        self::assertCount(0, $this->singleImageProject()->getPicture());
+        $this->em->clear();
+
+        $repaired = $this->runCommand(['--single-image' => true, '--repair' => true]);
+
+        self::assertSame(Command::SUCCESS, $repaired->getStatusCode());
+        $this->em->clear();
+        $single = $this->singleImageProject();
+        self::assertNotSame($brokenId, $single->getId());
+        self::assertCount(1, $single->getPicture());
+        self::assertCount(3, $single->getPicture()->first()->getI18n());
+        self::assertFileExists($this->uploadDir() . '/' . $single->getPicture()->first()->getPath());
+        self::assertSame($galleryId, $this->galleryProject()->getId());
+        self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+
+        foreach ($galleryPaths as $path) {
+            self::assertFileExists($this->uploadDir() . '/' . $path);
+        }
+
+        $again = $this->runCommand(['--single-image' => true]);
+
+        self::assertSame(Command::SUCCESS, $again->getStatusCode());
+        self::assertSame($single->getId(), $this->singleImageProject()->getId());
+    }
+
+    public function testMissingFileMakesTheProjectIncomplete(): void
+    {
+        $this->runCommand();
+        $gallery = $this->galleryProject();
+        $path = $gallery->getPicture()->first()->getPath();
+        unlink($this->uploadDir() . '/' . $path);
+        $this->em->clear();
+
+        $tester = $this->runCommand();
+
+        self::assertNotSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString($this->flat($path), $this->flat($tester->getDisplay()));
+    }
+
     public function testItRefusesToRunInProduction(): void
     {
         $container = static::getContainer();
@@ -240,6 +295,11 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
         $tester->execute($input);
 
         return $tester;
+    }
+
+    private function flat(string $text): string
+    {
+        return preg_replace('/[\s!]+/', '', $text);
     }
 
     private function galleryProject(): ?Project
