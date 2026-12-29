@@ -44,6 +44,7 @@ command:
         description: "Crée un projet exemple avec une galerie de captures générées (dev et test uniquement)."
         option_reset: "Supprime les projets exemple, leurs images et leurs fichiers, puis les recrée."
         option_without_gallery: "Crée aussi un projet exemple sans aucune image."
+        option_single_image: "Crée aussi un projet exemple avec exactement une image."
         forbidden: "Cette commande n'est disponible que dans les environnements dev et test (actuel : %env%)."
         missing_reference_data: "Les langues (fr, en, ko) et au moins un statut doivent exister. Lancez d'abord les migrations."
         exists: "Le projet exemple %slug% existe déjà (id %id%). Rien n'a été modifié, utilisez --reset pour le recréer."

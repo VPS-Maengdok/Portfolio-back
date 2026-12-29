@@ -44,6 +44,7 @@ command:
         description: "Create an example project with a gallery of generated screenshots (dev and test only)."
         option_reset: "Delete the example projects, their pictures and their files, then create them again."
         option_without_gallery: "Also create an example project without any picture."
+        option_single_image: "Also create an example project with exactly one picture."
         forbidden: "This command is only available in the dev and test environments (current: %env%)."
         missing_reference_data: "The locales (fr, en, ko) and at least one status must exist. Run the migrations first."
         exists: "The example project %slug% already exists (id %id%). Nothing was changed, use --reset to recreate it."

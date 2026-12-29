@@ -29,7 +29,8 @@ class SeedExampleProjectCommand extends Command
     private const IMAGE_WIDTH = 1600;
     private const IMAGE_HEIGHT = 1000;
     private const IMAGE_COUNT = 3;
-    private const PICTURE_SLUG_PREFIX = 'example-project-capture-';
+    private const GALLERY_PICTURE_SLUG_PREFIX = 'example-project-capture-';
+    private const SINGLE_IMAGE_PICTURE_SLUG_PREFIX = 'example-project-single-image-capture-';
     private const CREATION_DATE = '2025-01-15';
     private const DURATION_WEEKS = 6;
 
@@ -105,6 +106,42 @@ class SeedExampleProjectCommand extends Command
         ],
     ];
 
+    private const SINGLE_IMAGE_PROJECT = [
+        'fr' => [
+            'label' => 'Projet exemple image unique',
+            'slug' => 'projet-exemple-image-unique',
+            'description' => 'Ceci est un projet exemple avec une seule capture, pour voir le rendu d’une galerie d’une image.',
+            'shortDescription' => 'Projet exemple avec une seule capture.',
+            'cvDescription' => 'Projet exemple fictif avec une image unique.',
+            'problem' => 'Exemple : vérifier le rendu d’une galerie ne contenant qu’une image.',
+            'solution' => 'Exemple : une seule capture fictive générée automatiquement est rattachée au projet.',
+            'result' => 'Exemple : la section galerie s’affiche avec une seule capture.',
+            'role' => 'Développeur exemple',
+        ],
+        'en' => [
+            'label' => 'Example project single image',
+            'slug' => 'example-project-single-image',
+            'description' => 'This is an example project with a single screenshot, to see how a one-image gallery is rendered.',
+            'shortDescription' => 'Example project with a single screenshot.',
+            'cvDescription' => 'Fictional example project with a single image.',
+            'problem' => 'Example: check how a gallery containing only one image is rendered.',
+            'solution' => 'Example: a single fictional screenshot generated automatically is attached to the project.',
+            'result' => 'Example: the gallery section shows a single screenshot.',
+            'role' => 'Example developer',
+        ],
+        'ko' => [
+            'label' => '이미지 하나인 예시 프로젝트',
+            'slug' => '이미지-하나인-예시-프로젝트',
+            'description' => '이미지가 한 장뿐인 갤러리가 어떻게 표시되는지 확인하기 위한 예시 프로젝트입니다.',
+            'shortDescription' => '스크린샷이 한 장뿐인 예시 프로젝트입니다.',
+            'cvDescription' => '이미지가 한 장뿐인 가상의 예시 프로젝트입니다.',
+            'problem' => '예시: 이미지가 한 장뿐인 갤러리의 표시를 확인합니다.',
+            'solution' => '예시: 자동으로 생성된 가상의 스크린샷 한 장을 프로젝트에 연결합니다.',
+            'result' => '예시: 갤러리 섹션에 스크린샷 한 장이 표시됩니다.',
+            'role' => '예시 개발자',
+        ],
+    ];
+
     private const ALTS = [
         'fr' => 'Capture d’écran exemple %d',
         'en' => 'Example screenshot %d',
@@ -132,7 +169,8 @@ class SeedExampleProjectCommand extends Command
         $this
             ->setDescription($this->translator->trans('command.seed_example_project.description'))
             ->addOption('reset', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_reset'))
-            ->addOption('without-gallery', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_without_gallery'));
+            ->addOption('without-gallery', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_without_gallery'))
+            ->addOption('single-image', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_single_image'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -154,13 +192,16 @@ class SeedExampleProjectCommand extends Command
             return Command::FAILURE;
         }
 
-        $definitions = [[self::GALLERY_PROJECT, true]];
+        $definitions = [[self::GALLERY_PROJECT, self::IMAGE_COUNT, self::GALLERY_PICTURE_SLUG_PREFIX]];
         if ($input->getOption('without-gallery')) {
-            $definitions[] = [self::BARE_PROJECT, false];
+            $definitions[] = [self::BARE_PROJECT, 0, self::GALLERY_PICTURE_SLUG_PREFIX];
+        }
+        if ($input->getOption('single-image')) {
+            $definitions[] = [self::SINGLE_IMAGE_PROJECT, 1, self::SINGLE_IMAGE_PICTURE_SLUG_PREFIX];
         }
 
         if ($input->getOption('reset')) {
-            foreach ([self::GALLERY_PROJECT, self::BARE_PROJECT] as $translations) {
+            foreach ([self::GALLERY_PROJECT, self::BARE_PROJECT, self::SINGLE_IMAGE_PROJECT] as $translations) {
                 $existing = $this->findProject($translations);
                 if ($existing !== null) {
                     $id = $existing->getId();
@@ -170,7 +211,7 @@ class SeedExampleProjectCommand extends Command
             }
         }
 
-        foreach ($definitions as [$translations, $withGallery]) {
+        foreach ($definitions as [$translations, $imageCount, $slugPrefix]) {
             $existing = $this->findProject($translations);
             if ($existing !== null) {
                 $io->warning($this->translator->trans('command.seed_example_project.exists', [
@@ -181,7 +222,7 @@ class SeedExampleProjectCommand extends Command
                 continue;
             }
 
-            $project = $this->createProject($translations, $locales, $status, $withGallery);
+            $project = $this->createProject($translations, $locales, $status, $imageCount, $slugPrefix);
             $io->success($this->translator->trans('command.seed_example_project.created', [
                 '%slug%' => $translations['en']['slug'],
                 '%id%' => $project->getId(),
@@ -219,7 +260,7 @@ class SeedExampleProjectCommand extends Command
         return null;
     }
 
-    private function createProject(array $translations, array $locales, Status $status, bool $withGallery): Project
+    private function createProject(array $translations, array $locales, Status $status, int $imageCount, string $slugPrefix): Project
     {
         $project = (new Project())
             ->setIsHidden(false)
@@ -247,13 +288,13 @@ class SeedExampleProjectCommand extends Command
         $this->em->persist($project);
         $this->em->flush();
 
-        if (!$withGallery) {
+        if ($imageCount === 0) {
             return $project;
         }
 
         try {
-            for ($index = 1; $index <= self::IMAGE_COUNT; ++$index) {
-                $this->createPicture($project, $locales, $index);
+            for ($index = 1; $index <= $imageCount; ++$index) {
+                $this->createPicture($project, $locales, $index, $slugPrefix);
             }
         } catch (\Throwable $exception) {
             $this->purge($project);
@@ -264,7 +305,7 @@ class SeedExampleProjectCommand extends Command
         return $project;
     }
 
-    private function createPicture(Project $project, array $locales, int $index): void
+    private function createPicture(Project $project, array $locales, int $index, string $slugPrefix): void
     {
         $file = $this->generateImage($index);
         $image = $this->imageValidator->validate($file);
@@ -272,7 +313,7 @@ class SeedExampleProjectCommand extends Command
         $path = $this->storage->store($file, (int) $project->getId(), $image['extension']);
 
         $picture = (new Picture())
-            ->setSlug(self::PICTURE_SLUG_PREFIX . $index)
+            ->setSlug($slugPrefix . $index)
             ->setLabel(basename($path))
             ->setPath($path)
             ->setBytesSize($image['size'])
