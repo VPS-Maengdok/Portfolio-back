@@ -186,6 +186,33 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
         self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
     }
 
+    public function testSingleImageIsCreatedAfterTheGalleryProjectAlreadyExists(): void
+    {
+        $this->runCommand();
+        $gallery = $this->galleryProject();
+        $galleryId = $gallery->getId();
+        $galleryPaths = array_map(static fn (Picture $picture): string => $picture->getPath(), $gallery->getPicture()->toArray());
+        $this->em->clear();
+
+        $tester = $this->runCommand(['--single-image' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString((string) $galleryId, $tester->getDisplay());
+        self::assertNotNull($this->singleImageProject());
+        self::assertSame($galleryId, $this->galleryProject()->getId());
+        self::assertSame(4, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM picture WHERE project_id IN (SELECT id FROM project WHERE is_example = true)'));
+        self::assertSame(4, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(DISTINCT sha256) FROM picture WHERE project_id IN (SELECT id FROM project WHERE is_example = true)'));
+
+        foreach ($galleryPaths as $path) {
+            self::assertFileExists($this->uploadDir() . '/' . $path);
+        }
+
+        $third = $this->runCommand(['--single-image' => true, '--without-gallery' => true]);
+
+        self::assertSame(Command::SUCCESS, $third->getStatusCode());
+        self::assertSame(3, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+    }
+
     public function testItRefusesToRunInProduction(): void
     {
         $container = static::getContainer();
