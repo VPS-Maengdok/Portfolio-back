@@ -51,6 +51,12 @@ command:
         created: "Example project %slug% created (id %id%) with %count% picture(s)."
         deleted: "Example project %id% deleted."
         failed: "Creating or deleting the example project %slug% failed, nothing was kept: %message%"
+        option_repair: "Delete and recreate the example projects that are incomplete, leaving the complete ones untouched."
+        incomplete: "The example project %slug% (id %id%) is incomplete: %details%. Run the command again with --repair, or with --reset to recreate everything."
+        missing_i18n: "missing translations (%locales%)"
+        missing_pictures: "%actual% picture(s) instead of %expected%"
+        missing_alt: "picture %picture% has no alt text for %locales%"
+        missing_file: "file missing on disk (%path%)"
 service_option:
     duplicate_code: "An option of this kind already uses this code."
 quote:

@@ -170,7 +170,8 @@ class SeedExampleProjectCommand extends Command
             ->setDescription($this->translator->trans('command.seed_example_project.description'))
             ->addOption('reset', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_reset'))
             ->addOption('without-gallery', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_without_gallery'))
-            ->addOption('single-image', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_single_image'));
+            ->addOption('single-image', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_single_image'))
+            ->addOption('repair', null, InputOption::VALUE_NONE, $this->translator->trans('command.seed_example_project.option_repair'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -201,6 +202,7 @@ class SeedExampleProjectCommand extends Command
         }
 
         $current = null;
+        $incomplete = false;
 
         try {
             if ($input->getOption('reset')) {
@@ -219,12 +221,31 @@ class SeedExampleProjectCommand extends Command
                 $current = $translations['en']['slug'];
                 $existing = $this->findProject($translations);
                 if ($existing !== null) {
-                    $io->warning($this->translator->trans('command.seed_example_project.exists', [
-                        '%slug%' => $current,
-                        '%id%' => $existing->getId(),
-                    ]));
+                    $missing = $this->missing($existing, $imageCount);
 
-                    continue;
+                    if ($missing === []) {
+                        $io->warning($this->translator->trans('command.seed_example_project.exists', [
+                            '%slug%' => $current,
+                            '%id%' => $existing->getId(),
+                        ]));
+
+                        continue;
+                    }
+
+                    if (!$input->getOption('repair')) {
+                        $io->warning($this->translator->trans('command.seed_example_project.incomplete', [
+                            '%slug%' => $current,
+                            '%id%' => $existing->getId(),
+                            '%details%' => implode('; ', $missing),
+                        ]));
+                        $incomplete = true;
+
+                        continue;
+                    }
+
+                    $id = $existing->getId();
+                    $this->purge($existing);
+                    $io->writeln($this->translator->trans('command.seed_example_project.deleted', ['%id%' => $id]));
                 }
 
                 $project = $this->createProject($translations, $locales, $status, $imageCount, $slugPrefix);
@@ -243,7 +264,44 @@ class SeedExampleProjectCommand extends Command
             return Command::FAILURE;
         }
 
-        return Command::SUCCESS;
+        return $incomplete ? Command::FAILURE : Command::SUCCESS;
+    }
+
+    private function missing(Project $project, int $expectedImages): array
+    {
+        $problems = [];
+        $codes = array_keys(self::ALTS);
+
+        $present = array_map(static fn (ProjectI18n $i18n): ?string => $i18n->getLocale()?->getShortened(), $project->getI18n()->toArray());
+        $absent = array_diff($codes, $present);
+        if ($absent !== []) {
+            $problems[] = $this->translator->trans('command.seed_example_project.missing_i18n', ['%locales%' => implode(', ', $absent)]);
+        }
+
+        $pictures = $project->getPicture()->toArray();
+        if (count($pictures) !== $expectedImages) {
+            $problems[] = $this->translator->trans('command.seed_example_project.missing_pictures', [
+                '%expected%' => $expectedImages,
+                '%actual%' => count($pictures),
+            ]);
+        }
+
+        foreach ($pictures as $picture) {
+            $alts = array_map(static fn (PictureI18n $i18n): ?string => $i18n->getLocale()?->getShortened(), $picture->getI18n()->toArray());
+            $absent = array_diff($codes, $alts);
+            if ($absent !== []) {
+                $problems[] = $this->translator->trans('command.seed_example_project.missing_alt', [
+                    '%picture%' => $picture->getSlug(),
+                    '%locales%' => implode(', ', $absent),
+                ]);
+            }
+
+            if (!is_file($this->uploadDir . '/' . $picture->getPath())) {
+                $problems[] = $this->translator->trans('command.seed_example_project.missing_file', ['%path%' => $picture->getPath()]);
+            }
+        }
+
+        return $problems;
     }
 
     private function locales(): ?array
@@ -265,7 +323,7 @@ class SeedExampleProjectCommand extends Command
     {
         foreach ($translations as $values) {
             $i18n = $this->em->getRepository(ProjectI18n::class)->findOneBy(['slug' => $values['slug']]);
-            if ($i18n?->getProject() !== null) {
+            if ($i18n?->getProject()?->isExample()) {
                 return $i18n->getProject();
             }
         }

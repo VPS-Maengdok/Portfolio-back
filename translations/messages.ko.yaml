@@ -51,6 +51,12 @@ command:
         created: "예시 프로젝트 %slug%을(를) 만들었습니다 (id %id%, 이미지 %count%개)."
         deleted: "예시 프로젝트 %id%을(를) 삭제했습니다."
         failed: "예시 프로젝트 %slug% 생성 또는 삭제에 실패하여 아무것도 저장되지 않았습니다: %message%"
+        option_repair: "불완전한 예시 프로젝트를 삭제한 뒤 다시 만들며, 완전한 프로젝트는 건드리지 않습니다."
+        incomplete: "예시 프로젝트 %slug% (id %id%)이(가) 불완전합니다: %details%. --repair 또는 전체를 다시 만드는 --reset 옵션으로 명령을 다시 실행하세요."
+        missing_i18n: "누락된 번역 (%locales%)"
+        missing_pictures: "이미지가 %expected%개가 아니라 %actual%개입니다"
+        missing_alt: "이미지 %picture%에 %locales% 대체 텍스트가 없습니다"
+        missing_file: "디스크에 파일이 없습니다 (%path%)"
 service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:
