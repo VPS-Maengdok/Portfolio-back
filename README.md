@@ -45,6 +45,24 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 
   To restore, extract the archive into an empty `portfolio_uploads` volume the same way.
 
+## Example project for local testing
+
+`php bin/console app:seed:example-project` creates, in `dev` and `test` only (it exits
+with an error in any other environment), an example project (`isExample`, fr/en/ko)
+with three generated 1600x1000 screenshots and their fr/en/ko `alt`. No HTTP call, no
+token, no user.
+
+- Idempotent: an existing example project is left untouched and reported.
+- `--reset` deletes the example projects, their pictures and their files, then recreates them.
+- `--without-gallery` also creates a second example project with no picture.
+- Files go to `public/uploads/projects/<project id>/` and are served at
+  `http://localhost:8000/uploads/projects/<project id>/<name>.png`. Set
+  `CSP_IMG_ORIGINS=http://localhost:8000` on the front in development.
+
+```
+docker compose exec portfolio_back php bin/console app:seed:example-project --without-gallery
+```
+
 ## CI
 
 Every pull request, and every push to `main`, runs
