@@ -122,6 +122,70 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
         self::assertCount(0, $bare->getPicture());
     }
 
+    public function testSingleImageCreatesAProjectWithExactlyOnePicture(): void
+    {
+        $tester = $this->runCommand(['--single-image' => true, '--without-gallery' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertSame(3, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+
+        $single = $this->singleImageProject();
+        self::assertNotNull($single);
+        self::assertTrue($single->isExample());
+        self::assertCount(3, $single->getI18n());
+        self::assertCount(1, $single->getPicture());
+
+        $picture = $single->getPicture()->first();
+        self::assertCount(3, $picture->getI18n());
+        self::assertSame(1600, $picture->getWidth());
+        self::assertSame(1000, $picture->getHeight());
+        self::assertFileExists($this->uploadDir() . '/' . $picture->getPath());
+        self::assertCount(3, $this->galleryProject()->getPicture());
+    }
+
+    public function testSingleImageIsIdempotentAndResetRecreatesIt(): void
+    {
+        $this->runCommand(['--single-image' => true]);
+        $first = $this->singleImageProject();
+        $firstId = $first->getId();
+        $oldPath = $first->getPicture()->first()->getPath();
+        $this->em->clear();
+
+        $again = $this->runCommand(['--single-image' => true]);
+
+        self::assertSame(Command::SUCCESS, $again->getStatusCode());
+        self::assertStringContainsString((string) $firstId, $again->getDisplay());
+        self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM picture WHERE project_id = ?', [$firstId]));
+        self::assertFileExists($this->uploadDir() . '/' . $oldPath);
+
+        $reset = $this->runCommand(['--single-image' => true, '--reset' => true]);
+
+        self::assertSame(Command::SUCCESS, $reset->getStatusCode());
+        self::assertFileDoesNotExist($this->uploadDir() . '/' . $oldPath);
+        self::assertDirectoryDoesNotExist($this->uploadDir() . '/projects/' . $firstId);
+
+        $this->em->clear();
+        $new = $this->singleImageProject();
+        self::assertNotNull($new);
+        self::assertNotSame($firstId, $new->getId());
+        self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertCount(1, $new->getPicture());
+        self::assertFileExists($this->uploadDir() . '/' . $new->getPicture()->first()->getPath());
+    }
+
+    public function testResetWithoutSingleImageOptionAlsoDeletesTheSingleImageProject(): void
+    {
+        $this->runCommand(['--single-image' => true]);
+        $this->em->clear();
+
+        $this->runCommand(['--reset' => true]);
+        $this->em->clear();
+
+        self::assertNull($this->singleImageProject());
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+    }
+
     public function testItRefusesToRunInProduction(): void
     {
         $container = static::getContainer();
@@ -154,6 +218,11 @@ final class SeedExampleProjectCommandTest extends DatabaseTestCase
     private function galleryProject(): ?Project
     {
         return $this->em->getRepository(ProjectI18n::class)->findOneBy(['slug' => 'example-project'])?->getProject();
+    }
+
+    private function singleImageProject(): ?Project
+    {
+        return $this->em->getRepository(ProjectI18n::class)->findOneBy(['slug' => 'example-project-single-image'])?->getProject();
     }
 
     private function uploadDir(): string
