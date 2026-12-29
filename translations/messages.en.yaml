@@ -50,6 +50,7 @@ command:
         exists: "The example project %slug% already exists (id %id%). Nothing was changed, use --reset to recreate it."
         created: "Example project %slug% created (id %id%) with %count% picture(s)."
         deleted: "Example project %id% deleted."
+        failed: "Creating or deleting the example project %slug% failed, nothing was kept: %message%"
 service_option:
     duplicate_code: "An option of this kind already uses this code."
 quote:

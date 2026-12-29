@@ -200,34 +200,47 @@ class SeedExampleProjectCommand extends Command
             $definitions[] = [self::SINGLE_IMAGE_PROJECT, 1, self::SINGLE_IMAGE_PICTURE_SLUG_PREFIX];
         }
 
-        if ($input->getOption('reset')) {
-            foreach ([self::GALLERY_PROJECT, self::BARE_PROJECT, self::SINGLE_IMAGE_PROJECT] as $translations) {
-                $existing = $this->findProject($translations);
-                if ($existing !== null) {
-                    $id = $existing->getId();
-                    $this->purge($existing);
-                    $io->writeln($this->translator->trans('command.seed_example_project.deleted', ['%id%' => $id]));
+        $current = null;
+
+        try {
+            if ($input->getOption('reset')) {
+                foreach ([self::GALLERY_PROJECT, self::BARE_PROJECT, self::SINGLE_IMAGE_PROJECT] as $translations) {
+                    $current = $translations['en']['slug'];
+                    $existing = $this->findProject($translations);
+                    if ($existing !== null) {
+                        $id = $existing->getId();
+                        $this->purge($existing);
+                        $io->writeln($this->translator->trans('command.seed_example_project.deleted', ['%id%' => $id]));
+                    }
                 }
             }
-        }
 
-        foreach ($definitions as [$translations, $imageCount, $slugPrefix]) {
-            $existing = $this->findProject($translations);
-            if ($existing !== null) {
-                $io->warning($this->translator->trans('command.seed_example_project.exists', [
-                    '%slug%' => $translations['en']['slug'],
-                    '%id%' => $existing->getId(),
+            foreach ($definitions as [$translations, $imageCount, $slugPrefix]) {
+                $current = $translations['en']['slug'];
+                $existing = $this->findProject($translations);
+                if ($existing !== null) {
+                    $io->warning($this->translator->trans('command.seed_example_project.exists', [
+                        '%slug%' => $current,
+                        '%id%' => $existing->getId(),
+                    ]));
+
+                    continue;
+                }
+
+                $project = $this->createProject($translations, $locales, $status, $imageCount, $slugPrefix);
+                $io->success($this->translator->trans('command.seed_example_project.created', [
+                    '%slug%' => $current,
+                    '%id%' => $project->getId(),
+                    '%count%' => $project->getPicture()->count(),
                 ]));
-
-                continue;
             }
-
-            $project = $this->createProject($translations, $locales, $status, $imageCount, $slugPrefix);
-            $io->success($this->translator->trans('command.seed_example_project.created', [
-                '%slug%' => $translations['en']['slug'],
-                '%id%' => $project->getId(),
-                '%count%' => $project->getPicture()->count(),
+        } catch (\Throwable $exception) {
+            $io->error($this->translator->trans('command.seed_example_project.failed', [
+                '%slug%' => (string) $current,
+                '%message%' => $exception->getMessage(),
             ]));
+
+            return Command::FAILURE;
         }
 
         return Command::SUCCESS;
@@ -285,19 +298,26 @@ class SeedExampleProjectCommand extends Command
             );
         }
 
-        $this->em->persist($project);
-        $this->em->flush();
-
-        if ($imageCount === 0) {
-            return $project;
-        }
+        $connection = $this->em->getConnection();
+        $connection->beginTransaction();
 
         try {
+            $this->em->persist($project);
+            $this->em->flush();
+
             for ($index = 1; $index <= $imageCount; ++$index) {
-                $this->createPicture($project, $locales, $index, $slugPrefix);
+                $this->createPicture($project, $locales, $index, $slugPrefix, $translations['en']['slug']);
             }
+
+            $connection->commit();
         } catch (\Throwable $exception) {
-            $this->purge($project);
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+
+            if ($project->getId() !== null) {
+                $this->filesystem->remove($this->uploadDir . '/projects/' . $project->getId());
+            }
 
             throw $exception;
         }
@@ -305,9 +325,9 @@ class SeedExampleProjectCommand extends Command
         return $project;
     }
 
-    private function createPicture(Project $project, array $locales, int $index, string $slugPrefix): void
+    private function createPicture(Project $project, array $locales, int $index, string $slugPrefix, string $projectSlug): void
     {
-        $file = $this->generateImage($index);
+        $file = $this->generateImage($index, $projectSlug);
         $image = $this->imageValidator->validate($file);
         $sha256 = hash_file('sha256', $file->getPathname());
         $path = $this->storage->store($file, (int) $project->getId(), $image['extension']);
@@ -342,7 +362,7 @@ class SeedExampleProjectCommand extends Command
         }
     }
 
-    private function generateImage(int $index): UploadedFile
+    private function generateImage(int $index, string $projectSlug): UploadedFile
     {
         $image = imagecreatetruecolor(self::IMAGE_WIDTH, self::IMAGE_HEIGHT);
         [$red, $green, $blue] = self::PALETTE[($index - 1) % count(self::PALETTE)];
@@ -352,7 +372,7 @@ class SeedExampleProjectCommand extends Command
             imageline($image, 0, $y, self::IMAGE_WIDTH - 1, $y, imagecolorallocate($image, min(255, $red + $shade), min(255, $green + $shade), min(255, $blue + $shade)));
         }
 
-        imagestring($image, 5, 40, 40, sprintf('example capture %d', $index), imagecolorallocate($image, 255, 255, 255));
+        imagestring($image, 5, 40, 40, sprintf('example capture %d (%s)', $index, $projectSlug), imagecolorallocate($image, 255, 255, 255));
 
         $path = tempnam(sys_get_temp_dir(), 'example-capture-');
         imagepng($image, $path);
@@ -363,14 +383,19 @@ class SeedExampleProjectCommand extends Command
     private function purge(Project $project): void
     {
         $id = (int) $project->getId();
+        $paths = [];
 
         foreach ($project->getPicture()->toArray() as $picture) {
-            $this->storage->delete($picture->getPath());
+            $paths[] = $picture->getPath();
             $this->em->remove($picture);
         }
 
         $this->em->remove($project);
         $this->em->flush();
+
+        foreach ($paths as $path) {
+            $this->storage->delete($path);
+        }
 
         $this->filesystem->remove($this->uploadDir . '/projects/' . $id);
     }

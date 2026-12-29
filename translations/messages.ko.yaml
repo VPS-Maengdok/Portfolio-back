@@ -50,6 +50,7 @@ command:
         exists: "예시 프로젝트 %slug%이(가) 이미 존재합니다 (id %id%). 변경된 내용이 없습니다. 다시 만들려면 --reset을 사용하세요."
         created: "예시 프로젝트 %slug%을(를) 만들었습니다 (id %id%, 이미지 %count%개)."
         deleted: "예시 프로젝트 %id%을(를) 삭제했습니다."
+        failed: "예시 프로젝트 %slug% 생성 또는 삭제에 실패하여 아무것도 저장되지 않았습니다: %message%"
 service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:

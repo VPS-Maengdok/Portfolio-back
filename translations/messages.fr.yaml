@@ -50,6 +50,7 @@ command:
         exists: "Le projet exemple %slug% existe déjà (id %id%). Rien n'a été modifié, utilisez --reset pour le recréer."
         created: "Projet exemple %slug% créé (id %id%) avec %count% image(s)."
         deleted: "Projet exemple %id% supprimé."
+        failed: "La création ou la suppression du projet exemple %slug% a échoué, rien n'a été conservé : %message%"
 service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
 quote:
