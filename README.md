@@ -55,6 +55,9 @@ token, no user.
 - Idempotent: an existing example project is left untouched and reported.
 - `--reset` deletes the example projects, their pictures and their files, then recreates them.
 - `--without-gallery` also creates a second example project with no picture.
+- `--single-image` also creates a third example project with exactly one picture
+  (slug `example-project-single-image`). Options can be combined, and `--reset` always
+  deletes all three example projects before recreating the requested ones.
 - Files go to `public/uploads/projects/<project id>/` and are served at
   `http://localhost:8000/uploads/projects/<project id>/<name>.png`. Set
   `CSP_IMG_ORIGINS=http://localhost:8000` on the front in development.
