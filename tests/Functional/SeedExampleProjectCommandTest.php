@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Command\SeedExampleProjectCommand;
+use App\Entity\Picture;
+use App\Entity\Project;
+use App\Entity\ProjectI18n;
+use App\Service\Shared\ImageUploadValidator;
+use App\Service\Shared\PictureFileStorage;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('database')]
+final class SeedExampleProjectCommandTest extends DatabaseTestCase
+{
+    protected function tearDown(): void
+    {
+        $connection = $this->em->getConnection();
+        if ($connection->isTransactionActive()) {
+            $filesystem = new Filesystem();
+            foreach ($connection->fetchFirstColumn('SELECT id FROM project WHERE is_example = true') as $id) {
+                $filesystem->remove($this->uploadDir() . '/projects/' . $id);
+            }
+        }
+
+        parent::tearDown();
+    }
+
+    public function testItCreatesTheExampleProjectWithItsGallery(): void
+    {
+        $tester = $this->runCommand();
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        $project = $this->galleryProject();
+        self::assertNotNull($project);
+        self::assertTrue($project->isExample());
+        self::assertNotNull($project->getStatus());
+        self::assertCount(3, $project->getI18n());
+        self::assertCount(3, $project->getPicture());
+
+        $slugs = array_map(static fn (ProjectI18n $i18n): string => $i18n->getSlug(), $project->getI18n()->toArray());
+        self::assertCount(3, array_unique($slugs));
+
+        foreach ($project->getPicture() as $picture) {
+            self::assertCount(3, $picture->getI18n());
+            self::assertSame(1600, $picture->getWidth());
+            self::assertSame(1000, $picture->getHeight());
+            self::assertStringStartsWith('projects/' . $project->getId() . '/', $picture->getPath());
+
+            $file = $this->uploadDir() . '/' . $picture->getPath();
+            self::assertFileExists($file);
+            self::assertSame(hash_file('sha256', $file), $picture->getSha256());
+            self::assertSame(filesize($file), $picture->getBytesSize());
+        }
+    }
+
+    public function testItIsIdempotent(): void
+    {
+        $this->runCommand();
+        $first = $this->galleryProject();
+        $paths = array_map(static fn (Picture $picture): string => $picture->getPath(), $first->getPicture()->toArray());
+        $firstId = $first->getId();
+        $this->em->clear();
+
+        $tester = $this->runCommand();
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString((string) $firstId, $tester->getDisplay());
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertSame(3, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM picture WHERE project_id = ?', [$firstId]));
+
+        foreach ($paths as $path) {
+            self::assertFileExists($this->uploadDir() . '/' . $path);
+        }
+    }
+
+    public function testResetRemovesTheOldProjectAndItsFilesThenRecreatesIt(): void
+    {
+        $this->runCommand();
+        $old = $this->galleryProject();
+        $oldId = $old->getId();
+        $oldPaths = array_map(static fn (Picture $picture): string => $picture->getPath(), $old->getPicture()->toArray());
+        $this->em->clear();
+
+        $tester = $this->runCommand(['--reset' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        foreach ($oldPaths as $path) {
+            self::assertFileDoesNotExist($this->uploadDir() . '/' . $path);
+        }
+
+        $this->em->clear();
+        $new = $this->galleryProject();
+        self::assertNotNull($new);
+        self::assertNotSame($oldId, $new->getId());
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+        self::assertCount(3, $new->getPicture());
+
+        foreach ($new->getPicture() as $picture) {
+            self::assertFileExists($this->uploadDir() . '/' . $picture->getPath());
+        }
+    }
+
+    public function testWithoutGalleryCreatesASecondProjectWithoutPictures(): void
+    {
+        $tester = $this->runCommand(['--without-gallery' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+
+        $bare = $this->em->getRepository(ProjectI18n::class)->findOneBy(['slug' => 'example-project-without-gallery'])?->getProject();
+        self::assertNotNull($bare);
+        self::assertTrue($bare->isExample());
+        self::assertCount(3, $bare->getI18n());
+        self::assertCount(0, $bare->getPicture());
+    }
+
+    public function testItRefusesToRunInProduction(): void
+    {
+        $container = static::getContainer();
+        $command = new SeedExampleProjectCommand(
+            $this->em,
+            new PictureFileStorage(new Filesystem(), $this->uploadDir()),
+            new ImageUploadValidator(),
+            new Filesystem(),
+            $container->get(TranslatorInterface::class),
+            'prod',
+            $this->uploadDir(),
+        );
+
+        $tester = new CommandTester($command);
+        $exitCode = $tester->execute([]);
+
+        self::assertNotSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('prod', $tester->getDisplay());
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM project WHERE is_example = true'));
+    }
+
+    private function runCommand(array $input = []): CommandTester
+    {
+        $tester = new CommandTester((new Application($this->client->getKernel()))->find('app:seed:example-project'));
+        $tester->execute($input);
+
+        return $tester;
+    }
+
+    private function galleryProject(): ?Project
+    {
+        return $this->em->getRepository(ProjectI18n::class)->findOneBy(['slug' => 'example-project'])?->getProject();
+    }
+
+    private function uploadDir(): string
+    {
+        return static::getContainer()->getParameter('app.upload_dir');
+    }
+}
