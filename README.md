@@ -65,6 +65,7 @@ token, no user.
 - `--single-image` also creates a third example project with exactly one picture
   (slug `example-project-single-image`). Options can be combined, and `--reset` always
   deletes all three example projects before recreating the requested ones.
+- `--count=N` (1 to 50) also creates N varied example projects (`example-list-01`, ...) to fill the project list, one in five with a picture; it can be re-run with a larger N, and `--reset` deletes them too.
 - Files go to `public/uploads/projects/<project id>/` and are served at
   `http://localhost:8000/uploads/projects/<project id>/<name>.png`. Set
   `CSP_IMG_ORIGINS=http://localhost:8000` on the front in development.
