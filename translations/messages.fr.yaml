@@ -40,6 +40,14 @@ command:
     access_token_purge:
         description: "Supprime les jetons d'accès d'administration expirés."
         done: "Jetons expirés supprimés : %count%."
+    messenger_purge_failed:
+        description: "Supprime les messages du transport Messenger en échec plus anciens que la durée de conservation."
+        option_dry_run: "Compte les messages qui seraient supprimés sans rien supprimer."
+        option_days: "Âge en jours au-delà duquel un message en échec est supprimé (1 à %max%)."
+        invalid_days: "L'option --days doit être un entier compris entre 1 et %max%."
+        done: "Messages en échec supprimés : %count% (plus anciens que %days% jours)."
+        dry_run_done: "Messages en échec qui seraient supprimés : %count% (plus anciens que %days% jours). Rien n'a été modifié."
+        failed: "La purge des messages en échec n'a pas abouti et rien n'a été supprimé."
     quote_purge:
         description: "Supprime les demandes de devis dont la durée de conservation est écoulée, quel que soit leur statut."
         option_dry_run: "Compte les demandes de devis qui seraient supprimées sans rien supprimer."

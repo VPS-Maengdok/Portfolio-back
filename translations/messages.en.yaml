@@ -40,6 +40,14 @@ command:
     access_token_purge:
         description: "Delete the expired administration access tokens."
         done: "Expired tokens deleted: %count%."
+    messenger_purge_failed:
+        description: "Delete the messages of the failed Messenger transport that are older than the retention period."
+        option_dry_run: "Count the messages that would be deleted without deleting anything."
+        option_days: "Age in days beyond which a failed message is deleted (1 to %max%)."
+        invalid_days: "The --days option must be an integer between 1 and %max%."
+        done: "Failed messages deleted: %count% (older than %days% days)."
+        dry_run_done: "Failed messages that would be deleted: %count% (older than %days% days). Nothing was changed."
+        failed: "The purge of the failed messages did not complete and nothing was deleted."
     quote_purge:
         description: "Delete the quote requests whose retention period has ended, whatever their status."
         option_dry_run: "Count the quote requests that would be deleted without deleting anything."

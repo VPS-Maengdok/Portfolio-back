@@ -40,6 +40,14 @@ command:
     access_token_purge:
         description: "만료된 관리자 액세스 토큰을 삭제합니다."
         done: "삭제된 만료 토큰 수: %count%."
+    messenger_purge_failed:
+        description: "보존 기간보다 오래된 실패한 Messenger 전송의 메시지를 삭제합니다."
+        option_dry_run: "아무것도 삭제하지 않고 삭제될 메시지의 수만 셉니다."
+        option_days: "실패한 메시지를 삭제하는 기준 일수(1에서 %max%)."
+        invalid_days: "--days 옵션은 1에서 %max% 사이의 정수여야 합니다."
+        done: "삭제된 실패 메시지 수: %count% (%days%일보다 오래됨)."
+        dry_run_done: "삭제될 실패 메시지 수: %count% (%days%일보다 오래됨). 아무것도 변경되지 않았습니다."
+        failed: "실패한 메시지의 삭제가 완료되지 않았으며 아무것도 삭제되지 않았습니다."
     quote_purge:
         description: "보존 기간이 끝난 견적 요청을 상태와 관계없이 삭제합니다."
         option_dry_run: "아무것도 삭제하지 않고 삭제될 견적 요청의 수만 셉니다."
