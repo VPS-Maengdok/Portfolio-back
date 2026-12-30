@@ -121,52 +121,24 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-    delete:
-      tags: [quote-admin]
-      operationId: deleteQuotesByEmail
-      summary: Delete every quote request of an email address (right to erasure)
-      description: |
-        The `email` query parameter is mandatory and validated like on the export route: nothing is ever deleted without it.
-        The deletion is done in one transaction and the answer carries the number of deleted requests in `data.deleted`
-        (0 when nothing matches, still a 200, with the key success.deleted). A missing or invalid address is a 400 with the key
-        quote.query.invalid_email.
-      parameters:
-        - $ref: '#/components/parameters/Email'
-      responses:
-        '200':
-          description: The number of deleted quote requests (key success.deleted).
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/QuoteDeletion'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /quotes/export:
-    get:
+    post:
       tags: [quote-admin]
       operationId: exportQuotesByEmail
       summary: Every quote request of an email address (right of access)
       description: |
-        The `email` query parameter is mandatory. It is trimmed, lowercased and validated (at most 180 characters), then
-        compared exactly, ignoring the case, with the address of each request. The answer holds the requests sorted by
-        creation date, oldest first, in the same shape as the details route. It never holds a hash, an address of the client
-        or a token. No match is a 200 with an empty `items`. A missing or invalid address is a 400 with the key
-        quote.query.invalid_email.
-      parameters:
-        - $ref: '#/components/parameters/Email'
+        The address travels in the JSON body, never in the URL. It is trimmed, lowercased and validated (at most 180
+        characters), then compared exactly, ignoring the case, with the address of each request. The answer holds the
+        requests sorted by creation date, oldest first, in the same shape as the details route. It never holds a hash,
+        an address of the client or a token. No match is a 200 with an empty `items`. A missing, empty, wrongly typed
+        (array, object, number) or invalid address is a 400 with the key quote.query.invalid_email. An empty or malformed
+        JSON body is a 400 error.bad_request. The route reads and writes nothing else.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteEmailRequest'
       responses:
         '200':
           description: The quote requests of the address.
@@ -179,6 +151,44 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/QuoteExport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /quotes/erasure:
+    post:
+      tags: [quote-admin]
+      operationId: eraseQuotesByEmail
+      summary: Delete every quote request of an email address (right to erasure)
+      description: |
+        The address travels in the JSON body and is validated like on the export route: nothing is ever deleted without it.
+        The deletion is done in one transaction and the answer carries the number of deleted requests in `data.deleted`
+        (0 when nothing matches, still a 200, with the key success.deleted). A missing or invalid address is a 400 with the
+        key quote.query.invalid_email, an empty or malformed JSON body a 400 error.bad_request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteEmailRequest'
+      responses:
+        '200':
+          description: The number of deleted quote requests (key success.deleted).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteDeletion'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -313,14 +323,6 @@ components:
       type: http
       scheme: bearer
   parameters:
-    Email:
-      name: email
-      in: query
-      required: true
-      description: Email address, trimmed and lowercased, at most 180 characters.
-      schema:
-        type: string
-        maxLength: 180
     Reference:
       name: reference
       in: path
@@ -502,6 +504,14 @@ components:
             pages:
               type: integer
               description: Number of pages, 0 when total is 0.
+    QuoteEmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          maxLength: 180
+          description: Email address, trimmed and lowercased before the comparison.
     QuoteExport:
       type: object
       required: [email, count, items]

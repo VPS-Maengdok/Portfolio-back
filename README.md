@@ -136,9 +136,10 @@ like the others, the invoice kept in the billing tool being the retention proof.
   message. The references of purged quotes stay orphaned in `failed` until
   `messenger:failed:remove`, and such a message is dropped as unrecoverable on
   retry.
-- Administration routes (role `ROLE_ADMIN`): `GET /quotes/export?email=` (right of
-  access), `DELETE /quotes/{reference}` and `DELETE /quotes?email=` (right to
-  erasure), described in `docs/openapi/admin.yaml`.
+- Administration routes (role `ROLE_ADMIN`): `POST /quotes/export` (right of
+  access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
+  erasure). The email address travels in the JSON body `{"email": "..."}`, never
+  in the URL. Described in `docs/openapi/admin.yaml`.
 
 ## Operations
 

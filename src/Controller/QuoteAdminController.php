@@ -79,7 +79,7 @@ class QuoteAdminController extends AbstractController
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $this->quoteSerializer->details($quote));
     }
 
-    #[Route('/export', name: '_export', methods: ['GET'])]
+    #[Route('/export', name: '_export', methods: ['POST'])]
     public function export(Request $request): JsonResponse
     {
         $email = $this->email($request);
@@ -87,8 +87,8 @@ class QuoteAdminController extends AbstractController
         return $this->apiResponse->getApiResponse(code: 200, data: $this->quoteSerializer->export($email, $this->quoteRepository->findByEmail($email)));
     }
 
-    #[Route('', name: '_delete_by_email', methods: ['DELETE'])]
-    public function deleteByEmail(Request $request): JsonResponse
+    #[Route('/erasure', name: '_erasure', methods: ['POST'])]
+    public function erase(Request $request): JsonResponse
     {
         $deleted = $this->quoteAdministrationService->deleteByEmail($this->email($request));
 
@@ -105,7 +105,7 @@ class QuoteAdminController extends AbstractController
 
     private function email(Request $request): string
     {
-        $raw = $request->query->all()['email'] ?? null;
+        $raw = $request->toArray()['email'] ?? null;
 
         if (!is_string($raw)) {
             throw new BadRequestHttpException('quote.query.invalid_email');

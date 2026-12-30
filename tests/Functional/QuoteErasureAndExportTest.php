@@ -20,9 +20,10 @@ final class QuoteErasureAndExportTest extends DatabaseTestCase
         return $quote;
     }
 
-    private function call(string $method, string $uri, ?array $headers = null): void
+    private function call(string $method, string $uri, array|string|null $body = null, ?array $headers = null): void
     {
-        $this->client->request($method, $uri, server: $headers ?? $this->adminHeaders());
+        $content = is_array($body) ? json_encode($body, JSON_THROW_ON_ERROR) : $body;
+        $this->client->request($method, $uri, server: ($headers ?? $this->adminHeaders()) + ['CONTENT_TYPE' => 'application/json'], content: $content);
     }
 
     private function quoteCount(): int
@@ -43,7 +44,7 @@ final class QuoteErasureAndExportTest extends DatabaseTestCase
         $this->quote('other@example.com');
         $this->quote('person@example.com.other.test');
 
-        $this->call('GET', '/quotes/export?email=' . rawurlencode('  PERSON@example.COM '));
+        $this->call('POST', '/quotes/export', ['email' => '  PERSON@example.COM ']);
 
         self::assertResponseStatusCodeSame(200);
         $data = $this->json()['data'];
@@ -61,37 +62,83 @@ final class QuoteErasureAndExportTest extends DatabaseTestCase
     {
         $this->quote('other@example.com');
 
-        $this->call('GET', '/quotes/export?email=nobody@example.com');
+        $this->call('POST', '/quotes/export', ['email' => 'nobody@example.com']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame(['email' => 'nobody@example.com', 'count' => 0, 'items' => []], $this->json()['data']);
     }
 
-    public static function invalidEmails(): iterable
+    public static function invalidEmailBodies(): iterable
     {
-        yield 'missing' => [''];
-        yield 'empty' => ['?email='];
-        yield 'blank' => ['?email=%20%20'];
-        yield 'not an address' => ['?email=nope'];
-        yield 'two arobases' => ['?email=a@b@example.com'];
-        yield 'array' => ['?email[]=a@example.com'];
-        yield 'too long' => ['?email=' . str_repeat('a', 175) . '%40example.com'];
+        yield 'missing' => ['{}'];
+        yield 'null' => ['{"email":null}'];
+        yield 'empty' => ['{"email":""}'];
+        yield 'blank' => ['{"email":"   "}'];
+        yield 'not an address' => ['{"email":"nope"}'];
+        yield 'two arobases' => ['{"email":"a@b@example.com"}'];
+        yield 'array' => ['{"email":["a@example.com"]}'];
+        yield 'object' => ['{"email":{"value":"a@example.com"}}'];
+        yield 'number' => ['{"email":12}'];
+        yield 'list body' => ['["a@example.com"]'];
+        yield 'too long' => ['{"email":"' . str_repeat('a', 175) . '@example.com"}'];
     }
 
-    #[DataProvider('invalidEmails')]
-    public function testInvalidEmailIsABadRequestWithAStableKeyOnExportAndDeletion(string $query): void
+    #[DataProvider('invalidEmailBodies')]
+    public function testInvalidEmailIsABadRequestWithAStableKeyOnExportAndErasure(string $body): void
     {
-        $quote = $this->quote('person@example.com');
+        $this->quote('person@example.com');
 
-        foreach (['/quotes/export', '/quotes'] as $path) {
-            $this->call($path === '/quotes' ? 'DELETE' : 'GET', $path . $query);
+        foreach (['/quotes/export', '/quotes/erasure'] as $path) {
+            $this->call('POST', $path, $body);
 
-            self::assertResponseStatusCodeSame(400, $path . $query);
+            self::assertResponseStatusCodeSame(400, $path . $body);
             self::assertSame('quote.query.invalid_email', $this->json()['request']['key']);
             self::assertStringNotContainsString('person@example.com', (string) $this->client->getResponse()->getContent());
         }
         self::assertSame(1, $this->quoteCount());
-        self::assertNotNull($quote->getId());
+    }
+
+    public static function unreadableBodies(): iterable
+    {
+        yield 'empty body' => [''];
+        yield 'malformed json' => ['{not json'];
+        yield 'scalar' => ['"person@example.com"'];
+    }
+
+    #[DataProvider('unreadableBodies')]
+    public function testEmptyOrMalformedBodyIsABadRequest(string $body): void
+    {
+        $this->quote('person@example.com');
+
+        foreach (['/quotes/export', '/quotes/erasure'] as $path) {
+            $this->call('POST', $path, $body);
+
+            self::assertResponseStatusCodeSame(400, $path);
+            self::assertSame('error.bad_request', $this->json()['request']['key']);
+        }
+        self::assertSame(1, $this->quoteCount());
+    }
+
+    public function testTheEmailInTheUrlIsIgnored(): void
+    {
+        $this->quote('person@example.com');
+
+        $this->call('POST', '/quotes/erasure?email=person%40example.com', '{}');
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame(1, $this->quoteCount());
+    }
+
+    public function testTheOldRoutesWithTheEmailInTheUrlAreGone(): void
+    {
+        $this->quote('person@example.com');
+
+        $this->call('GET', '/quotes/export?email=person%40example.com');
+        self::assertContains($this->client->getResponse()->getStatusCode(), [404, 405]);
+
+        $this->call('DELETE', '/quotes?email=person%40example.com');
+        self::assertContains($this->client->getResponse()->getStatusCode(), [404, 405]);
+        self::assertSame(1, $this->quoteCount());
     }
 
     public function testDeletionByReferenceRemovesOnlyThatQuote(): void
@@ -118,69 +165,70 @@ final class QuoteErasureAndExportTest extends DatabaseTestCase
         self::assertSame(1, $this->quoteCount());
     }
 
-    public function testDeletionByEmailRemovesEveryQuoteOfTheAddressAndReturnsTheCount(): void
+    public function testErasureByEmailRemovesEveryQuoteOfTheAddressAndReturnsTheCount(): void
     {
         $this->quote('Person@example.com');
         $this->quote('person@example.com');
         $this->quote('person@example.com');
         $other = $this->quote('other@example.com');
 
-        $this->call('DELETE', '/quotes?email=person%40example.com');
+        $this->call('POST', '/quotes/erasure', ['email' => 'person@example.com']);
 
         self::assertResponseStatusCodeSame(200);
+        self::assertSame('success.deleted', $this->json()['request']['key']);
         self::assertSame(['deleted' => 3], $this->json()['data']);
         self::assertSame([$other->getReference()], $this->em->getConnection()->fetchFirstColumn('SELECT reference FROM quote'));
 
-        $this->call('DELETE', '/quotes?email=person%40example.com');
+        $this->call('POST', '/quotes/erasure', ['email' => 'person@example.com']);
         self::assertResponseStatusCodeSame(200);
         self::assertSame(['deleted' => 0], $this->json()['data']);
     }
 
-    public function testDeletionNeverRunsWithoutAnEmail(): void
-    {
-        $this->quote('person@example.com');
-        $this->quote('other@example.com');
-
-        $this->call('DELETE', '/quotes');
-        self::assertResponseStatusCodeSame(400);
-
-        $this->call('DELETE', '/quotes?status=new&type=question');
-        self::assertResponseStatusCodeSame(400);
-        self::assertSame(2, $this->quoteCount());
-    }
-
     public static function protectedRoutes(): iterable
     {
-        yield 'export' => ['GET', '/quotes/export?email=person@example.com'];
-        yield 'delete by email' => ['DELETE', '/quotes?email=person@example.com'];
-        yield 'delete by reference' => ['DELETE', '/quotes/0123456789abcdef0123456789abcdef'];
+        yield 'export' => ['POST', '/quotes/export', '{"email":"person@example.com"}'];
+        yield 'erasure' => ['POST', '/quotes/erasure', '{"email":"person@example.com"}'];
+        yield 'delete by reference' => ['DELETE', '/quotes/0123456789abcdef0123456789abcdef', ''];
     }
 
     #[DataProvider('protectedRoutes')]
-    public function testEveryNewRouteRequiresTheAdministratorRole(string $method, string $uri): void
+    public function testEveryNewRouteRequiresTheAdministratorRole(string $method, string $uri, string $body): void
     {
         $this->quote('person@example.com');
         $this->quote('person@example.com');
 
-        $this->call($method, $uri, []);
+        $this->call($method, $uri, $body, []);
         self::assertResponseStatusCodeSame(401);
         self::assertSame('error.unauthorized', $this->json()['request']['key']);
 
-        $this->call($method, $uri, ['HTTP_AUTHORIZATION' => 'Bearer ' . str_repeat('0', 64)]);
+        $this->call($method, $uri, $body, ['HTTP_AUTHORIZATION' => 'Bearer ' . str_repeat('0', 64)]);
         self::assertResponseStatusCodeSame(401);
 
-        $this->call($method, $uri, ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_USER'])]);
+        $this->call($method, $uri, $body, ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_USER'])]);
         self::assertResponseStatusCodeSame(403);
         self::assertSame('error.forbidden', $this->json()['request']['key']);
 
         self::assertSame(2, $this->quoteCount());
     }
 
-    public function testExportPathIsNotShadowedByTheReferenceRoute(): void
+    public function testRoutesAreNotShadowedAndThePublicCreationStaysOpen(): void
     {
         $router = static::getContainer()->get('router');
+        $router->getContext()->setMethod('POST');
 
         self::assertSame('quote_admin_export', $router->match('/quotes/export')['_route']);
+        self::assertSame('quote_admin_erasure', $router->match('/quotes/erasure')['_route']);
+        self::assertSame('quote_create', $router->match('/quotes')['_route']);
+        self::assertSame('quote_estimate', $router->match('/quotes/estimate')['_route']);
+        self::assertSame('quote_token', $router->match('/quotes/token')['_route']);
+
+        $router->getContext()->setMethod('GET');
         self::assertSame('quote_admin_details', $router->match('/quotes/' . str_repeat('b', 32))['_route']);
+    }
+
+    public function testPublicCreationRoutesAreStillOpenWithoutToken(): void
+    {
+        $this->client->request('POST', '/quotes/token');
+        self::assertResponseStatusCodeSame(200);
     }
 }
