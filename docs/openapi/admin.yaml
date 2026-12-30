@@ -161,7 +161,10 @@ paths:
         replied to in_progress, accepted or declined; accepted and declined are final.
         Any other change, including to the current status, is a 409 with the key quote.status.transition_invalid.
         An unknown status, a missing status or an unknown field is a 422 error.validation_failed with `data.violations`.
-        An unknown reference is a 404 with the key quote.not_found. The retention dates are not modified.
+        An unknown reference is a 404 with the key quote.not_found.
+        A change to replied, accepted or declined records an exchange: `lastExchangeAt` becomes the time of the change and
+        `purgeAfter` is recomputed as 24 months after it. A change to in_progress modifies neither date.
+        A refused change (409) modifies nothing.
       parameters:
         - $ref: '#/components/parameters/Reference'
       requestBody:

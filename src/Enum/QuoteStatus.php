@@ -29,4 +29,9 @@ enum QuoteStatus: string
     {
         return in_array($target, $this->allowedTransitions(), true);
     }
+
+    public function recordsExchange(): bool
+    {
+        return in_array($this, [self::Replied, self::Accepted, self::Declined], true);
+    }
 }

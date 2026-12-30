@@ -81,8 +81,15 @@ class Quote
         $this->consentVersion = $consentVersion;
         $this->consentAt = $now;
         $this->createdAt = $now;
-        $this->lastExchangeAt = $now;
-        $this->purgeAfter = $now->add(new \DateInterval(self::PURGE_INTERVAL));
+        $this->recordExchange($now);
+    }
+
+    public function recordExchange(\DateTimeImmutable $at): static
+    {
+        $this->lastExchangeAt = $at;
+        $this->purgeAfter = $at->add(new \DateInterval(self::PURGE_INTERVAL));
+
+        return $this;
     }
 
     public static function newReference(): string

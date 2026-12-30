@@ -178,6 +178,55 @@ final class QuoteAdministrationTest extends DatabaseTestCase
         self::assertSame('in_progress', $this->em->getConnection()->fetchOne('SELECT status FROM quote WHERE reference = ?', [$quote->getReference()]));
     }
 
+    public static function statusTargets(): iterable
+    {
+        yield 'in progress keeps the dates' => ['new', 'in_progress', false];
+        yield 'replied moves the dates' => ['in_progress', 'replied', true];
+        yield 'accepted moves the dates' => ['replied', 'accepted', true];
+        yield 'declined moves the dates' => ['new', 'declined', true];
+    }
+
+    #[DataProvider('statusTargets')]
+    public function testRetentionDatesFollowTheTargetStatus(string $from, string $to, bool $movesDates): void
+    {
+        $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00', QuoteStatus::from($from));
+        $before = time();
+
+        $this->request('PUT', '/quotes/' . $quote->getReference() . '/status', ['status' => $to]);
+
+        self::assertResponseStatusCodeSame(200);
+        $data = $this->json()['data'];
+        $lastExchange = new \DateTimeImmutable($data['lastExchangeAt']);
+        $purgeAfter = new \DateTimeImmutable($data['purgeAfter']);
+
+        if ($movesDates) {
+            self::assertEqualsWithDelta($before, $lastExchange->getTimestamp(), 10);
+            self::assertSame($lastExchange->add(new \DateInterval(Quote::PURGE_INTERVAL))->getTimestamp(), $purgeAfter->getTimestamp());
+        } else {
+            self::assertSame('2026-01-01T00:00:00+00:00', $data['lastExchangeAt']);
+            self::assertSame('2028-01-01T00:00:00+00:00', $data['purgeAfter']);
+        }
+        self::assertSame('2026-01-01T00:00:00+00:00', $data['createdAt']);
+
+        $stored = $this->em->getConnection()->fetchAssociative('SELECT last_exchange_at, purge_after FROM quote WHERE reference = ?', [$quote->getReference()]);
+        self::assertSame($lastExchange->getTimestamp(), (new \DateTimeImmutable($stored['last_exchange_at'], new \DateTimeZone('UTC')))->getTimestamp());
+        self::assertSame($purgeAfter->getTimestamp(), (new \DateTimeImmutable($stored['purge_after'], new \DateTimeZone('UTC')))->getTimestamp());
+    }
+
+    public function testRefusedTransitionLeavesEveryDateAndTheStatusUntouched(): void
+    {
+        $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
+        $query = 'SELECT status, last_exchange_at, purge_after FROM quote WHERE reference = ?';
+        $before = $this->em->getConnection()->fetchAssociative($query, [$quote->getReference()]);
+
+        foreach (['replied', 'accepted', 'new'] as $target) {
+            $this->request('PUT', '/quotes/' . $quote->getReference() . '/status', ['status' => $target]);
+            self::assertResponseStatusCodeSame(409);
+        }
+
+        self::assertSame($before, $this->em->getConnection()->fetchAssociative($query, [$quote->getReference()]));
+    }
+
     public function testInvalidTransitionIsAConflictWithAStableKey(): void
     {
         $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
