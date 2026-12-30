@@ -158,6 +158,13 @@ class Quote
         return $this->status;
     }
 
+    public function setStatus(QuoteStatus $status): static
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
