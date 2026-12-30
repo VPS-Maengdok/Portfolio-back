@@ -54,7 +54,7 @@ quote:
     status:
         transition_invalid: "현재 상태에서는 이 상태 변경이 허용되지 않습니다."
     query:
-        invalid_page: "page 매개변수는 양의 정수여야 합니다."
+        invalid_page: "page 매개변수는 1에서 10000 사이의 정수여야 합니다."
         invalid_limit: "limit 매개변수는 1에서 100 사이의 정수여야 합니다."
         invalid_type: "type 매개변수는 detailed 또는 question이어야 합니다."
         invalid_status: "status 매개변수를 알 수 없습니다."

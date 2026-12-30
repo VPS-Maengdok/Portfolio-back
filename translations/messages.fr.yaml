@@ -54,7 +54,7 @@ quote:
     status:
         transition_invalid: "Ce changement de statut n'est pas autorisé depuis le statut actuel."
     query:
-        invalid_page: "Le paramètre page doit être un entier positif."
+        invalid_page: "Le paramètre page doit être un entier compris entre 1 et 10000."
         invalid_limit: "Le paramètre limit doit être un entier compris entre 1 et 100."
         invalid_type: "Le paramètre type doit être detailed ou question."
         invalid_status: "Le paramètre status est inconnu."

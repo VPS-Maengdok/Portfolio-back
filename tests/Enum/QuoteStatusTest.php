@@ -8,52 +8,50 @@ use PHPUnit\Framework\TestCase;
 
 final class QuoteStatusTest extends TestCase
 {
-    public static function validTransitions(): iterable
+    private const ALLOWED = [
+        'new' => ['in_progress', 'declined'],
+        'in_progress' => ['replied', 'accepted', 'declined'],
+        'replied' => ['in_progress', 'accepted', 'declined'],
+        'accepted' => [],
+        'declined' => [],
+    ];
+
+    public static function everyPair(): iterable
     {
-        yield ['new', 'in_progress'];
-        yield ['new', 'declined'];
-        yield ['in_progress', 'replied'];
-        yield ['in_progress', 'accepted'];
-        yield ['in_progress', 'declined'];
-        yield ['replied', 'in_progress'];
-        yield ['replied', 'accepted'];
-        yield ['replied', 'declined'];
+        foreach (self::ALLOWED as $from => $targets) {
+            foreach (array_keys(self::ALLOWED) as $to) {
+                yield $from . ' to ' . $to => [$from, $to, in_array($to, $targets, true)];
+            }
+        }
     }
 
-    public static function invalidTransitions(): iterable
+    #[DataProvider('everyPair')]
+    public function testTransitionMatrix(string $from, string $to, bool $allowed): void
     {
-        yield ['new', 'new'];
-        yield ['new', 'replied'];
-        yield ['new', 'accepted'];
-        yield ['in_progress', 'new'];
-        yield ['in_progress', 'in_progress'];
-        yield ['replied', 'new'];
-        yield ['accepted', 'in_progress'];
-        yield ['accepted', 'declined'];
-        yield ['declined', 'new'];
-        yield ['declined', 'accepted'];
+        self::assertSame($allowed, QuoteStatus::from($from)->canTransitionTo(QuoteStatus::from($to)));
     }
 
-    #[DataProvider('validTransitions')]
-    public function testValidTransitions(string $from, string $to): void
+    public function testMatrixCoversTwentyFivePairs(): void
     {
-        self::assertTrue(QuoteStatus::from($from)->canTransitionTo(QuoteStatus::from($to)));
-    }
-
-    #[DataProvider('invalidTransitions')]
-    public function testInvalidTransitions(string $from, string $to): void
-    {
-        self::assertFalse(QuoteStatus::from($from)->canTransitionTo(QuoteStatus::from($to)));
+        self::assertCount(25, iterator_to_array(self::everyPair()));
     }
 
     public function testValuesListEveryStatus(): void
     {
-        self::assertSame(['new', 'in_progress', 'replied', 'accepted', 'declined'], QuoteStatus::values());
+        self::assertSame(array_keys(self::ALLOWED), QuoteStatus::values());
     }
 
-    public function testTerminalStatusesHaveNoTransition(): void
+    public function testAllowedTransitionsMatchTheMatrix(): void
     {
-        self::assertSame([], QuoteStatus::Accepted->allowedTransitions());
-        self::assertSame([], QuoteStatus::Declined->allowedTransitions());
+        foreach (self::ALLOWED as $from => $targets) {
+            self::assertSame($targets, array_map(static fn (QuoteStatus $status): string => $status->value, QuoteStatus::from($from)->allowedTransitions()));
+        }
+    }
+
+    public function testOnlyRepliedAcceptedAndDeclinedRecordAnExchange(): void
+    {
+        $recording = array_filter(QuoteStatus::cases(), static fn (QuoteStatus $status): bool => $status->recordsExchange());
+
+        self::assertSame(['replied', 'accepted', 'declined'], array_map(static fn (QuoteStatus $status): string => $status->value, array_values($recording)));
     }
 }

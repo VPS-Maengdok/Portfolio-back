@@ -24,6 +24,7 @@ class QuoteAdminController extends AbstractController
 {
     public const DEFAULT_LIMIT = 20;
     public const MAX_LIMIT = 100;
+    public const MAX_PAGE = 10000;
 
     public function __construct(
         private readonly ApiResponseService $apiResponse,
@@ -37,7 +38,7 @@ class QuoteAdminController extends AbstractController
     public function list(Request $request): JsonResponse
     {
         $query = $request->query;
-        $page = $this->positiveInt($query->get('page'), 1, null) ?? throw new BadRequestHttpException('quote.query.invalid_page');
+        $page = $this->positiveInt($query->get('page'), 1, self::MAX_PAGE) ?? throw new BadRequestHttpException('quote.query.invalid_page');
         $limit = $this->positiveInt($query->get('limit'), self::DEFAULT_LIMIT, self::MAX_LIMIT) ?? throw new BadRequestHttpException('quote.query.invalid_limit');
         $type = $query->has('type') ? (QuoteType::tryFrom((string) $query->get('type')) ?? throw new BadRequestHttpException('quote.query.invalid_type')) : null;
         $status = $query->has('status') ? (QuoteStatus::tryFrom((string) $query->get('status')) ?? throw new BadRequestHttpException('quote.query.invalid_status')) : null;

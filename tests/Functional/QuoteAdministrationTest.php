@@ -112,10 +112,34 @@ final class QuoteAdministrationTest extends DatabaseTestCase
         self::assertSame([], $this->json()['data']['items']);
     }
 
+    public function testEmptyListHasZeroPages(): void
+    {
+        $this->reset();
+
+        $this->request('GET', '/quotes');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([], $this->json()['data']['items']);
+        self::assertSame(['page' => 1, 'limit' => 20, 'total' => 0, 'pages' => 0], $this->json()['data']['pagination']);
+    }
+
+    public function testChangingToTheCurrentStatusIsAConflictForEveryStatus(): void
+    {
+        foreach (QuoteStatus::cases() as $status) {
+            $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00', $status);
+
+            $this->request('PUT', '/quotes/' . $quote->getReference() . '/status', ['status' => $status->value]);
+
+            self::assertResponseStatusCodeSame(409, $status->value);
+            self::assertSame('quote.status.transition_invalid', $this->json()['request']['key']);
+        }
+    }
+
     public static function invalidQueries(): iterable
     {
         yield ['page=0', 'quote.query.invalid_page'];
         yield ['page=abc', 'quote.query.invalid_page'];
+        yield ['page=10001', 'quote.query.invalid_page'];
         yield ['limit=101', 'quote.query.invalid_limit'];
         yield ['limit=0', 'quote.query.invalid_limit'];
         yield ['type=other', 'quote.query.invalid_type'];

@@ -54,7 +54,7 @@ quote:
     status:
         transition_invalid: "This status change is not allowed from the current status."
     query:
-        invalid_page: "The page parameter must be a positive integer."
+        invalid_page: "The page parameter must be an integer between 1 and 10000."
         invalid_limit: "The limit parameter must be an integer between 1 and 100."
         invalid_type: "The type parameter must be detailed or question."
         invalid_status: "The status parameter is unknown."
