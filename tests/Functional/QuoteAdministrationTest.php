@@ -7,6 +7,7 @@ use App\Enum\QuoteStatus;
 use App\Enum\QuoteType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Yaml\Yaml;
 
 #[Group('database')]
 final class QuoteAdministrationTest extends DatabaseTestCase
@@ -217,13 +218,84 @@ final class QuoteAdministrationTest extends DatabaseTestCase
     {
         $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
         $none = ['CONTENT_TYPE' => 'application/json'];
+        $status = '/quotes/' . $quote->getReference() . '/status';
 
-        foreach ([['GET', '/quotes'], ['GET', '/quotes/' . $quote->getReference()], ['PUT', '/quotes/' . $quote->getReference() . '/status']] as [$method, $uri]) {
+        foreach ([['GET', '/quotes'], ['HEAD', '/quotes'], ['GET', '/quotes/' . $quote->getReference()], ['HEAD', '/quotes/' . $quote->getReference()], ['PUT', $status]] as [$method, $uri]) {
             $this->request($method, $uri, ['status' => 'in_progress'], $none);
             self::assertResponseStatusCodeSame(401, $method . ' ' . $uri);
-            self::assertSame('error.unauthorized', $this->json()['request']['key']);
+            if ($method !== 'HEAD') {
+                self::assertSame('error.unauthorized', $this->json()['request']['key']);
+            }
         }
         self::assertSame('new', $this->em->getConnection()->fetchOne('SELECT status FROM quote WHERE reference = ?', [$quote->getReference()]));
+    }
+
+    public function testMethodsWithoutARouteAreRefusedByTheRouterBeforeTheFirewall(): void
+    {
+        $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
+        $none = ['CONTENT_TYPE' => 'application/json'];
+        $admin = ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_ADMIN'])];
+        $uris = ['/quotes', '/quotes/' . $quote->getReference(), '/quotes/' . $quote->getReference() . '/status'];
+
+        foreach (['PATCH', 'DELETE'] as $method) {
+            foreach ($uris as $uri) {
+                $this->request($method, $uri, null, $none);
+                self::assertContains($this->client->getResponse()->getStatusCode(), [401, 405], $method . ' ' . $uri);
+                self::assertNotSame(200, $this->client->getResponse()->getStatusCode());
+                $this->request($method, $uri, null, $admin);
+                self::assertContains($this->client->getResponse()->getStatusCode(), [404, 405], $method . ' ' . $uri);
+            }
+        }
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM quote WHERE reference = ?', [$quote->getReference()]));
+    }
+
+    public function testPlainOptionsRequestsNeverExposeQuotes(): void
+    {
+        $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
+
+        foreach (['/quotes', '/quotes/' . $quote->getReference()] as $uri) {
+            $this->request('OPTIONS', $uri, null, ['CONTENT_TYPE' => 'application/json']);
+            self::assertContains($this->client->getResponse()->getStatusCode(), [401, 405], $uri);
+        }
+    }
+
+    public function testAdministrationRuleHasNoMethodFilterAndFollowsTheOpenCreationRule(): void
+    {
+        $rules = Yaml::parseFile(__DIR__ . '/../../config/packages/security.yaml')['security']['access_control'];
+        $paths = array_column($rules, 'path');
+        $open = array_search('^/quotes(/estimate|/token)?$', $paths, true);
+        $closed = array_search('^/quotes', $paths, true);
+
+        self::assertIsInt($open);
+        self::assertIsInt($closed);
+        self::assertLessThan($closed, $open);
+        self::assertSame(['POST'], $rules[$open]['methods']);
+        self::assertSame('PUBLIC_ACCESS', $rules[$open]['roles']);
+        self::assertArrayNotHasKey('methods', $rules[$closed]);
+        self::assertSame('ROLE_ADMIN', $rules[$closed]['roles']);
+    }
+
+    public function testHeadWithoutTheAdministratorRoleIsForbidden(): void
+    {
+        $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
+        $user = ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_USER'])];
+
+        foreach (['/quotes', '/quotes/' . $quote->getReference()] as $uri) {
+            $this->request('HEAD', $uri, null, $user);
+            self::assertResponseStatusCodeSame(403, $uri);
+        }
+    }
+
+    public function testPublicCreationRoutesStayOpen(): void
+    {
+        $this->client->request('POST', '/quotes/token');
+        self::assertResponseStatusCodeSame(200);
+
+        $this->client->request('POST', '/quotes/estimate', server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
+        self::assertResponseStatusCodeSame(422);
+
+        $this->client->request('POST', '/quotes', server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testInvalidExpiredAndNonAdminTokensAreRefused(): void
@@ -243,12 +315,5 @@ final class QuoteAdministrationTest extends DatabaseTestCase
 
         $this->request('PUT', '/quotes/' . $quote->getReference() . '/status', ['status' => 'in_progress'], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_USER'])]);
         self::assertResponseStatusCodeSame(403);
-    }
-
-    public function testPublicQuoteRoutesStayPublic(): void
-    {
-        $this->client->request('POST', '/quotes/token');
-
-        self::assertResponseStatusCodeSame(200);
     }
 }

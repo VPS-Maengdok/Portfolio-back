@@ -35,7 +35,7 @@ security:
         - { path: ^/user/login, roles: PUBLIC_ACCESS }
         - { path: ^/user, roles: ROLE_ADMIN }
         - { path: ^/quotes(/estimate|/token)?$, methods: [POST], roles: PUBLIC_ACCESS }
-        - { path: ^/quotes, methods: [GET], roles: ROLE_ADMIN }
+        - { path: ^/quotes, roles: ROLE_ADMIN }
         - { path: ^/, methods: [POST, PUT, DELETE], roles: ROLE_ADMIN }
         - { path: ^/(company|school)(/|$), methods: [GET], roles: ROLE_ADMIN }
         - { path: ^/, methods: [GET], roles: PUBLIC_ACCESS }
