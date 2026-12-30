@@ -58,16 +58,12 @@ class PurgeExpiredQuotesCommand extends Command
 
         $deleted = 0;
         $batches = 0;
+        $previous = null;
 
-        while (($ids = $this->quotes->findPurgeableIds($now, $batchSize)) !== []) {
-            $removed = $this->em->wrapInTransaction(fn (): int => $this->quotes->deleteByIds($ids));
-
-            if ($removed === 0) {
-                break;
-            }
-
-            $deleted += $removed;
+        while (($ids = $this->quotes->findPurgeableIds($now, $batchSize)) !== [] && $ids !== $previous) {
+            $deleted += $this->em->wrapInTransaction(fn (): int => $this->quotes->deleteExpiredByIds($ids, $now));
             ++$batches;
+            $previous = $ids;
         }
 
         $io->success($this->translator->trans('command.quote_purge.done', ['%count%' => $deleted, '%batches%' => $batches]));

@@ -92,7 +92,7 @@ class QuoteRepository extends ServiceEntityRepository
             ->execute();
     }
 
-    public function deleteByIds(array $ids): int
+    public function deleteExpiredByIds(array $ids, \DateTimeImmutable $now): int
     {
         if ($ids === []) {
             return 0;
@@ -101,6 +101,8 @@ class QuoteRepository extends ServiceEntityRepository
         return (int) $this->createQueryBuilder('q')
             ->delete()
             ->andWhere('q.id IN (:ids)')
+            ->andWhere('q.purgeAfter < :now')
+            ->setParameter('now', $now)
             ->setParameter('ids', $ids)
             ->getQuery()
             ->execute();
