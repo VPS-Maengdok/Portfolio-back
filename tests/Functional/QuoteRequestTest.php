@@ -330,10 +330,10 @@ final class QuoteRequestTest extends DatabaseTestCase
         $reference = $this->json()['data']['reference'];
 
         $this->client->request('GET', '/quotes');
-        self::assertResponseStatusCodeSame(405);
+        self::assertResponseStatusCodeSame(401);
 
         $this->client->request('GET', '/quotes/' . $reference);
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseStatusCodeSame(401);
 
         $this->client->request('PUT', '/quotes/' . $reference, server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
         self::assertContains($this->client->getResponse()->getStatusCode(), [401, 404, 405]);

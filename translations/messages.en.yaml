@@ -50,6 +50,16 @@ quote:
     price_changed: "The prices have changed since the estimate was made. Please review the new estimate."
     fields:
         unknown: "The field %field% is not accepted."
+    not_found: "Quote request not found."
+    status:
+        transition_invalid: "This status change is not allowed from the current status."
+    query:
+        invalid_page: "The page parameter must be a positive integer."
+        invalid_limit: "The limit parameter must be an integer between 1 and 100."
+        invalid_type: "The type parameter must be detailed or question."
+        invalid_status: "The status parameter is unknown."
+        invalid_sort: "The sort parameter must be createdAt, lastExchangeAt or purgeAfter."
+        invalid_order: "The order parameter must be asc or desc."
 hidden_employer:
     company_name_leak: "The name of the hidden company appears in a text, a slug or a link of this entry."
     school_name_leak: "The name of the hidden school appears in a text, a slug or a link of this project."

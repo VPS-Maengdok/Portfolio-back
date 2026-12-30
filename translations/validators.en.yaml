@@ -41,6 +41,8 @@ i18n:
 quote:
     code:
         invalid: "An option code may only contain lowercase letters, digits and single hyphens."
+    status:
+        unknown: "The status must be new, in_progress, replied, accepted or declined."
     features:
         too_many: "No more than 50 features can be selected."
         duplicate: "Each feature can only be selected once."

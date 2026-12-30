@@ -41,6 +41,8 @@ i18n:
 quote:
     code:
         invalid: "옵션 코드에는 소문자, 숫자, 단일 하이픈만 사용할 수 있습니다."
+    status:
+        unknown: "상태는 new, in_progress, replied, accepted 또는 declined 중 하나여야 합니다."
     features:
         too_many: "기능은 최대 50개까지 선택할 수 있습니다."
         duplicate: "각 기능은 한 번만 선택할 수 있습니다."
