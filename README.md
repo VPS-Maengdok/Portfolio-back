@@ -119,27 +119,60 @@ Quote requests are kept 24 months from the last exchange (`purgeAfter`, computed
 by `Quote::recordExchange()`), whatever their status: an accepted quote is purged
 like the others, the invoice kept in the billing tool being the retention proof.
 
-- `php bin/console app:quote:purge` deletes the expired quote requests in bounded
-  batches (`--batch-size`, 1 to 1000, 100 by default). `--dry-run` only counts.
-  The output holds numbers only.
-- Nothing schedules it in this repository: there is no Symfony Scheduler and no
-  cron, and `portfolio_messenger` only runs `messenger:consume async`. Run it from
-  the host, for example daily with
-  `docker compose exec -T portfolio_back php bin/console app:quote:purge`, next to
-  `app:access-token:purge`.
-- No client address, and no hash of it, is stored with a quote, so there is no
-  `ipHash` to empty. The only trace is the key of the rate limiter (an HMAC of the
-  address) in the `cache.quote_limiter` pool, which expires with the limiter
-  window (one hour at most).
-- Messenger: `messenger_messages` (queue `async` and `failed`) holds the quote
-  reference and, for a failure, the class and code of the cause: no name, email or
-  message. The references of purged quotes stay orphaned in `failed` until
-  `messenger:failed:remove`, and such a message is dropped as unrecoverable on
-  retry.
-- Administration routes (role `ROLE_ADMIN`): `POST /quotes/export` (right of
-  access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
-  erasure). The email address travels in the JSON body `{"email": "..."}`, never
-  in the URL. Described in `docs/openapi/admin.yaml`.
+Commands (every output holds numbers only, never a name or an address):
+
+- `php bin/console app:quote:purge [--dry-run] [--batch-size=100]` deletes the
+  expired quote requests in bounded batches (1 to 1000), one transaction per
+  batch, and only the quotes that are still expired when the batch runs. A failing
+  batch is rolled back, the command stops with a failure exit code and a
+  translated message. `--dry-run` only counts.
+- `php bin/console app:messenger:purge-failed [--dry-run] [--days=30]` deletes the
+  messages of the `failed` Messenger queue older than 30 days (1 to 3650). The
+  native `messenger:failed:remove` cannot filter by age.
+- `php bin/console app:access-token:purge` deletes the expired administration
+  tokens.
+
+Scheduling uses the cron of the host, with no scheduler service and no
+dependency. `deploy/crontab` runs `deploy/retention.sh` every day at 03:17.
+
+1. Copy the repository files to the host (the deployment already holds
+   `docker-compose.prod.yaml` in `/opt/portfolio-back`; adjust `PORTFOLIO_DIR`
+   in `deploy/crontab` and the path of the script if it differs).
+2. Install it: `sudo install -m 0644 deploy/crontab /etc/cron.d/portfolio-back-retention`
+   (the script must be executable: `chmod +x deploy/retention.sh`).
+3. Monitor it: each run appends to `/var/log/portfolio-back/retention.log` one line
+   `<UTC date> <command> exit=<code>` followed by the counts printed by the
+   command, nothing else. Check that the last line is recent and that no recent
+   line has a non zero code, for example
+   `grep -c 'exit=[1-9]' /var/log/portfolio-back/retention.log` and
+   `find /var/log/portfolio-back/retention.log -mmin -1500` (no output means
+   no run in the last 25 hours). The script itself exits with 1 if any
+   command failed, which cron reports by mail when a mailer is configured.
+
+Client address: no address, and no hash of it, is stored with a quote, so there
+is no `ipHash` to empty. The only trace is the key of the rate limiter (an HMAC of
+the address) in the `cache.quote_limiter` pool, which expires with the limiter
+window (one hour at most).
+
+Messenger: `messenger_messages` (queues `async` and `failed`) holds the quote
+reference and, for a failure, the class and code of the cause: no name, email or
+message. When a quote is deleted before its notification is handled, the handler
+throws an `UnrecoverableMessageHandlingException`: the message is not retried but
+it is sent to the `failed` transport (a test covers it), where its orphan
+reference stays until `app:messenger:purge-failed` removes it after 30 days.
+
+Administration routes (role `ROLE_ADMIN`): `POST /quotes/export` (right of
+access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
+erasure). The email address travels in the JSON body `{"email": "..."}`, never in
+the URL. Described in `docs/openapi/admin.yaml`.
+
+Where quote data can still exist after a deletion (for the GDPR register):
+
+- the mailbox that receives the notification of each quote (`QUOTE_NOTIFICATION_RECIPIENT`):
+  name, email and message in clear text, with the client address as Reply-To;
+- the database backups, kept 30 days;
+- the `failed` queue only holds the orphan reference, removed after 30 days;
+- no `ipHash` is stored.
 
 ## Operations
 
