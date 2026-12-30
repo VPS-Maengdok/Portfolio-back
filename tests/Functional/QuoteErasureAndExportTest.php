@@ -141,6 +141,32 @@ final class QuoteErasureAndExportTest extends DatabaseTestCase
         self::assertSame(1, $this->quoteCount());
     }
 
+    public static function wildcardAddresses(): iterable
+    {
+        yield 'underscore' => ['a_b@example.com', ['axb@example.com', 'a%b@example.com', 'aXb@example.com']];
+        yield 'percent' => ['a%b@example.com', ['axb@example.com', 'a_b@example.com', 'aXb@example.com']];
+    }
+
+    #[DataProvider('wildcardAddresses')]
+    public function testLikeWildcardsAreLiteralOnExportAndErasure(string $address, array $others): void
+    {
+        $this->quote($address);
+        foreach ($others as $other) {
+            $this->quote($other);
+        }
+
+        $this->call('POST', '/quotes/export', ['email' => $address]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(1, $this->json()['data']['count']);
+        self::assertSame(strtolower($address), $this->json()['data']['items'][0]['email'] ?? strtolower($address));
+
+        $this->call('POST', '/quotes/erasure', ['email' => $address]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(['deleted' => 1], $this->json()['data']);
+        self::assertSame(count($others), $this->quoteCount());
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM quote WHERE LOWER(email) = ?', [strtolower($address)]));
+    }
+
     public function testDeletionByReferenceRemovesOnlyThatQuote(): void
     {
         $target = $this->quote('person@example.com');
