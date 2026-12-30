@@ -47,4 +47,41 @@ class QuoteRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['reference' => $reference]);
     }
+
+    public function countPurgeable(\DateTimeImmutable $now): int
+    {
+        return (int) $this->createQueryBuilder('q')
+            ->select('COUNT(q.id)')
+            ->andWhere('q.purgeAfter < :now')
+            ->setParameter('now', $now)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function findPurgeableIds(\DateTimeImmutable $now, int $limit): array
+    {
+        return array_map('intval', $this->createQueryBuilder('q')
+            ->select('q.id')
+            ->andWhere('q.purgeAfter < :now')
+            ->setParameter('now', $now)
+            ->orderBy('q.purgeAfter', 'ASC')
+            ->addOrderBy('q.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getSingleColumnResult());
+    }
+
+    public function deleteByIds(array $ids): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) $this->createQueryBuilder('q')
+            ->delete()
+            ->andWhere('q.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->execute();
+    }
 }

@@ -40,6 +40,13 @@ command:
     access_token_purge:
         description: "Supprime les jetons d'accès d'administration expirés."
         done: "Jetons expirés supprimés : %count%."
+    quote_purge:
+        description: "Supprime les demandes de devis dont la durée de conservation est écoulée, quel que soit leur statut."
+        option_dry_run: "Compte les demandes de devis qui seraient supprimées sans rien supprimer."
+        option_batch_size: "Nombre de demandes de devis supprimées par transaction (1 à %max%)."
+        invalid_batch_size: "L'option --batch-size doit être un entier compris entre 1 et %max%."
+        done: "Demandes de devis supprimées : %count% en %batches% lot(s)."
+        dry_run_done: "Demandes de devis qui seraient supprimées : %count%. Rien n'a été modifié."
 service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
 quote:

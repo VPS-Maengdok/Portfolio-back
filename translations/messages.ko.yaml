@@ -40,6 +40,13 @@ command:
     access_token_purge:
         description: "만료된 관리자 액세스 토큰을 삭제합니다."
         done: "삭제된 만료 토큰 수: %count%."
+    quote_purge:
+        description: "보존 기간이 끝난 견적 요청을 상태와 관계없이 삭제합니다."
+        option_dry_run: "아무것도 삭제하지 않고 삭제될 견적 요청의 수만 셉니다."
+        option_batch_size: "트랜잭션당 삭제할 견적 요청 수(1에서 %max%)."
+        invalid_batch_size: "--batch-size 옵션은 1에서 %max% 사이의 정수여야 합니다."
+        done: "삭제된 견적 요청 수: %count%, 배치 수: %batches%."
+        dry_run_done: "삭제될 견적 요청 수: %count%. 아무것도 변경되지 않았습니다."
 service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:

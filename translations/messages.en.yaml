@@ -40,6 +40,13 @@ command:
     access_token_purge:
         description: "Delete the expired administration access tokens."
         done: "Expired tokens deleted: %count%."
+    quote_purge:
+        description: "Delete the quote requests whose retention period has ended, whatever their status."
+        option_dry_run: "Count the quote requests that would be deleted without deleting anything."
+        option_batch_size: "Number of quote requests deleted per transaction (1 to %max%)."
+        invalid_batch_size: "The --batch-size option must be an integer between 1 and %max%."
+        done: "Quote requests deleted: %count% in %batches% batch(es)."
+        dry_run_done: "Quote requests that would be deleted: %count%. Nothing was changed."
 service_option:
     duplicate_code: "An option of this kind already uses this code."
 quote:
