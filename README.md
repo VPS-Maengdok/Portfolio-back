@@ -132,22 +132,54 @@ Commands (every output holds numbers only, never a name or an address):
 - `php bin/console app:access-token:purge` deletes the expired administration
   tokens.
 
-Scheduling uses the cron of the host, with no scheduler service and no
-dependency. `deploy/crontab` runs `deploy/retention.sh` every day at 03:17.
+Scheduling uses the cron of the host user, with no scheduler service and no
+dependency. `deploy/crontab` holds the line to add to the crontab of the user
+`maengdok`: `deploy/retention.sh` every day at 03:17. It runs the three commands
+with `docker exec` on the container `maengdok_portfolio_back` (override with the
+`PORTFOLIO_CONTAINER` environment variable). It does not use `docker compose
+exec`, because the compose project of production is named `portfolio-back` and a
+compose command run from the folder would use another project name.
 
-1. Copy the repository files to the host (the deployment already holds
-   `docker-compose.prod.yaml` in `/opt/portfolio-back`; adjust `PORTFOLIO_DIR`
-   in `deploy/crontab` and the path of the script if it differs).
-2. Install it: `sudo install -m 0644 deploy/crontab /etc/cron.d/portfolio-back-retention`
-   (the script must be executable: `chmod +x deploy/retention.sh`).
-3. Monitor it: each run appends to `/var/log/portfolio-back/retention.log` one line
-   `<UTC date> <command> exit=<code>` followed by the counts printed by the
-   command, nothing else. Check that the last line is recent and that no recent
-   line has a non zero code, for example
-   `grep -c 'exit=[1-9]' /var/log/portfolio-back/retention.log` and
-   `find /var/log/portfolio-back/retention.log -mmin -1500` (no output means
-   no run in the last 25 hours). The script itself exits with 1 if any
-   command failed, which cron reports by mail when a mailer is configured.
+Install it as `maengdok` (never in `/etc/cron.d`, never as root; the user is in
+the `docker` group):
+
+1. Check the container name: `docker ps --format '{{.Names}}'` must list
+   `maengdok_portfolio_back`.
+2. Make the script executable and keep it private to the owner:
+   `chmod 0755 /home/maengdok/portfolio/back/deploy/retention.sh`. The script and
+   the `deploy` folder must not be writable by other accounts
+   (`chmod go-w /home/maengdok/portfolio/back/deploy /home/maengdok/portfolio/back/deploy/retention.sh`),
+   because cron runs the script with the rights of `maengdok`.
+3. Create the log folder: `mkdir -p ~/logs/portfolio-back` (the script also
+   creates it).
+4. Test without deleting anything:
+   `/home/maengdok/portfolio/back/deploy/retention.sh --dry-run`. Only
+   `app:quote:purge` and `app:messenger:purge-failed` run, with their `--dry-run`
+   option (`app:access-token:purge` has none and is skipped).
+5. Add the line of `deploy/crontab` with `crontab -e` (the `PATH` line as well).
+6. Check the log: `tail ~/logs/portfolio-back/retention.log`.
+
+Log and monitoring:
+
+- Each run appends one line per command to `~/logs/portfolio-back/retention.log`:
+  `<UTC date> <command> exit=<code> counts=<numbers>`. Only the date, the command,
+  the exit code and the numbers found on the `[OK]` line of the command are kept,
+  never an exception trace nor a raw output (`app:access-token:purge` does not catch
+  its errors, so its output is never written). A run that finds another run in
+  progress (non blocking `flock` on `retention.lock`) logs a `locked` line and
+  exits with 75.
+- The script keeps the last 2000 lines of the log (`RETENTION_LOG_LINES`); the
+  log folder can be moved with `RETENTION_LOG_DIR`.
+- Failure: the script exits with 1 when a command fails and writes
+  `retention: <command> failed, exit=<code>` on stderr, without any personal data.
+  Look at the log: `grep 'exit=[1-9]' ~/logs/portfolio-back/retention.log` and
+  `find ~/logs/portfolio-back/retention.log -mmin -1500` (no output means no run in
+  the last 25 hours).
+- Cron only sends an email when a job prints something, only to the address of
+  `MAILTO` (the local user when it is unset), and only if a mail transfer agent is
+  installed and configured on the VPS. Monitoring therefore relies on the log and
+  on stderr. To receive the stderr line by email, add a `MAILTO=address` line at
+  the top of the crontab once an agent is configured; it is not enabled here.
 
 Client address: no address, and no hash of it, is stored with a quote, so there
 is no `ipHash` to empty. The only trace is the key of the rate limiter (an HMAC of
