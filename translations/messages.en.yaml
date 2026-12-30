@@ -67,6 +67,7 @@ quote:
         invalid_status: "The status parameter is unknown."
         invalid_sort: "The sort parameter must be createdAt, lastExchangeAt or purgeAfter."
         invalid_order: "The order parameter must be asc or desc."
+        invalid_email: "The email parameter is required and must be a valid email address of at most 180 characters."
 hidden_employer:
     company_name_leak: "The name of the hidden company appears in a text, a slug or a link of this entry."
     school_name_leak: "The name of the hidden school appears in a text, a slug or a link of this project."

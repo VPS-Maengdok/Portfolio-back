@@ -4,6 +4,7 @@ namespace App\Service\Quote;
 
 use App\Entity\Quote;
 use App\Enum\QuoteStatus;
+use App\Repository\QuoteRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -13,8 +14,24 @@ final class QuoteAdministrationService
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
+        private readonly QuoteRepository $quoteRepository,
         private readonly ClockInterface $clock
     ) {}
+
+    public function deleteQuote(Quote $quote): int
+    {
+        return $this->em->wrapInTransaction(function () use ($quote): int {
+            $this->em->remove($quote);
+            $this->em->flush();
+
+            return 1;
+        });
+    }
+
+    public function deleteByEmail(string $normalizedEmail): int
+    {
+        return $this->em->wrapInTransaction(fn (): int => $this->quoteRepository->deleteByEmail($normalizedEmail));
+    }
 
     public function changeStatus(Quote $quote, QuoteStatus $target): Quote
     {

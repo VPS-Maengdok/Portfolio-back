@@ -67,6 +67,7 @@ quote:
         invalid_status: "status 매개변수를 알 수 없습니다."
         invalid_sort: "sort 매개변수는 createdAt, lastExchangeAt 또는 purgeAfter여야 합니다."
         invalid_order: "order 매개변수는 asc 또는 desc여야 합니다."
+        invalid_email: "email 매개변수는 필수이며 180자 이하의 올바른 이메일 주소여야 합니다."
 hidden_employer:
     company_name_leak: "숨겨진 회사 이름이 이 항목의 텍스트, 슬러그 또는 링크에 나타납니다."
     school_name_leak: "숨겨진 학교 이름이 이 프로젝트의 텍스트, 슬러그 또는 링크에 나타납니다."

@@ -22,7 +22,7 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         return $quote;
     }
 
-    private function run(array $input = []): CommandTester
+    private function purge(array $input = []): CommandTester
     {
         $this->em->clear();
         $tester = new CommandTester((new Application($this->client->getKernel()))->find('app:quote:purge'));
@@ -31,7 +31,7 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         return $tester;
     }
 
-    private function count(): int
+    private function quoteCount(): int
     {
         return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM quote');
     }
@@ -51,10 +51,10 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         $this->quote('Kept recent', (new \DateTimeImmutable('-1 month'))->format('c'));
         $this->quote('Kept almost expired', (new \DateTimeImmutable('-23 months'))->format('c'), QuoteStatus::Accepted);
 
-        $tester = $this->run();
+        $tester = $this->purge();
 
         self::assertSame(0, $tester->getStatusCode());
-        self::assertSame(2, $this->count());
+        self::assertSame(2, $this->quoteCount());
         self::assertSame(['Kept almost expired', 'Kept recent'], $this->em->getConnection()->fetchFirstColumn('SELECT name FROM quote ORDER BY name'));
     }
 
@@ -62,9 +62,9 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
     {
         $this->quote('Accepted old', (new \DateTimeImmutable('-30 months'))->format('c'), QuoteStatus::Accepted);
 
-        $this->run();
+        $this->purge();
 
-        self::assertSame(0, $this->count());
+        self::assertSame(0, $this->quoteCount());
     }
 
     public function testDryRunWritesNothing(): void
@@ -72,10 +72,10 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         $this->quote('Expired', (new \DateTimeImmutable('-30 months'))->format('c'));
         $this->quote('Kept', (new \DateTimeImmutable('-1 month'))->format('c'));
 
-        $tester = $this->run(['--dry-run' => true]);
+        $tester = $this->purge(['--dry-run' => true]);
 
         self::assertSame(0, $tester->getStatusCode());
-        self::assertSame(2, $this->count());
+        self::assertSame(2, $this->quoteCount());
         self::assertStringContainsString('1', $tester->getDisplay());
     }
 
@@ -86,10 +86,10 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         }
         $this->quote('Kept', (new \DateTimeImmutable('-1 month'))->format('c'));
 
-        $tester = $this->run(['--batch-size' => '2']);
+        $tester = $this->purge(['--batch-size' => '2']);
 
         self::assertSame(0, $tester->getStatusCode());
-        self::assertSame(1, $this->count());
+        self::assertSame(1, $this->quoteCount());
         self::assertStringContainsString('5', $tester->getDisplay());
         self::assertStringContainsString('3', $tester->getDisplay());
     }
@@ -99,15 +99,15 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         $this->quote('Expired', (new \DateTimeImmutable('-30 months'))->format('c'));
 
         foreach (['0', '-1', 'abc', '1001', '1.5'] as $value) {
-            $tester = $this->run(['--batch-size' => $value]);
+            $tester = $this->purge(['--batch-size' => $value]);
             self::assertSame(2, $tester->getStatusCode(), $value);
         }
-        self::assertSame(1, $this->count());
+        self::assertSame(1, $this->quoteCount());
     }
 
     public function testNothingToPurgeIsASuccess(): void
     {
-        $tester = $this->run();
+        $tester = $this->purge();
 
         self::assertSame(0, $tester->getStatusCode());
     }
@@ -117,7 +117,7 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         $this->quote('Personal Name', (new \DateTimeImmutable('-30 months'))->format('c'), QuoteStatus::New, 'personal.person@example.test');
 
         foreach ([['--dry-run' => true], []] as $input) {
-            $display = $this->run($input)->getDisplay();
+            $display = $this->purge($input)->getDisplay();
 
             self::assertStringNotContainsString('Personal', $display);
             self::assertStringNotContainsString('personal.person', $display);

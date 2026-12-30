@@ -71,6 +71,27 @@ class QuoteRepository extends ServiceEntityRepository
             ->getSingleColumnResult());
     }
 
+    public function findByEmail(string $normalizedEmail): array
+    {
+        return $this->createQueryBuilder('q')
+            ->andWhere('LOWER(q.email) = :email')
+            ->setParameter('email', $normalizedEmail)
+            ->orderBy('q.createdAt', 'ASC')
+            ->addOrderBy('q.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function deleteByEmail(string $normalizedEmail): int
+    {
+        return (int) $this->createQueryBuilder('q')
+            ->delete()
+            ->andWhere('LOWER(q.email) = :email')
+            ->setParameter('email', $normalizedEmail)
+            ->getQuery()
+            ->execute();
+    }
+
     public function deleteByIds(array $ids): int
     {
         if ($ids === []) {

@@ -20,6 +20,15 @@ final class QuoteSerializer
         ];
     }
 
+    public function export(string $email, array $quotes): array
+    {
+        return [
+            'email' => $email,
+            'count' => count($quotes),
+            'items' => array_map($this->details(...), $quotes),
+        ];
+    }
+
     public function summary(Quote $quote): array
     {
         $estimate = $quote->getEstimate();
