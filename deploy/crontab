@@ -1,0 +1,4 @@
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PORTFOLIO_DIR=/opt/portfolio-back
+RETENTION_LOG=/var/log/portfolio-back/retention.log
+17 3 * * * root /opt/portfolio-back/deploy/retention.sh
