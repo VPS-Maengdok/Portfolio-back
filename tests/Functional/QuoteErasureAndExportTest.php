@@ -150,21 +150,26 @@ final class QuoteErasureAndExportTest extends DatabaseTestCase
     #[DataProvider('wildcardAddresses')]
     public function testLikeWildcardsAreLiteralOnExportAndErasure(string $address, array $others): void
     {
-        $this->quote($address);
+        $target = $this->quote($address);
+        $otherReferences = [];
         foreach ($others as $other) {
-            $this->quote($other);
+            $otherReferences[] = $this->quote($other)->getReference();
         }
+        sort($otherReferences);
 
         $this->call('POST', '/quotes/export', ['email' => $address]);
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(1, $this->json()['data']['count']);
-        self::assertSame(strtolower($address), $this->json()['data']['items'][0]['email'] ?? strtolower($address));
+        $data = $this->json()['data'];
+        self::assertSame(1, $data['count']);
+        self::assertSame([$target->getReference()], array_column($data['items'], 'reference'));
+        self::assertSame($address, $data['items'][0]['email']);
 
         $this->call('POST', '/quotes/erasure', ['email' => $address]);
         self::assertResponseStatusCodeSame(200);
         self::assertSame(['deleted' => 1], $this->json()['data']);
-        self::assertSame(count($others), $this->quoteCount());
-        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM quote WHERE LOWER(email) = ?', [strtolower($address)]));
+        $remaining = $this->em->getConnection()->fetchFirstColumn('SELECT reference FROM quote');
+        sort($remaining);
+        self::assertSame($otherReferences, $remaining);
     }
 
     public function testDeletionByReferenceRemovesOnlyThatQuote(): void
