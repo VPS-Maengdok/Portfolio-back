@@ -47,6 +47,7 @@ command:
         invalid_batch_size: "The --batch-size option must be an integer between 1 and %max%."
         done: "Quote requests deleted: %count% in %batches% batch(es)."
         dry_run_done: "Quote requests that would be deleted: %count%. Nothing was changed."
+        failed: "The purge stopped on a failing batch, which was rolled back. Quote requests deleted before it: %count% in %batches% batch(es)."
 service_option:
     duplicate_code: "An option of this kind already uses this code."
 quote:

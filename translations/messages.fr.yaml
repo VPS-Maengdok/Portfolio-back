@@ -47,6 +47,7 @@ command:
         invalid_batch_size: "L'option --batch-size doit être un entier compris entre 1 et %max%."
         done: "Demandes de devis supprimées : %count% en %batches% lot(s)."
         dry_run_done: "Demandes de devis qui seraient supprimées : %count%. Rien n'a été modifié."
+        failed: "La purge s'est arrêtée sur un lot en erreur, annulé. Demandes de devis supprimées avant lui : %count% en %batches% lot(s)."
 service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
 quote:

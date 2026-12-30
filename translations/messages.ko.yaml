@@ -47,6 +47,7 @@ command:
         invalid_batch_size: "--batch-size 옵션은 1에서 %max% 사이의 정수여야 합니다."
         done: "삭제된 견적 요청 수: %count%, 배치 수: %batches%."
         dry_run_done: "삭제될 견적 요청 수: %count%. 아무것도 변경되지 않았습니다."
+        failed: "실패한 배치에서 삭제가 중단되었고 해당 배치는 취소되었습니다. 그 이전에 삭제된 견적 요청 수: %count%, 배치 수: %batches%."
 service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:

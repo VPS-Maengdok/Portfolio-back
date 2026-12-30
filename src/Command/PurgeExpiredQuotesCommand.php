@@ -4,6 +4,7 @@ namespace App\Command;
 
 use App\Repository\QuoteRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -24,6 +25,7 @@ class PurgeExpiredQuotesCommand extends Command
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
     }
@@ -61,7 +63,15 @@ class PurgeExpiredQuotesCommand extends Command
         $previous = null;
 
         while (($ids = $this->quotes->findPurgeableIds($now, $batchSize)) !== [] && $ids !== $previous) {
-            $deleted += $this->em->wrapInTransaction(fn (): int => $this->quotes->deleteExpiredByIds($ids, $now));
+            try {
+                $deleted += $this->em->wrapInTransaction(fn (): int => $this->quotes->deleteExpiredByIds($ids, $now));
+            } catch (\Throwable $exception) {
+                $this->logger->error('Quote purge batch failed', ['class' => $exception::class, 'deleted' => $deleted, 'batches' => $batches]);
+                $io->error($this->translator->trans('command.quote_purge.failed', ['%count%' => $deleted, '%batches%' => $batches]));
+
+                return Command::FAILURE;
+            }
+
             ++$batches;
             $previous = $ids;
         }

@@ -105,6 +105,28 @@ final class PurgeExpiredQuotesCommandTest extends DatabaseTestCase
         self::assertSame(1, $this->quoteCount());
     }
 
+    public function testAFailingBatchIsRolledBackWithoutPartialDeletionAndTheCommandFails(): void
+    {
+        $this->quote('Older one', (new \DateTimeImmutable('-40 months'))->format('c'));
+        $this->quote('Older two', (new \DateTimeImmutable('-39 months'))->format('c'));
+        $this->quote('Poison', (new \DateTimeImmutable('-30 months'))->format('c'), QuoteStatus::New, 'poison.person@example.test');
+        $this->quote('Younger', (new \DateTimeImmutable('-29 months'))->format('c'));
+        $connection = $this->em->getConnection();
+        $connection->executeStatement("CREATE FUNCTION example_block_delete() RETURNS trigger AS \$\$ BEGIN IF OLD.name = 'Poison' THEN RAISE EXCEPTION 'blocked poison.person@example.test'; END IF; RETURN OLD; END \$\$ LANGUAGE plpgsql");
+        $connection->executeStatement('CREATE TRIGGER example_block BEFORE DELETE ON quote FOR EACH ROW EXECUTE FUNCTION example_block_delete()');
+
+        $tester = $this->purge(['--batch-size' => '2']);
+
+        self::assertSame(1, $tester->getStatusCode());
+        self::assertSame(['Younger', 'Poison'], $connection->fetchFirstColumn('SELECT name FROM quote ORDER BY name DESC'));
+        $display = $tester->getDisplay();
+        self::assertStringNotContainsString('Poison', $display);
+        self::assertStringNotContainsString('poison.person', $display);
+        self::assertStringNotContainsString('blocked', $display);
+        self::assertStringNotContainsString('Stack trace', $display);
+        self::assertStringContainsString('2', $display);
+    }
+
     public function testNothingToPurgeIsASuccess(): void
     {
         $tester = $this->purge();
