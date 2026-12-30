@@ -111,7 +111,34 @@ Reply-To. Three retries (1, 5 and 25 minutes), then the `failed` transport:
   production both variables are mandatory and are set in the server `.env`
   (never in the repository); the SMTP DSN carries the credentials.
 - `messenger_messages` holds only quote references: list it in the GDPR register.
-  Purging failed messages is handled separately.
+  Failed messages are covered in "Retention and erasure of quote requests".
+
+## Retention and erasure of quote requests
+
+Quote requests are kept 24 months from the last exchange (`purgeAfter`, computed
+by `Quote::recordExchange()`), whatever their status: an accepted quote is purged
+like the others, the invoice kept in the billing tool being the retention proof.
+
+- `php bin/console app:quote:purge` deletes the expired quote requests in bounded
+  batches (`--batch-size`, 1 to 1000, 100 by default). `--dry-run` only counts.
+  The output holds numbers only.
+- Nothing schedules it in this repository: there is no Symfony Scheduler and no
+  cron, and `portfolio_messenger` only runs `messenger:consume async`. Run it from
+  the host, for example daily with
+  `docker compose exec -T portfolio_back php bin/console app:quote:purge`, next to
+  `app:access-token:purge`.
+- No client address, and no hash of it, is stored with a quote, so there is no
+  `ipHash` to empty. The only trace is the key of the rate limiter (an HMAC of the
+  address) in the `cache.quote_limiter` pool, which expires with the limiter
+  window (one hour at most).
+- Messenger: `messenger_messages` (queue `async` and `failed`) holds the quote
+  reference and, for a failure, the class and code of the cause: no name, email or
+  message. The references of purged quotes stay orphaned in `failed` until
+  `messenger:failed:remove`, and such a message is dropped as unrecoverable on
+  retry.
+- Administration routes (role `ROLE_ADMIN`): `GET /quotes/export?email=` (right of
+  access), `DELETE /quotes/{reference}` and `DELETE /quotes?email=` (right to
+  erasure), described in `docs/openapi/admin.yaml`.
 
 ## Operations
 
