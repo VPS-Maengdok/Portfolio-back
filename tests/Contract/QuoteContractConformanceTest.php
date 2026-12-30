@@ -214,7 +214,7 @@ final class QuoteContractConformanceTest extends DatabaseTestCase
         $this->post('/quotes', '{not json');
         $this->conforms('/quotes', 400);
 
-        $this->client->request('GET', '/quotes');
+        $this->client->request('PATCH', '/quotes');
         $this->conforms('/quotes', 405);
 
         $this->post('/quotes', $this->question(['email' => 'nope']));

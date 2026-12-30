@@ -285,6 +285,12 @@ jobs:
           --package @stoplight/spectral-cli@6.15.0
           spectral lint docs/openapi/public.yaml --ruleset .spectral.yaml --fail-severity=error
 
+      - name: spectral lint docs/openapi/admin.yaml
+        run: >-
+          npx --yes
+          --package @stoplight/spectral-cli@6.15.0
+          spectral lint docs/openapi/admin.yaml --ruleset .spectral.yaml --fail-severity=error
+
   commits:
     name: commit messages (Conventional Commits)
     if: github.event_name == 'pull_request'
