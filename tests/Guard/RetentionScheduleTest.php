@@ -4,6 +4,8 @@ namespace App\Tests\Guard;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 
 final class RetentionScheduleTest extends TestCase
@@ -25,6 +27,13 @@ final class RetentionScheduleTest extends TestCase
 
     private function fakeDocker(): void
     {
+        $finder = new ExecutableFinder();
+        foreach (['sh', 'flock'] as $tool) {
+            if ($finder->find($tool) === null) {
+                self::markTestSkipped(sprintf('The %s executable is not available', $tool));
+            }
+        }
+
         file_put_contents($this->directory . '/bin/docker', <<<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >> "$FAKE_DOCKER_CALLS"
@@ -133,17 +142,30 @@ SH);
     public function testASecondRunWhileOneIsInProgressExitsWithADistinctCode(): void
     {
         $this->fakeDocker();
-        mkdir($this->directory . '/logs/portfolio-back', 0700, true);
-        $holder = new Process(['flock', $this->directory . '/logs/portfolio-back/retention.lock', 'sleep', '5']);
+        $logDirectory = $this->directory . '/logs/portfolio-back';
+        mkdir($logDirectory, 0700, true);
+        $witness = $this->directory . '/lock-held';
+        $input = new InputStream();
+        $holder = new Process(['flock', $logDirectory . '/retention.lock', 'sh', '-c', 'touch "$1"; read release', 'sh', $witness]);
+        $holder->setInput($input);
         $holder->start();
-        usleep(500000);
 
-        $process = $this->execute();
-        $holder->stop(0);
+        try {
+            $deadline = microtime(true) + 5;
+            while (!file_exists($witness) && microtime(true) < $deadline) {
+                usleep(20000);
+            }
+            self::assertFileExists($witness, 'The background process never reported that it holds the lock');
+
+            $process = $this->execute();
+        } finally {
+            $input->close();
+            $holder->stop(2);
+        }
 
         self::assertSame(75, $process->getExitCode());
         self::assertStringContainsString('exit=75', $process->getErrorOutput());
-        self::assertStringContainsString('locked exit=75', file_get_contents($this->directory . '/logs/portfolio-back/retention.log'));
+        self::assertStringContainsString('locked exit=75', file_get_contents($logDirectory . '/retention.log'));
         self::assertFileDoesNotExist($this->directory . '/calls');
     }
 }

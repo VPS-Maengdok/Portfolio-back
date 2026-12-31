@@ -6,6 +6,7 @@ use App\Entity\Quote;
 use App\Enum\QuoteStatus;
 use App\Enum\QuoteType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -46,6 +47,19 @@ class QuoteRepository extends ServiceEntityRepository
     public function findOneByReference(string $reference): ?Quote
     {
         return $this->findOneBy(['reference' => $reference]);
+    }
+
+    public function lockById(int $id): ?int
+    {
+        $locked = $this->createQueryBuilder('q')
+            ->select('q.id')
+            ->andWhere('q.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+
+        return $locked === null ? null : (int) $locked['id'];
     }
 
     public function countPurgeable(\DateTimeImmutable $now): int

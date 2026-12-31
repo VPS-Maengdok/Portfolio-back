@@ -7,6 +7,7 @@ use App\Enum\QuoteStatus;
 use App\Enum\QuoteType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Yaml\Yaml;
 
 #[Group('database')]
@@ -213,19 +214,17 @@ final class QuoteAdministrationTest extends DatabaseTestCase
     #[DataProvider('statusTargets')]
     public function testRetentionDatesFollowTheTargetStatus(string $from, string $to, bool $movesDates): void
     {
+        static::getContainer()->set('clock', new MockClock('2026-06-15 14:00:00 Europe/Paris'));
         $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00', QuoteStatus::from($from));
-        $before = time();
 
         $this->request('PUT', '/quotes/' . $quote->getReference() . '/status', ['status' => $to]);
 
         self::assertResponseStatusCodeSame(200);
         $data = $this->json()['data'];
-        $lastExchange = new \DateTimeImmutable($data['lastExchangeAt']);
-        $purgeAfter = new \DateTimeImmutable($data['purgeAfter']);
 
         if ($movesDates) {
-            self::assertEqualsWithDelta($before, $lastExchange->getTimestamp(), 10);
-            self::assertSame($lastExchange->add(new \DateInterval(Quote::PURGE_INTERVAL))->getTimestamp(), $purgeAfter->getTimestamp());
+            self::assertSame('2026-06-15T12:00:00+00:00', $data['lastExchangeAt']);
+            self::assertSame('2028-06-15T12:00:00+00:00', $data['purgeAfter']);
         } else {
             self::assertSame('2026-01-01T00:00:00+00:00', $data['lastExchangeAt']);
             self::assertSame('2028-01-01T00:00:00+00:00', $data['purgeAfter']);
@@ -233,8 +232,8 @@ final class QuoteAdministrationTest extends DatabaseTestCase
         self::assertSame('2026-01-01T00:00:00+00:00', $data['createdAt']);
 
         $stored = $this->em->getConnection()->fetchAssociative('SELECT last_exchange_at, purge_after FROM quote WHERE reference = ?', [$quote->getReference()]);
-        self::assertSame($lastExchange->getTimestamp(), (new \DateTimeImmutable($stored['last_exchange_at'], new \DateTimeZone('UTC')))->getTimestamp());
-        self::assertSame($purgeAfter->getTimestamp(), (new \DateTimeImmutable($stored['purge_after'], new \DateTimeZone('UTC')))->getTimestamp());
+        self::assertSame(substr(str_replace('T', ' ', $data['lastExchangeAt']), 0, 19), $stored['last_exchange_at']);
+        self::assertSame(substr(str_replace('T', ' ', $data['purgeAfter']), 0, 19), $stored['purge_after']);
     }
 
     public function testRefusedTransitionLeavesEveryDateAndTheStatusUntouched(): void

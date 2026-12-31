@@ -193,10 +193,23 @@ throws an `UnrecoverableMessageHandlingException`: the message is not retried bu
 it is sent to the `failed` transport (a test covers it), where its orphan
 reference stays until `app:messenger:purge-failed` removes it after 30 days.
 
+The Doctrine transport stamps `created_at` with `new DateTimeImmutable('UTC')`, so
+the column holds the UTC wall clock whatever the PHP timezone, and
+`app:messenger:purge-failed` computes its cutoff in UTC too: there is no offset to
+correct (tests cover a non UTC PHP timezone).
+
 Administration routes (role `ROLE_ADMIN`): `POST /quotes/export` (right of
 access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
 erasure). The email address travels in the JSON body `{"email": "..."}`, never in
 the URL. Described in `docs/openapi/admin.yaml`.
+
+CORS applies to every path (`nelmio_cors` on `^/`), administration paths included.
+A preflight (`OPTIONS` with an `Origin` and an `Access-Control-Request-Method`) from
+an allowed origin is answered by the CORS listener alone, with the CORS headers and
+an empty body: it runs no route, reads nothing and exposes no data, even on
+`/quotes/{reference}` or `/quotes/export`. The real request that follows still
+needs a valid administration token and gets a 401 without it. The preflight is not
+limited to the public routes, and it grants nothing by itself.
 
 Where quote data can still exist after a deletion (for the GDPR register):
 

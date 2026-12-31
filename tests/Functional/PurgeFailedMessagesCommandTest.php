@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Message\QuoteNotification;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Messenger\Bridge\Doctrine\Transport\Connection as TransportConnection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -13,6 +14,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 #[Group('database')]
 final class PurgeFailedMessagesCommandTest extends DatabaseTestCase
 {
+    private const QUEUE = 'example_utc';
+
     private function message(string $queue, string $age): void
     {
         $this->em->getConnection()->insert('messenger_messages', [
@@ -81,6 +84,40 @@ final class PurgeFailedMessagesCommandTest extends DatabaseTestCase
         foreach (['0', '-1', 'abc', '3651', '1.5'] as $value) {
             self::assertSame(2, $this->purge(['--days' => $value])->getStatusCode(), $value);
         }
+        self::assertSame(['failed:1'], $this->queues());
+    }
+
+    public function testTheDoctrineTransportStoresUtcWhateverThePhpTimezone(): void
+    {
+        $original = date_default_timezone_get();
+        date_default_timezone_set('Asia/Seoul');
+
+        try {
+            $transport = new TransportConnection(['table_name' => 'messenger_messages', 'queue_name' => self::QUEUE, 'auto_setup' => false], $this->em->getConnection());
+            $transport->send('{"example":true}', []);
+            $stored = $this->em->getConnection()->fetchOne('SELECT created_at FROM messenger_messages WHERE queue_name = ?', [self::QUEUE]);
+        } finally {
+            date_default_timezone_set($original);
+        }
+
+        $createdAt = new \DateTimeImmutable($stored, new \DateTimeZone('UTC'));
+        self::assertEqualsWithDelta(time(), $createdAt->getTimestamp(), 10);
+    }
+
+    public function testThePurgeBoundaryHoldsWhateverThePhpTimezone(): void
+    {
+        $original = date_default_timezone_get();
+        $this->message('failed', '-31 days');
+        $this->message('failed', '-29 days');
+        date_default_timezone_set('Asia/Seoul');
+
+        try {
+            $tester = $this->purge();
+        } finally {
+            date_default_timezone_set($original);
+        }
+
+        self::assertSame(0, $tester->getStatusCode());
         self::assertSame(['failed:1'], $this->queues());
     }
 

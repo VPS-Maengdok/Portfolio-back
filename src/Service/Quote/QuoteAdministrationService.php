@@ -5,17 +5,20 @@ namespace App\Service\Quote;
 use App\Entity\Quote;
 use App\Enum\QuoteStatus;
 use App\Repository\QuoteRepository;
-use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class QuoteAdministrationService
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly QuoteRepository $quoteRepository,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger
     ) {}
 
     public function deleteQuote(Quote $quote): int
@@ -37,10 +40,19 @@ final class QuoteAdministrationService
     {
         $connection = $this->em->getConnection();
         $connection->beginTransaction();
+        $missing = false;
+        $allowed = false;
 
         try {
-            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
-            $allowed = $quote->getStatus()->canTransitionTo($target);
+            $missing = $this->quoteRepository->lockById((int) $quote->getId()) === null;
+
+            if ($missing) {
+                $this->em->detach($quote);
+            } else {
+                $this->em->refresh($quote);
+            }
+
+            $allowed = !$missing && $quote->getStatus()->canTransitionTo($target);
 
             if ($allowed) {
                 $quote->setStatus($target);
@@ -52,19 +64,40 @@ final class QuoteAdministrationService
                 $this->em->flush();
             }
         } catch (\Throwable $exception) {
-            $connection->rollBack();
+            $this->abort($connection);
 
             throw $exception;
         }
 
+        if ($missing) {
+            $this->abort($connection);
+
+            throw new NotFoundHttpException('quote.not_found');
+        }
+
         if (!$allowed) {
-            $connection->rollBack();
+            $this->abort($connection);
 
             throw new ConflictHttpException('quote.status.transition_invalid');
         }
 
-        $connection->commit();
+        try {
+            $connection->commit();
+        } catch (\Throwable $exception) {
+            $this->abort($connection);
+
+            throw $exception;
+        }
 
         return $quote;
+    }
+
+    private function abort(Connection $connection): void
+    {
+        try {
+            $connection->rollBack();
+        } catch (\Throwable $exception) {
+            $this->logger->error('Quote status rollback failed', ['class' => $exception::class]);
+        }
     }
 }
