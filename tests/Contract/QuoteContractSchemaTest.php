@@ -10,6 +10,7 @@ use Symfony\Component\Yaml\Yaml;
 final class QuoteContractSchemaTest extends TestCase
 {
     private const CONTRACT = __DIR__ . '/../../docs/openapi/public.yaml';
+    private const ADMIN_CONTRACT = __DIR__ . '/../../docs/openapi/admin.yaml';
     private const HASH = '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
 
     private const EXPECTED_STATUSES = [
@@ -180,7 +181,7 @@ final class QuoteContractSchemaTest extends TestCase
 
     public function testEveryQuoteKeyOfTheTranslationsIsInTheContractAndTheOtherWayRound(): void
     {
-        $contract = file_get_contents(self::CONTRACT);
+        $contract = file_get_contents(self::CONTRACT) . file_get_contents(self::ADMIN_CONTRACT);
         $translated = [];
 
         foreach (['messages', 'validators'] as $domain) {

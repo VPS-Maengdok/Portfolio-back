@@ -50,6 +50,16 @@ quote:
     price_changed: "Les tarifs ont changé depuis l'estimation. Veuillez consulter la nouvelle estimation."
     fields:
         unknown: "Le champ %field% n'est pas accepté."
+    not_found: "Demande de devis introuvable."
+    status:
+        transition_invalid: "Ce changement de statut n'est pas autorisé depuis le statut actuel."
+    query:
+        invalid_page: "Le paramètre page doit être un entier compris entre 1 et 10000."
+        invalid_limit: "Le paramètre limit doit être un entier compris entre 1 et 100."
+        invalid_type: "Le paramètre type doit être detailed ou question."
+        invalid_status: "Le paramètre status est inconnu."
+        invalid_sort: "Le paramètre sort doit être createdAt, lastExchangeAt ou purgeAfter."
+        invalid_order: "Le paramètre order doit être asc ou desc."
 hidden_employer:
     company_name_leak: "Le nom de l'entreprise masquée apparaît dans un texte, un slug ou un lien de cette entrée."
     school_name_leak: "Le nom de l'école masquée apparaît dans un texte, un slug ou un lien de ce projet."

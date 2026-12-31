@@ -1,0 +1,486 @@
+openapi: 3.1.0
+info:
+  title: Portfolio administration API, quotes
+  version: 1.0.0
+  description: |
+    Administration contract of the quote requests. Every route requires an administration access token
+    (`Authorization: Bearer <token>`, role ROLE_ADMIN) obtained with POST /user/login.
+    Without a token, or with an invalid or expired one, the answer is 401 error.unauthorized or auth.invalid_token
+    with `WWW-Authenticate Bearer`. A valid token without the administrator role is a 403 error.forbidden.
+    Every JSON response is wrapped in the envelope `{request: {result, code, msg, key}, data}` and carries the real HTTP status.
+    The `key` of an error is a stable English translation key; `msg` is its translation (Accept-Language header).
+    Dates use ISO 8601 with an offset. A quote is identified by its `reference`, 32 lowercase hexadecimal characters.
+    Deletion, export and purge of quotes are not part of this contract.
+servers:
+  - url: https://back.maengdok.fr
+tags:
+  - name: quote-admin
+    description: Administration of the quote requests.
+security:
+  - bearerAuth: []
+paths:
+  /quotes:
+    get:
+      tags: [quote-admin]
+      operationId: listQuotes
+      summary: Paginated list of the quote requests
+      description: |
+        Sorted by creation date, newest first, unless `sort` and `order` say otherwise. The list holds a summary of each
+        request: the email, the message and the selection are only returned by the details route.
+        A page beyond the last one is a 200 with an empty `items`. `pagination.pages` is 0 when `pagination.total` is 0.
+        `page` is limited to 10000.
+        An invalid query parameter is a 400 error.bad_request with the key of the parameter (quote.query.invalid_page,
+        quote.query.invalid_limit, quote.query.invalid_type, quote.query.invalid_status, quote.query.invalid_sort or
+        quote.query.invalid_order).
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: type
+          in: query
+          required: false
+          description: Keeps only the requests of this type.
+          schema:
+            $ref: '#/components/schemas/QuoteType'
+        - name: status
+          in: query
+          required: false
+          description: Keeps only the requests in this status.
+          schema:
+            $ref: '#/components/schemas/QuoteStatus'
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [createdAt, lastExchangeAt, purgeAfter]
+            default: createdAt
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: One page of quote summaries.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteList'
+              examples:
+                page:
+                  summary: A page
+                  value:
+                    request:
+                      result: success
+                      code: 200
+                      msg: ''
+                    data:
+                      items:
+                        - reference: 0123456789abcdef0123456789abcdef
+                          type: detailed
+                          status: new
+                          name: Example Name
+                          locale: en
+                          estimateLow: 300000
+                          estimateHigh: 400000
+                          createdAt: '2026-12-25T01:00:00+00:00'
+                          lastExchangeAt: '2026-12-25T01:00:00+00:00'
+                      pagination:
+                        page: 1
+                        limit: 20
+                        total: 1
+                        pages: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /quotes/{reference}:
+    get:
+      tags: [quote-admin]
+      operationId: getQuote
+      summary: Details of a quote request
+      description: |
+        Returns the whole request, the options chosen (`selection.lines`), the recorded estimate and the dates that drive
+        the retention. `allowedStatuses` lists the statuses the request can move to. An unknown reference is a 404 with the key quote.not_found.
+      parameters:
+        - $ref: '#/components/parameters/Reference'
+      responses:
+        '200':
+          description: The quote request.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /quotes/{reference}/status:
+    put:
+      tags: [quote-admin]
+      operationId: changeQuoteStatus
+      summary: Change the status of a quote request
+      description: |
+        Allowed transitions: new to in_progress or declined; in_progress to replied, accepted or declined;
+        replied to in_progress, accepted or declined; accepted and declined are final.
+        Any other change, including to the current status, is a 409 with the key quote.status.transition_invalid.
+        An unknown status, a missing status or an unknown field is a 422 error.validation_failed with `data.violations`.
+        An unknown reference is a 404 with the key quote.not_found.
+        A change to replied, accepted or declined records an exchange: `lastExchangeAt` becomes the time of the change and
+        `purgeAfter` is recomputed as 24 months after it. A change to in_progress modifies neither date.
+        A refused change (409) modifies nothing.
+      parameters:
+        - $ref: '#/components/parameters/Reference'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteStatusChange'
+            examples:
+              inProgress:
+                summary: Start working on a request
+                value:
+                  status: in_progress
+      responses:
+        '200':
+          description: The updated quote request (key success.updated).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    Reference:
+      name: reference
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{32}$'
+  responses:
+    BadRequest:
+      description: Invalid request (error.bad_request), or an invalid query parameter with the key of that parameter.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Authentication required (error.unauthorized) or invalid or expired token (auth.invalid_token). The response carries `WWW-Authenticate Bearer`.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Access denied (error.forbidden).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Unknown quote reference (quote.not_found).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            notFound:
+              summary: An unknown reference
+              value:
+                request:
+                  result: Not Found
+                  code: 404
+                  msg: Quote request not found.
+                  key: quote.not_found
+                data: []
+    MethodNotAllowed:
+      description: Method not allowed (error.method_not_allowed).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: The status change is not allowed from the current status (quote.status.transition_invalid). A change to the current status is refused the same way.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            transition:
+              summary: A forbidden transition
+              value:
+                request:
+                  result: Conflict
+                  code: 409
+                  msg: This status change is not allowed from the current status.
+                  key: quote.status.transition_invalid
+                data: []
+    UnprocessableEntity:
+      description: Invalid body (error.validation_failed), with the violations in `data.violations`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            violations:
+              summary: An unknown status
+              value:
+                request:
+                  result: Unprocessable Entity
+                  code: 422
+                  msg: The submitted data is invalid.
+                  key: error.validation_failed
+                data:
+                  violations:
+                    - path: status
+                      msg: The status must be new, in_progress, replied, accepted or declined.
+                      key: quote.status.unknown
+    InternalError:
+      description: Internal error (error.internal).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    Envelope:
+      type: object
+      required: [request, data]
+      properties:
+        request:
+          type: object
+          required: [result, code, msg]
+          additionalProperties: true
+          description: Debug fields (datetime, uri, method, from, file, line) may appear in the dev and test environments.
+          properties:
+            result:
+              type: string
+            code:
+              type: integer
+            msg:
+              type: string
+            key:
+              type: string
+              pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'
+              description: Stable English translation key, absent when `msg` is empty.
+        data: {}
+    ErrorData:
+      oneOf:
+        - type: array
+          maxItems: 0
+          items: {}
+        - type: object
+          required: [violations]
+          properties:
+            violations:
+              type: array
+              items:
+                type: object
+                required: [path, msg]
+                properties:
+                  path:
+                    type: string
+                  msg:
+                    type: string
+                  key:
+                    type: string
+    ErrorEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          required: [request]
+          properties:
+            request:
+              type: object
+              required: [key]
+            data:
+              $ref: '#/components/schemas/ErrorData'
+    QuoteType:
+      type: string
+      enum: [detailed, question]
+    QuoteStatus:
+      type: string
+      enum: [new, in_progress, replied, accepted, declined]
+    QuoteStatusChange:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/QuoteStatus'
+    QuoteList:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteSummary'
+        pagination:
+          type: object
+          required: [page, limit, total, pages]
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            pages:
+              type: integer
+              description: Number of pages, 0 when total is 0.
+    QuoteSummary:
+      type: object
+      required: [reference, type, status, name, locale, estimateLow, estimateHigh, createdAt, lastExchangeAt]
+      properties:
+        reference:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+        type:
+          $ref: '#/components/schemas/QuoteType'
+        status:
+          $ref: '#/components/schemas/QuoteStatus'
+        name:
+          type: string
+        locale:
+          type: string
+          enum: [fr, en, ko]
+        estimateLow:
+          type: [integer, 'null']
+          description: Lower bound of the recorded estimate in whole cents, null for a question.
+        estimateHigh:
+          type: [integer, 'null']
+          description: Upper bound of the recorded estimate in whole cents, null for a question.
+        createdAt:
+          type: string
+          format: date-time
+        lastExchangeAt:
+          type: string
+          format: date-time
+    QuoteDetails:
+      type: object
+      required: [reference, type, status, allowedStatuses, name, email, message, locale, selection, estimate, consentVersion, consentAt, createdAt, lastExchangeAt, purgeAfter]
+      properties:
+        reference:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+        type:
+          $ref: '#/components/schemas/QuoteType'
+        status:
+          $ref: '#/components/schemas/QuoteStatus'
+        allowedStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteStatus'
+        name:
+          type: string
+        email:
+          type: string
+        message:
+          type: string
+        locale:
+          type: string
+          enum: [fr, en, ko]
+        selection:
+          type: [object, 'null']
+          description: The options chosen, in `lines`. Null for a question.
+          properties:
+            lines:
+              type: array
+              items:
+                type: object
+        estimate:
+          type: [object, 'null']
+          description: The recorded estimate (currency, low, high, weeksMin, weeksMax), amounts in whole cents. Null for a question.
+          properties:
+            currency:
+              type: string
+            low:
+              type: integer
+            high:
+              type: integer
+            weeksMin:
+              type: integer
+            weeksMax:
+              type: integer
+        consentVersion:
+          type: string
+        consentAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        lastExchangeAt:
+          type: string
+          format: date-time
+        purgeAfter:
+          type: string
+          format: date-time
+          description: Date from which the request is eligible for purge.

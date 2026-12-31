@@ -41,6 +41,8 @@ i18n:
 quote:
     code:
         invalid: "Un code d'option ne peut contenir que des minuscules, des chiffres et des tirets simples."
+    status:
+        unknown: "Le statut doit être new, in_progress, replied, accepted ou declined."
     features:
         too_many: "Au plus 50 fonctionnalités peuvent être sélectionnées."
         duplicate: "Chaque fonctionnalité ne peut être sélectionnée qu'une seule fois."
