@@ -104,7 +104,7 @@ final class CurriculumService
             ->setLastname($dto->lastname)
             ->setCity($dto->city)
             ->setIsFreelance($dto->isFreelance)
-            ->setFreelanceCompanyName($dto->freelanceCompanyName)
+            ->setFreelanceCompanyName($dto->normalizedFreelanceCompanyName())
             ->setIsAvailable($dto->isAvailable)
             ->setHasVisa($dto->hasVisa);
     }
