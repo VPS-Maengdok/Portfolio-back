@@ -8,8 +8,7 @@ use App\Enum\QuoteType;
 use App\Repository\QuoteRepository;
 use App\Service\Quote\QuoteAdministrationService;
 use Doctrine\DBAL\DriverManager;
-use Doctrine\DBAL\Exception as DBALException;
-use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -92,21 +91,38 @@ final class QuoteStatusConcurrencyTest extends KernelTestCase
         self::assertSame('replied', $this->first->getConnection()->fetchOne('SELECT status FROM quote WHERE reference = ?', [$this->reference]));
     }
 
-    public function testTheRowStaysLockedWhileAChangeIsInProgress(): void
+    public function testLockByIdTakesARowLockOnItsOwnConnection(): void
     {
-        $quote = $this->load($this->first);
-        $connection = $this->first->getConnection();
-        $connection->beginTransaction();
-        $this->first->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+        $id = (int) $this->first->getConnection()->fetchOne('SELECT id FROM quote WHERE reference = ?', [$this->reference]);
+        $holder = $this->first->getConnection();
+        $other = $this->second->getConnection();
+        $other->executeStatement("SET lock_timeout = '200ms'");
 
-        $this->second->getConnection()->executeStatement("SET lock_timeout = '200ms'");
+        $holder->beginTransaction();
         try {
-            $this->second->getConnection()->fetchOne('SELECT id FROM quote WHERE reference = ? FOR UPDATE', [$this->reference]);
-            self::fail('The row must be locked by the first transaction');
-        } catch (DBALException $caught) {
-            self::assertNotNull($caught);
+            self::assertSame($id, $this->repositoryFor($this->first)->lockById($id));
+
+            try {
+                $other->fetchOne('SELECT id FROM quote WHERE reference = ? FOR UPDATE', [$this->reference]);
+                self::fail('The row must be locked by the transaction that called lockById');
+            } catch (DriverException $caught) {
+                self::assertSame('55P03', $caught->getSQLState());
+            }
         } finally {
-            $connection->rollBack();
+            $holder->rollBack();
+        }
+
+        self::assertSame($id, (int) $other->fetchOne('SELECT id FROM quote WHERE reference = ? FOR UPDATE', [$this->reference]));
+    }
+
+    public function testLockByIdOfAMissingRowReturnsNullWithoutLocking(): void
+    {
+        $holder = $this->first->getConnection();
+        $holder->beginTransaction();
+        try {
+            self::assertNull($this->repositoryFor($this->first)->lockById(2147483000));
+        } finally {
+            $holder->rollBack();
         }
     }
 }

@@ -20,6 +20,7 @@ final class QuoteAdministrationServiceTest extends TestCase
     private Connection&MockObject $connection;
     private QuoteRepository&MockObject $repository;
     private ?int $lock = 1;
+    private array $calls = [];
     private EntityManagerInterface&MockObject $em;
 
     protected function setUp(): void
@@ -28,7 +29,11 @@ final class QuoteAdministrationServiceTest extends TestCase
         $this->em = $this->createMock(EntityManagerInterface::class);
         $this->em->method('getConnection')->willReturn($this->connection);
         $this->repository = $this->createMock(QuoteRepository::class);
-        $this->repository->method('lockById')->willReturnCallback(fn (): ?int => $this->lock);
+        $this->repository->method('lockById')->willReturnCallback(function (): ?int {
+            $this->calls[] = 'lock';
+
+            return $this->lock;
+        });
     }
 
     private function service(string $now = '2026-03-15 10:00:00 UTC'): QuoteAdministrationService
@@ -97,24 +102,48 @@ final class QuoteAdministrationServiceTest extends TestCase
         }
     }
 
-    public function testAValidChangeFlushesThenCommitsOnce(): void
+    public function testAValidChangeFollowsTheExactSequenceBeginLockRefreshFlushCommit(): void
     {
-        $calls = [];
-        $this->connection->method('beginTransaction')->willReturnCallback(function () use (&$calls): void {
-            $calls[] = 'begin';
+        $this->connection->method('beginTransaction')->willReturnCallback(function (): void {
+            $this->calls[] = 'begin';
         });
-        $this->em->method('flush')->willReturnCallback(function () use (&$calls): void {
-            $calls[] = 'flush';
+        $this->em->method('refresh')->willReturnCallback(function (): void {
+            $this->calls[] = 'refresh';
         });
-        $this->connection->method('commit')->willReturnCallback(function () use (&$calls): void {
-            $calls[] = 'commit';
+        $this->em->method('flush')->willReturnCallback(function (): void {
+            $this->calls[] = 'flush';
+        });
+        $this->connection->method('commit')->willReturnCallback(function (): void {
+            $this->calls[] = 'commit';
         });
         $this->connection->expects(self::never())->method('rollBack');
 
         $quote = $this->service()->changeStatus($this->quote(), QuoteStatus::InProgress);
 
-        self::assertSame(['begin', 'flush', 'commit'], $calls);
+        self::assertSame(['begin', 'lock', 'refresh', 'flush', 'commit'], $this->calls);
         self::assertSame(QuoteStatus::InProgress, $quote->getStatus());
+    }
+
+    public function testAConflictStopsAfterTheRefreshWithoutFlushNorCommit(): void
+    {
+        $this->connection->method('beginTransaction')->willReturnCallback(function (): void {
+            $this->calls[] = 'begin';
+        });
+        $this->em->method('refresh')->willReturnCallback(function (): void {
+            $this->calls[] = 'refresh';
+        });
+        $this->connection->method('rollBack')->willReturnCallback(function (): void {
+            $this->calls[] = 'rollback';
+        });
+        $this->em->expects(self::never())->method('flush');
+        $this->connection->expects(self::never())->method('commit');
+
+        try {
+            $this->service()->changeStatus($this->quote(), QuoteStatus::Accepted);
+            self::fail('The transition must be refused');
+        } catch (ConflictHttpException) {
+            self::assertSame(['begin', 'lock', 'refresh', 'rollback'], $this->calls);
+        }
     }
 
     public function testAQuoteDeletedBeforeTheLockIsANotFound(): void
