@@ -22,7 +22,10 @@ final class PictureTranslationsTest extends DatabaseTestCase
     private function upload(): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'picture-');
-        file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==') . random_bytes(8));
+        $image = imagecreatetruecolor(8, 8);
+        imagefill($image, 0, 0, imagecolorallocate($image, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+        imagesetpixel($image, 0, 0, imagecolorallocate($image, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+        imagepng($image, $path);
 
         return new UploadedFile($path, 'capture.png', null, null, true);
     }
@@ -71,7 +74,7 @@ final class PictureTranslationsTest extends DatabaseTestCase
         $data = $this->createPicture($project->getId(), ['en' => 'Screenshot']);
 
         self::assertSame('https://back.example.test/uploads/' . $data['path'], $data['url']);
-        self::assertMatchesRegularExpression('#^projects/' . $project->getId() . '/[a-f0-9]{32}\.png$#', $data['path']);
+        self::assertMatchesRegularExpression('#^projects/' . $project->getId() . '/[a-f0-9]{32}\.webp$#', $data['path']);
     }
 
     public function testEachLocaleReadsItsOwnAlt(): void

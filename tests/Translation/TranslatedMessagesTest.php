@@ -67,6 +67,11 @@ final class TranslatedMessagesTest extends TestCase
             'en' => 'This picture already exists.',
             'ko' => '이미 존재하는 이미지입니다.',
         ]];
+        yield 'picture conversion failed' => ['picture.conversion_failed', 'messages', [
+            'fr' => "L'image n'a pas pu être convertie en WebP.",
+            'en' => 'The image could not be converted to WebP.',
+            'ko' => '이미지를 WebP로 변환할 수 없습니다.',
+        ]];
         yield 'auth family' => ['auth.invalid_token', 'messages', [
             'fr' => "Jeton d'authentification invalide.",
             'en' => 'Invalid authentication token.',

@@ -8,6 +8,7 @@ use App\Entity\Locale;
 use App\Entity\Picture;
 use App\Entity\PictureI18n;
 use App\Service\Shared\ImageUploadValidator;
+use App\Service\Shared\ImageWebpConverter;
 use App\Service\Shared\PictureFileStorage;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +23,7 @@ class PictureService
         private readonly RelationService        $relationService,
         private readonly EntityManagerInterface $em,
         private readonly ImageUploadValidator   $imageValidator,
+        private readonly ImageWebpConverter     $imageConverter,
         private readonly PictureFileStorage     $storage,
         private readonly I18nService            $i18nService,
     ) {}
@@ -129,10 +131,17 @@ class PictureService
             ->setLocale($locale);
     }
 
-    private function storeFile(Picture $picture, UploadedFile $file, array $image, int $projectId): string
+    private function storeFile(Picture $picture, UploadedFile $file, array $validated, int $projectId): string
     {
-        $sha256 = hash_file('sha256', $file->getPathname());
-        $path = $this->storage->store($file, $projectId, $image['extension']);
+        $image = $this->imageConverter->convert($file, $validated);
+
+        try {
+            $path = $this->storage->store($image['file'], $projectId, $image['extension']);
+        } finally {
+            if (is_file($image['file']->getPathname())) {
+                @unlink($image['file']->getPathname());
+            }
+        }
 
         $picture
             ->setLabel(basename($path))
@@ -141,7 +150,7 @@ class PictureService
             ->setMimeType($image['mime'])
             ->setWidth($image['width'])
             ->setHeight($image['height'])
-            ->setSha256($sha256);
+            ->setSha256($image['sha256']);
 
         return $path;
     }
