@@ -14,7 +14,7 @@ RUN composer dump-autoload --classmap-authoritative --no-dev --no-interaction
 
 FROM dunglas/frankenphp:1.13.5-php8.4.27-bookworm AS php
 
-RUN install-php-extensions pdo_pgsql intl
+RUN install-php-extensions pdo_pgsql intl gd
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && { \
