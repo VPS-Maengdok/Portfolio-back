@@ -198,6 +198,14 @@ access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
 erasure). The email address travels in the JSON body `{"email": "..."}`, never in
 the URL. Described in `docs/openapi/admin.yaml`.
 
+CORS applies to every path (`nelmio_cors` on `^/`), administration paths included.
+A preflight (`OPTIONS` with an `Origin` and an `Access-Control-Request-Method`) from
+an allowed origin is answered by the CORS listener alone, with the CORS headers and
+an empty body: it runs no route, reads nothing and exposes no data, even on
+`/quotes/{reference}` or `/quotes/export`. The real request that follows still
+needs a valid administration token and gets a 401 without it. The preflight is not
+limited to the public routes, and it grants nothing by itself.
+
 Where quote data can still exist after a deletion (for the GDPR register):
 
 - the mailbox that receives the notification of each quote (`QUOTE_NOTIFICATION_RECIPIENT`):
