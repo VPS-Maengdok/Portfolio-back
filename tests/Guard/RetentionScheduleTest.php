@@ -4,6 +4,7 @@ namespace App\Tests\Guard;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 final class RetentionScheduleTest extends TestCase
@@ -25,6 +26,13 @@ final class RetentionScheduleTest extends TestCase
 
     private function fakeDocker(): void
     {
+        $finder = new ExecutableFinder();
+        foreach (['sh', 'flock'] as $tool) {
+            if ($finder->find($tool) === null) {
+                self::markTestSkipped(sprintf('The %s executable is not available', $tool));
+            }
+        }
+
         file_put_contents($this->directory . '/bin/docker', <<<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >> "$FAKE_DOCKER_CALLS"
