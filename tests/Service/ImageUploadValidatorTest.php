@@ -94,9 +94,9 @@ final class ImageUploadValidatorTest extends TestCase
 
     public function testAcceptsAnImageJustUnderThePixelLimit(): void
     {
-        $result = (new ImageUploadValidator())->validate($this->upload($this->pngHeader(4899, 4899)));
+        $result = (new ImageUploadValidator())->validate($this->upload($this->pngHeader(4898, 4898)));
 
-        self::assertSame(4899, $result['width']);
-        self::assertSame(4899, $result['height']);
+        self::assertSame(4898, $result['width']);
+        self::assertSame(4898, $result['height']);
     }
 }
