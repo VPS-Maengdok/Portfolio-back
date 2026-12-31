@@ -10,7 +10,7 @@ info:
     Every JSON response is wrapped in the envelope `{request: {result, code, msg, key}, data}` and carries the real HTTP status.
     The `key` of an error is a stable English translation key; `msg` is its translation (Accept-Language header).
     Dates use ISO 8601 with an offset. A quote is identified by its `reference`, 32 lowercase hexadecimal characters.
-    Deletion, export and purge of quotes are not part of this contract.
+    The purge of expired quotes is a console command (app:quote:purge), not a route.
 servers:
   - url: https://back.maengdok.fr
 tags:
@@ -121,6 +121,84 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
+  /quotes/export:
+    post:
+      tags: [quote-admin]
+      operationId: exportQuotesByEmail
+      summary: Every quote request of an email address (right of access)
+      description: |
+        The address travels in the JSON body, never in the URL. It is trimmed, lowercased and validated (at most 180
+        characters), then compared exactly, ignoring the case, with the address of each request. The answer holds the
+        requests sorted by creation date, oldest first, in the same shape as the details route. It never holds a hash,
+        an address of the client or a token. No match is a 200 with an empty `items`. A missing, empty, wrongly typed
+        (array, object, number) or invalid address is a 400 with the key quote.query.invalid_email. An empty or malformed
+        JSON body is a 400 error.bad_request. The route reads and writes nothing else.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteEmailRequest'
+      responses:
+        '200':
+          description: The quote requests of the address.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteExport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /quotes/erasure:
+    post:
+      tags: [quote-admin]
+      operationId: eraseQuotesByEmail
+      summary: Delete every quote request of an email address (right to erasure)
+      description: |
+        The address travels in the JSON body and is validated like on the export route: nothing is ever deleted without it.
+        The deletion is done in one transaction and the answer carries the number of deleted requests in `data.deleted`
+        (0 when nothing matches, still a 200, with the key success.deleted). A missing or invalid address is a 400 with the
+        key quote.query.invalid_email, an empty or malformed JSON body a 400 error.bad_request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteEmailRequest'
+      responses:
+        '200':
+          description: The number of deleted quote requests (key success.deleted).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteDeletion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /quotes/{reference}:
     get:
       tags: [quote-admin]
@@ -143,6 +221,37 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/QuoteDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [quote-admin]
+      operationId: deleteQuote
+      summary: Delete a quote request (right to erasure)
+      description: |
+        Deletes the request identified by its reference, with nothing else. The answer carries `data.deleted` equal to 1
+        (key success.deleted). An unknown reference is a 404 with the key quote.not_found.
+      parameters:
+        - $ref: '#/components/parameters/Reference'
+      responses:
+        '200':
+          description: The request is deleted (key success.deleted).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteDeletion'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -395,6 +504,34 @@ components:
             pages:
               type: integer
               description: Number of pages, 0 when total is 0.
+    QuoteEmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          maxLength: 180
+          description: Email address, trimmed and lowercased before the comparison.
+    QuoteExport:
+      type: object
+      required: [email, count, items]
+      properties:
+        email:
+          type: string
+          description: The normalized address searched.
+        count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteDetails'
+    QuoteDeletion:
+      type: object
+      required: [deleted]
+      properties:
+        deleted:
+          type: integer
+          minimum: 0
     QuoteSummary:
       type: object
       required: [reference, type, status, name, locale, estimateLow, estimateHigh, createdAt, lastExchangeAt]

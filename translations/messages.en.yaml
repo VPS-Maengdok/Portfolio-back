@@ -40,6 +40,22 @@ command:
     access_token_purge:
         description: "Delete the expired administration access tokens."
         done: "Expired tokens deleted: %count%."
+    messenger_purge_failed:
+        description: "Delete the messages of the failed Messenger transport that are older than the retention period."
+        option_dry_run: "Count the messages that would be deleted without deleting anything."
+        option_days: "Age in days beyond which a failed message is deleted (1 to %max%)."
+        invalid_days: "The --days option must be an integer between 1 and %max%."
+        done: "Failed messages deleted: %count% (older than %days% days)."
+        dry_run_done: "Failed messages that would be deleted: %count% (older than %days% days). Nothing was changed."
+        failed: "The purge of the failed messages did not complete and nothing was deleted."
+    quote_purge:
+        description: "Delete the quote requests whose retention period has ended, whatever their status."
+        option_dry_run: "Count the quote requests that would be deleted without deleting anything."
+        option_batch_size: "Number of quote requests deleted per transaction (1 to %max%)."
+        invalid_batch_size: "The --batch-size option must be an integer between 1 and %max%."
+        done: "Quote requests deleted: %count% in %batches% batch(es)."
+        dry_run_done: "Quote requests that would be deleted: %count%. Nothing was changed."
+        failed: "The purge stopped on a failing batch, which was rolled back. Quote requests deleted before it: %count% in %batches% batch(es)."
 service_option:
     duplicate_code: "An option of this kind already uses this code."
 quote:
@@ -60,6 +76,7 @@ quote:
         invalid_status: "The status parameter is unknown."
         invalid_sort: "The sort parameter must be createdAt, lastExchangeAt or purgeAfter."
         invalid_order: "The order parameter must be asc or desc."
+        invalid_email: "The email parameter is required and must be a valid email address of at most 180 characters."
 hidden_employer:
     company_name_leak: "The name of the hidden company appears in a text, a slug or a link of this entry."
     school_name_leak: "The name of the hidden school appears in a text, a slug or a link of this project."

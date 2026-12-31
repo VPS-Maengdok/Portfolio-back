@@ -40,6 +40,22 @@ command:
     access_token_purge:
         description: "만료된 관리자 액세스 토큰을 삭제합니다."
         done: "삭제된 만료 토큰 수: %count%."
+    messenger_purge_failed:
+        description: "보존 기간보다 오래된 실패한 Messenger 전송의 메시지를 삭제합니다."
+        option_dry_run: "아무것도 삭제하지 않고 삭제될 메시지의 수만 셉니다."
+        option_days: "실패한 메시지를 삭제하는 기준 일수(1에서 %max%)."
+        invalid_days: "--days 옵션은 1에서 %max% 사이의 정수여야 합니다."
+        done: "삭제된 실패 메시지 수: %count% (%days%일보다 오래됨)."
+        dry_run_done: "삭제될 실패 메시지 수: %count% (%days%일보다 오래됨). 아무것도 변경되지 않았습니다."
+        failed: "실패한 메시지의 삭제가 완료되지 않았으며 아무것도 삭제되지 않았습니다."
+    quote_purge:
+        description: "보존 기간이 끝난 견적 요청을 상태와 관계없이 삭제합니다."
+        option_dry_run: "아무것도 삭제하지 않고 삭제될 견적 요청의 수만 셉니다."
+        option_batch_size: "트랜잭션당 삭제할 견적 요청 수(1에서 %max%)."
+        invalid_batch_size: "--batch-size 옵션은 1에서 %max% 사이의 정수여야 합니다."
+        done: "삭제된 견적 요청 수: %count%, 배치 수: %batches%."
+        dry_run_done: "삭제될 견적 요청 수: %count%. 아무것도 변경되지 않았습니다."
+        failed: "실패한 배치에서 삭제가 중단되었고 해당 배치는 취소되었습니다. 그 이전에 삭제된 견적 요청 수: %count%, 배치 수: %batches%."
 service_option:
     duplicate_code: "이 종류의 옵션이 이미 이 코드를 사용하고 있습니다."
 quote:
@@ -60,6 +76,7 @@ quote:
         invalid_status: "status 매개변수를 알 수 없습니다."
         invalid_sort: "sort 매개변수는 createdAt, lastExchangeAt 또는 purgeAfter여야 합니다."
         invalid_order: "order 매개변수는 asc 또는 desc여야 합니다."
+        invalid_email: "email 매개변수는 필수이며 180자 이하의 올바른 이메일 주소여야 합니다."
 hidden_employer:
     company_name_leak: "숨겨진 회사 이름이 이 항목의 텍스트, 슬러그 또는 링크에 나타납니다."
     school_name_leak: "숨겨진 학교 이름이 이 프로젝트의 텍스트, 슬러그 또는 링크에 나타납니다."

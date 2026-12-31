@@ -40,6 +40,22 @@ command:
     access_token_purge:
         description: "Supprime les jetons d'accès d'administration expirés."
         done: "Jetons expirés supprimés : %count%."
+    messenger_purge_failed:
+        description: "Supprime les messages du transport Messenger en échec plus anciens que la durée de conservation."
+        option_dry_run: "Compte les messages qui seraient supprimés sans rien supprimer."
+        option_days: "Âge en jours au-delà duquel un message en échec est supprimé (1 à %max%)."
+        invalid_days: "L'option --days doit être un entier compris entre 1 et %max%."
+        done: "Messages en échec supprimés : %count% (plus anciens que %days% jours)."
+        dry_run_done: "Messages en échec qui seraient supprimés : %count% (plus anciens que %days% jours). Rien n'a été modifié."
+        failed: "La purge des messages en échec n'a pas abouti et rien n'a été supprimé."
+    quote_purge:
+        description: "Supprime les demandes de devis dont la durée de conservation est écoulée, quel que soit leur statut."
+        option_dry_run: "Compte les demandes de devis qui seraient supprimées sans rien supprimer."
+        option_batch_size: "Nombre de demandes de devis supprimées par transaction (1 à %max%)."
+        invalid_batch_size: "L'option --batch-size doit être un entier compris entre 1 et %max%."
+        done: "Demandes de devis supprimées : %count% en %batches% lot(s)."
+        dry_run_done: "Demandes de devis qui seraient supprimées : %count%. Rien n'a été modifié."
+        failed: "La purge s'est arrêtée sur un lot en erreur, annulé. Demandes de devis supprimées avant lui : %count% en %batches% lot(s)."
 service_option:
     duplicate_code: "Une option de ce type utilise déjà ce code."
 quote:
@@ -60,6 +76,7 @@ quote:
         invalid_status: "Le paramètre status est inconnu."
         invalid_sort: "Le paramètre sort doit être createdAt, lastExchangeAt ou purgeAfter."
         invalid_order: "Le paramètre order doit être asc ou desc."
+        invalid_email: "Le paramètre email est obligatoire et doit être une adresse e-mail valide d'au plus 180 caractères."
 hidden_employer:
     company_name_leak: "Le nom de l'entreprise masquée apparaît dans un texte, un slug ou un lien de cette entrée."
     school_name_leak: "Le nom de l'école masquée apparaît dans un texte, un slug ou un lien de ce projet."

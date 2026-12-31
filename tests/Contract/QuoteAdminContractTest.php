@@ -9,6 +9,7 @@ use Symfony\Component\Yaml\Yaml;
 final class QuoteAdminContractTest extends KernelTestCase
 {
     private const CONTRACT = __DIR__ . '/../../docs/openapi/admin.yaml';
+    private const PUBLIC_PATHS = ['/quotes', '/quotes/estimate', '/quotes/token'];
 
     private array $document;
 
@@ -27,7 +28,7 @@ final class QuoteAdminContractTest extends KernelTestCase
                 continue;
             }
             foreach ($route->getMethods() as $method) {
-                if ($method !== 'POST') {
+                if (!in_array($route->getPath(), self::PUBLIC_PATHS, true) || $method !== 'POST') {
                     $found[] = strtolower($method) . ' ' . $route->getPath();
                 }
             }

@@ -18,6 +18,8 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/quotes', name: 'quote_admin')]
 class QuoteAdminController extends AbstractController
@@ -31,7 +33,8 @@ class QuoteAdminController extends AbstractController
         private readonly QuoteRepository $quoteRepository,
         private readonly QuoteSerializer $quoteSerializer,
         private readonly QuoteAdministrationService $quoteAdministrationService,
-        private readonly QuotePayloadGuard $quotePayloadGuard
+        private readonly QuotePayloadGuard $quotePayloadGuard,
+        private readonly ValidatorInterface $validator
     ) {}
 
     #[Route('', name: '_list', methods: ['GET'])]
@@ -74,6 +77,47 @@ class QuoteAdminController extends AbstractController
         $quote = $this->quoteAdministrationService->changeStatus($this->find($reference), QuoteStatus::from($dto->status));
 
         return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.updated'], $this->quoteSerializer->details($quote));
+    }
+
+    #[Route('/export', name: '_export', methods: ['POST'])]
+    public function export(Request $request): JsonResponse
+    {
+        $email = $this->email($request);
+
+        return $this->apiResponse->getApiResponse(code: 200, data: $this->quoteSerializer->export($email, $this->quoteRepository->findByEmail($email)));
+    }
+
+    #[Route('/erasure', name: '_erasure', methods: ['POST'])]
+    public function erase(Request $request): JsonResponse
+    {
+        $deleted = $this->quoteAdministrationService->deleteByEmail($this->email($request));
+
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted'], ['deleted' => $deleted]);
+    }
+
+    #[Route('/{reference}', name: '_delete', methods: ['DELETE'], requirements: ['reference' => '[0-9a-f]{32}'])]
+    public function delete(string $reference): JsonResponse
+    {
+        $deleted = $this->quoteAdministrationService->deleteQuote($this->find($reference));
+
+        return $this->apiResponse->getApiResponse(200, ['result' => 'success', 'msg' => 'success.deleted'], ['deleted' => $deleted]);
+    }
+
+    private function email(Request $request): string
+    {
+        $raw = $request->toArray()['email'] ?? null;
+
+        if (!is_string($raw)) {
+            throw new BadRequestHttpException('quote.query.invalid_email');
+        }
+
+        $email = mb_strtolower(trim($raw));
+
+        if ($this->validator->validate($email, [new Assert\NotBlank(), new Assert\Length(max: 180), new Assert\Email()])->count() > 0) {
+            throw new BadRequestHttpException('quote.query.invalid_email');
+        }
+
+        return $email;
     }
 
     private function find(string $reference): Quote

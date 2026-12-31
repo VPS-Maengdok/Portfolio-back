@@ -111,7 +111,100 @@ Reply-To. Three retries (1, 5 and 25 minutes), then the `failed` transport:
   production both variables are mandatory and are set in the server `.env`
   (never in the repository); the SMTP DSN carries the credentials.
 - `messenger_messages` holds only quote references: list it in the GDPR register.
-  Purging failed messages is handled separately.
+  Failed messages are covered in "Retention and erasure of quote requests".
+
+## Retention and erasure of quote requests
+
+Quote requests are kept 24 months from the last exchange (`purgeAfter`, computed
+by `Quote::recordExchange()`), whatever their status: an accepted quote is purged
+like the others, the invoice kept in the billing tool being the retention proof.
+
+Commands (every output holds numbers only, never a name or an address):
+
+- `php bin/console app:quote:purge [--dry-run] [--batch-size=100]` deletes the
+  expired quote requests in bounded batches (1 to 1000), one transaction per
+  batch, and only the quotes that are still expired when the batch runs. A failing
+  batch is rolled back, the command stops with a failure exit code and a
+  translated message. `--dry-run` only counts.
+- `php bin/console app:messenger:purge-failed [--dry-run] [--days=30]` deletes the
+  messages of the `failed` Messenger queue older than 30 days (1 to 3650). The
+  native `messenger:failed:remove` cannot filter by age.
+- `php bin/console app:access-token:purge` deletes the expired administration
+  tokens.
+
+Scheduling uses the cron of the host user, with no scheduler service and no
+dependency. `deploy/crontab` holds the line to add to the crontab of the user
+`maengdok`: `deploy/retention.sh` every day at 03:17. It runs the three commands
+with `docker exec` on the container `maengdok_portfolio_back` (override with the
+`PORTFOLIO_CONTAINER` environment variable). It does not use `docker compose
+exec`, because the compose project of production is named `portfolio-back` and a
+compose command run from the folder would use another project name.
+
+Install it as `maengdok` (never in `/etc/cron.d`, never as root; the user is in
+the `docker` group):
+
+1. Check the container name: `docker ps --format '{{.Names}}'` must list
+   `maengdok_portfolio_back`.
+2. Make the script executable and keep it private to the owner:
+   `chmod 0755 /home/maengdok/portfolio/back/deploy/retention.sh`. The script and
+   the `deploy` folder must not be writable by other accounts
+   (`chmod go-w /home/maengdok/portfolio/back/deploy /home/maengdok/portfolio/back/deploy/retention.sh`),
+   because cron runs the script with the rights of `maengdok`.
+3. Create the log folder: `mkdir -p ~/logs/portfolio-back` (the script also
+   creates it).
+4. Test without deleting anything:
+   `/home/maengdok/portfolio/back/deploy/retention.sh --dry-run`. Only
+   `app:quote:purge` and `app:messenger:purge-failed` run, with their `--dry-run`
+   option (`app:access-token:purge` has none and is skipped).
+5. Add the line of `deploy/crontab` with `crontab -e` (the `PATH` line as well).
+6. Check the log: `tail ~/logs/portfolio-back/retention.log`.
+
+Log and monitoring:
+
+- Each run appends one line per command to `~/logs/portfolio-back/retention.log`:
+  `<UTC date> <command> exit=<code> counts=<numbers>`. Only the date, the command,
+  the exit code and the numbers found on the `[OK]` line of the command are kept,
+  never an exception trace nor a raw output (`app:access-token:purge` does not catch
+  its errors, so its output is never written). A run that finds another run in
+  progress (non blocking `flock` on `retention.lock`) logs a `locked` line and
+  exits with 75.
+- The script keeps the last 2000 lines of the log (`RETENTION_LOG_LINES`); the
+  log folder can be moved with `RETENTION_LOG_DIR`.
+- Failure: the script exits with 1 when a command fails and writes
+  `retention: <command> failed, exit=<code>` on stderr, without any personal data.
+  Look at the log: `grep 'exit=[1-9]' ~/logs/portfolio-back/retention.log` and
+  `find ~/logs/portfolio-back/retention.log -mmin -1500` (no output means no run in
+  the last 25 hours).
+- Cron only sends an email when a job prints something, only to the address of
+  `MAILTO` (the local user when it is unset), and only if a mail transfer agent is
+  installed and configured on the VPS. Monitoring therefore relies on the log and
+  on stderr. To receive the stderr line by email, add a `MAILTO=address` line at
+  the top of the crontab once an agent is configured; it is not enabled here.
+
+Client address: no address, and no hash of it, is stored with a quote, so there
+is no `ipHash` to empty. The only trace is the key of the rate limiter (an HMAC of
+the address) in the `cache.quote_limiter` pool, which expires with the limiter
+window (one hour at most).
+
+Messenger: `messenger_messages` (queues `async` and `failed`) holds the quote
+reference and, for a failure, the class and code of the cause: no name, email or
+message. When a quote is deleted before its notification is handled, the handler
+throws an `UnrecoverableMessageHandlingException`: the message is not retried but
+it is sent to the `failed` transport (a test covers it), where its orphan
+reference stays until `app:messenger:purge-failed` removes it after 30 days.
+
+Administration routes (role `ROLE_ADMIN`): `POST /quotes/export` (right of
+access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
+erasure). The email address travels in the JSON body `{"email": "..."}`, never in
+the URL. Described in `docs/openapi/admin.yaml`.
+
+Where quote data can still exist after a deletion (for the GDPR register):
+
+- the mailbox that receives the notification of each quote (`QUOTE_NOTIFICATION_RECIPIENT`):
+  name, email and message in clear text, with the client address as Reply-To;
+- the database backups, kept 30 days;
+- the `failed` queue only holds the orphan reference, removed after 30 days;
+- no `ipHash` is stored.
 
 ## Operations
 

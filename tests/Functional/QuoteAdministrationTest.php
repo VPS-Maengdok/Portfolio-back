@@ -308,9 +308,9 @@ final class QuoteAdministrationTest extends DatabaseTestCase
         $quote = $this->quote(QuoteType::Question, '2026-01-01T00:00:00+00:00');
         $none = ['CONTENT_TYPE' => 'application/json'];
         $admin = ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->createToken(['ROLE_ADMIN'])];
-        $uris = ['/quotes', '/quotes/' . $quote->getReference(), '/quotes/' . $quote->getReference() . '/status'];
+        $uris = ['/quotes', '/quotes/' . $quote->getReference(), '/quotes/' . $quote->getReference() . '/status', '/quotes/export'];
 
-        foreach (['PATCH', 'DELETE'] as $method) {
+        foreach (['PATCH'] as $method) {
             foreach ($uris as $uri) {
                 $this->request($method, $uri, null, $none);
                 self::assertContains($this->client->getResponse()->getStatusCode(), [401, 405], $method . ' ' . $uri);
