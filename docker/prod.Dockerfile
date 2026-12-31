@@ -20,6 +20,7 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && { \
   echo "expose_php=Off"; \
   echo "zend.exception_ignore_args=On"; \
+  echo "memory_limit=256M"; \
   echo "upload_max_filesize=6M"; \
   echo "post_max_size=8M"; \
   echo "opcache.enable=1"; \

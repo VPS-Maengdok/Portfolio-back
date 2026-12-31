@@ -88,7 +88,7 @@ final class PictureServiceTest extends TestCase
 
     public function testCreateStoresAWideJpegAsAScaledWebpWithTheHashOfTheStoredFile(): void
     {
-        $image = imagecreatetruecolor(3000, 1500);
+        $image = imagecreatetruecolor(1700, 100);
         ob_start();
         imagejpeg($image);
         $bytes = (string) ob_get_clean();
@@ -99,7 +99,7 @@ final class PictureServiceTest extends TestCase
         self::assertMatchesRegularExpression('#\.webp$#', $picture->getPath());
         self::assertSame('image/webp', $picture->getMimeType());
         self::assertSame(1600, $picture->getWidth());
-        self::assertSame(800, $picture->getHeight());
+        self::assertSame(94, $picture->getHeight());
         self::assertSame(hash_file('sha256', $stored), $picture->getSha256());
         self::assertSame(filesize($stored), $picture->getBytesSize());
         self::assertSame([$stored], $this->storedFiles());

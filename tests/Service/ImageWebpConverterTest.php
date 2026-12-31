@@ -73,21 +73,21 @@ final class ImageWebpConverterTest extends TestCase
 
     public function testWideImageIsScaledDownKeepingTheRatio(): void
     {
-        $result = $this->convert($this->encode('png', 3200, 1800));
+        $result = $this->convert($this->encode('png', 1700, 100));
 
         self::assertSame(1600, $result['width']);
-        self::assertSame(900, $result['height']);
+        self::assertSame(94, $result['height']);
         $info = getimagesize($result['file']->getPathname());
         self::assertSame(1600, $info[0]);
-        self::assertSame(900, $info[1]);
+        self::assertSame(94, $info[1]);
     }
 
     public function testImageNarrowerThanTheLimitIsNeverEnlarged(): void
     {
-        $result = $this->convert($this->encode('jpeg', 800, 2000));
+        $result = $this->convert($this->encode('jpeg', 400, 900));
 
-        self::assertSame(800, $result['width']);
-        self::assertSame(2000, $result['height']);
+        self::assertSame(400, $result['width']);
+        self::assertSame(900, $result['height']);
     }
 
     public function testImageExactlyAtTheLimitIsKept(): void
