@@ -9,6 +9,7 @@ use App\Service\I18nService;
 use App\Service\PictureService;
 use App\Service\RelationService;
 use App\Service\Shared\ImageUploadValidator;
+use App\Service\Shared\ImageWebpConverter;
 use App\Service\Shared\PictureFileStorage;
 use App\Tests\Support\TemporaryFiles;
 use Doctrine\DBAL\Driver\Exception as DriverException;
@@ -34,6 +35,7 @@ final class PictureServiceTest extends TestCase
             $this->createMock(RelationService::class),
             $this->em,
             new ImageUploadValidator(),
+            new ImageWebpConverter(),
             new PictureFileStorage(new Filesystem(), $this->uploadDirectory()),
             new I18nService($this->em, $this->createMock(LocaleRepository::class)),
         );
@@ -76,12 +78,31 @@ final class PictureServiceTest extends TestCase
 
         $picture = $this->service->create($this->dto(), $this->upload($this->pngBytes(), 'evil.php'));
 
-        self::assertSame('image/png', $picture->getMimeType());
+        self::assertSame('image/webp', $picture->getMimeType());
         self::assertSame(1, $picture->getWidth());
         self::assertSame(1, $picture->getHeight());
         self::assertSame('my-photo', $picture->getSlug());
-        self::assertMatchesRegularExpression('#^projects/3/[a-f0-9]{32}\.png$#', $picture->getPath());
+        self::assertMatchesRegularExpression('#^projects/3/[a-f0-9]{32}\.webp$#', $picture->getPath());
         self::assertCount(1, $this->storedFiles());
+    }
+
+    public function testCreateStoresAWideJpegAsAScaledWebpWithTheHashOfTheStoredFile(): void
+    {
+        $image = imagecreatetruecolor(3000, 1500);
+        ob_start();
+        imagejpeg($image);
+        $bytes = (string) ob_get_clean();
+
+        $picture = $this->service->create($this->dto(), $this->upload($bytes, 'big.jpg'));
+
+        $stored = $this->uploadDirectory() . '/' . $picture->getPath();
+        self::assertMatchesRegularExpression('#\.webp$#', $picture->getPath());
+        self::assertSame('image/webp', $picture->getMimeType());
+        self::assertSame(1600, $picture->getWidth());
+        self::assertSame(800, $picture->getHeight());
+        self::assertSame(hash_file('sha256', $stored), $picture->getSha256());
+        self::assertSame(filesize($stored), $picture->getBytesSize());
+        self::assertSame([$stored], $this->storedFiles());
     }
 
     public function testCreateDuplicateReturnsConflictAndRemovesNewFile(): void

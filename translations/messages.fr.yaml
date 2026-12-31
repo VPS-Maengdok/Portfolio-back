@@ -16,6 +16,7 @@ upload:
     invalid_dimensions: "Les dimensions de l'image dépassent la limite autorisée."
 picture:
     duplicate: "Cette image existe déjà."
+    conversion_failed: "L'image n'a pas pu être convertie en WebP."
 auth:
     invalid_credentials: "Identifiants invalides."
     too_many_attempts: "Trop de tentatives de connexion, réessayez plus tard."
