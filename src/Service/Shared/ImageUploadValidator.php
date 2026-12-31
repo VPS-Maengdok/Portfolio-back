@@ -16,6 +16,7 @@ final class ImageUploadValidator
     public const ERROR_INVALID_IMAGE = 'upload.invalid_image';
     public const ERROR_INVALID_DIMENSIONS = 'upload.invalid_dimensions';
     public const MAX_DIMENSION = 6000;
+    public const MAX_PIXELS = 24000000;
 
     public const ALLOWED_TYPES = [
         'image/png' => 'png',
@@ -44,7 +45,7 @@ final class ImageUploadValidator
             throw new UnprocessableEntityHttpException(self::ERROR_INVALID_IMAGE);
         }
 
-        if ($info[0] > self::MAX_DIMENSION || $info[1] > self::MAX_DIMENSION) {
+        if ($info[0] > self::MAX_DIMENSION || $info[1] > self::MAX_DIMENSION || $info[0] * $info[1] > self::MAX_PIXELS) {
             throw new UnprocessableEntityHttpException(self::ERROR_INVALID_DIMENSIONS);
         }
 
