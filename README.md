@@ -193,6 +193,11 @@ throws an `UnrecoverableMessageHandlingException`: the message is not retried bu
 it is sent to the `failed` transport (a test covers it), where its orphan
 reference stays until `app:messenger:purge-failed` removes it after 30 days.
 
+The Doctrine transport stamps `created_at` with `new DateTimeImmutable('UTC')`, so
+the column holds the UTC wall clock whatever the PHP timezone, and
+`app:messenger:purge-failed` computes its cutoff in UTC too: there is no offset to
+correct (tests cover a non UTC PHP timezone).
+
 Administration routes (role `ROLE_ADMIN`): `POST /quotes/export` (right of
 access), `DELETE /quotes/{reference}` and `POST /quotes/erasure` (right to
 erasure). The email address travels in the JSON body `{"email": "..."}`, never in
