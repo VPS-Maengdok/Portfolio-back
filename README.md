@@ -19,7 +19,8 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 - `docker/prod.Dockerfile`: `dunglas/frankenphp` (PHP 8.4, Debian bookworm),
   extensions `pdo_pgsql`, `intl`, `gd`, `opcache`, runs as `www-data`. `gd` is required by
   the picture upload, which validates and converts every image to WebP (`memory_limit` is
-  256M because GD decodes a 6000 px image as raw pixels); the extension
+  256M because GD decodes an image as raw pixels, which the 24 million pixel upload limit bounds
+  to about 100 MB); the extension
   is installed with JPEG, PNG and WebP support, as in `docker/Dockerfile`. The CI job
   `image` builds this file, so a missing extension would show up there.
 - No secret in the image: `.env`, `.env.dev` and `public/uploads` are excluded by

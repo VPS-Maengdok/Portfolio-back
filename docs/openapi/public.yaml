@@ -2303,10 +2303,11 @@ components:
         `i18n[0][alt]`, `i18n[0][locale]`, `i18n[1][alt]`, `i18n[1][locale]`, and so on.
         On an update, a translation sent for a language replaces the one of that language or adds it;
         languages that are not sent are kept. A language cannot be repeated in one request.
-        The `file` must be a PNG, JPEG or WebP image of at most 5 MB and 6000 px on each side; SVG and any other type are refused.
+        The `file` must be a PNG, JPEG or WebP image of at most 5 MB, 6000 px on each side and 24 million pixels in total (width times height); SVG and any other type are refused.
         The server always stores a WebP file (quality 82), scaled down to 1600 px wide at most with the ratio kept and never enlarged,
         so `path`, `mimeType`, `bytesSize`, `width`, `height` and `sha256` describe the stored WebP file, not the file that was sent.
         A picture whose converted content already exists is refused with a 409 (`picture.duplicate`),
+        an image above the size limits is refused with a 422 (`upload.invalid_dimensions`),
         and an image that cannot be converted is refused with a 422 (`picture.conversion_failed`).
       properties:
         id:
