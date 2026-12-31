@@ -11,6 +11,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -21,6 +22,7 @@ final class QuoteAdministrationServiceTest extends TestCase
     private QuoteRepository&MockObject $repository;
     private ?int $lock = 1;
     private array $calls = [];
+    private LoggerInterface&MockObject $logger;
     private EntityManagerInterface&MockObject $em;
 
     protected function setUp(): void
@@ -28,6 +30,7 @@ final class QuoteAdministrationServiceTest extends TestCase
         $this->connection = $this->createMock(Connection::class);
         $this->em = $this->createMock(EntityManagerInterface::class);
         $this->em->method('getConnection')->willReturn($this->connection);
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->repository = $this->createMock(QuoteRepository::class);
         $this->repository->method('lockById')->willReturnCallback(function (): ?int {
             $this->calls[] = 'lock';
@@ -38,7 +41,7 @@ final class QuoteAdministrationServiceTest extends TestCase
 
     private function service(string $now = '2026-03-15 10:00:00 UTC'): QuoteAdministrationService
     {
-        return new QuoteAdministrationService($this->em, $this->repository, new MockClock($now));
+        return new QuoteAdministrationService($this->em, $this->repository, new MockClock($now), $this->logger);
     }
 
     private function quote(QuoteStatus $status = QuoteStatus::New): Quote
@@ -179,6 +182,42 @@ final class QuoteAdministrationServiceTest extends TestCase
 
         self::assertSame('2026-01-01T00:00:00+00:00', $quote->getLastExchangeAt()->format(\DateTimeInterface::ATOM));
         self::assertSame('2028-01-01T00:00:00+00:00', $quote->getPurgeAfter()->format(\DateTimeInterface::ATOM));
+    }
+
+    public function testTheLastExchangeOnTheLeapDayGivesTheFirstOfMarchTwoYearsLater(): void
+    {
+        $quote = $this->service('2028-02-29 10:00:00 UTC')->changeStatus($this->quote(QuoteStatus::InProgress), QuoteStatus::Accepted);
+
+        self::assertSame('2028-02-29T10:00:00+00:00', $quote->getLastExchangeAt()->format(\DateTimeInterface::ATOM));
+        self::assertSame('2030-03-01T10:00:00+00:00', $quote->getPurgeAfter()->format(\DateTimeInterface::ATOM));
+    }
+
+    public function testAFailingRollbackIsLoggedWithItsClassOnly(): void
+    {
+        $this->connection->method('rollBack')->willThrowException(new \LogicException('secret person@example.com'));
+        $this->em->method('flush')->willThrowException(new \RuntimeException('write failed'));
+        $logged = [];
+        $this->logger->expects(self::once())->method('error')->willReturnCallback(function (string $message, array $context) use (&$logged): void {
+            $logged = [$message, $context];
+        });
+
+        try {
+            $this->service()->changeStatus($this->quote(), QuoteStatus::InProgress);
+        } catch (\RuntimeException) {
+        }
+
+        self::assertSame(['Quote status rollback failed', ['class' => \LogicException::class]], $logged);
+        self::assertStringNotContainsString('person@example.com', json_encode($logged));
+    }
+
+    public function testASuccessfulRollbackLogsNothing(): void
+    {
+        $this->logger->expects(self::never())->method('error');
+
+        try {
+            $this->service()->changeStatus($this->quote(), QuoteStatus::Accepted);
+        } catch (ConflictHttpException) {
+        }
     }
 
     public function testTheLeapDayIsHandledByTheTwentyFourMonthRule(): void

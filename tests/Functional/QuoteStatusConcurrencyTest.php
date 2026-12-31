@@ -13,6 +13,7 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -56,7 +57,7 @@ final class QuoteStatusConcurrencyTest extends KernelTestCase
 
     private function service(EntityManagerInterface $em): QuoteAdministrationService
     {
-        return new QuoteAdministrationService($em, $this->repositoryFor($em), new MockClock('2026-03-15 10:00:00 UTC'));
+        return new QuoteAdministrationService($em, $this->repositoryFor($em), new MockClock('2026-03-15 10:00:00 UTC'), new NullLogger());
     }
 
     private function load(EntityManagerInterface $em): Quote

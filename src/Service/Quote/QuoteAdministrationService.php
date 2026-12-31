@@ -7,6 +7,7 @@ use App\Enum\QuoteStatus;
 use App\Repository\QuoteRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -16,7 +17,8 @@ final class QuoteAdministrationService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly QuoteRepository $quoteRepository,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger
     ) {}
 
     public function deleteQuote(Quote $quote): int
@@ -94,7 +96,8 @@ final class QuoteAdministrationService
     {
         try {
             $connection->rollBack();
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Quote status rollback failed', ['class' => $exception::class]);
         }
     }
 }
