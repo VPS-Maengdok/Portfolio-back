@@ -47,7 +47,7 @@ final class QuoteEstimateServiceTest extends TestCase
 
         $estimate = $service->estimate('example-type', 'example-complexity', 'example-delay', ['example-feature'], 1);
 
-        self::assertSame(505000, $estimate->low);
+        self::assertSame(560000, $estimate->low);
         self::assertSame(670000, $estimate->high);
         self::assertSame(4, $estimate->weeksMin);
         self::assertSame(6, $estimate->weeksMax);
@@ -71,10 +71,80 @@ final class QuoteEstimateServiceTest extends TestCase
 
         $estimate = $service->estimate('example-type', 'example-complexity', 'example-delay', [], 1);
 
-        self::assertSame(205000, $estimate->low);
+        self::assertSame(225000, $estimate->low);
         self::assertSame(270000, $estimate->high);
         self::assertSame(0, $estimate->low % 5000);
         self::assertSame(0, $estimate->high % 5000);
+    }
+
+    public function testExactMultipleOfFiftyEurosKeepsTheLowAtTheComputedAmount(): void
+    {
+        $service = $this->service([
+            $this->priced(ServiceOptionKind::Type, 'example-type', 10000, '1.00'),
+            $this->complexity('1.00'),
+            $this->delay('1.00', '1.00'),
+        ]);
+
+        $estimate = $service->estimate('example-type', 'example-complexity', 'example-delay', [], 1);
+
+        self::assertSame(1000000, $estimate->low);
+        self::assertSame(1200000, $estimate->high);
+    }
+
+    public function testLowIsRoundedUpNeverBelowTheComputedAmount(): void
+    {
+        $service = $this->service([
+            $this->priced(ServiceOptionKind::Type, 'example-type', 7230, '1.00'),
+            $this->complexity('1.00'),
+            $this->delay('1.00', '1.00'),
+        ]);
+
+        $estimate = $service->estimate('example-type', 'example-complexity', 'example-delay', [], 1);
+
+        self::assertSame(725000, $estimate->low);
+        self::assertSame(870000, $estimate->high);
+    }
+
+    public function testLowIsNeverBelowTheComputedAmountEvenForASingleEuro(): void
+    {
+        $service = $this->service([
+            $this->priced(ServiceOptionKind::Type, 'example-type', 1, '1.00'),
+            $this->complexity('1.00'),
+            $this->delay('1.00', '1.00'),
+        ]);
+
+        $estimate = $service->estimate('example-type', 'example-complexity', 'example-delay', [], 1);
+
+        self::assertSame(5000, $estimate->low);
+        self::assertSame(5000, $estimate->high);
+    }
+
+    #[DataProvider('rangeCases')]
+    public function testRangeNeverUndercutsTheComputedAmount(int $price, string $complexity, string $delay, int $computedCents, int $low, int $high): void
+    {
+        $service = $this->service([
+            $this->priced(ServiceOptionKind::Type, 'example-type', $price, '1.00'),
+            $this->complexity($complexity),
+            $this->delay($delay, '1.00'),
+        ]);
+
+        $estimate = $service->estimate('example-type', 'example-complexity', 'example-delay', [], 1);
+
+        self::assertSame($low, $estimate->low);
+        self::assertSame($high, $estimate->high);
+        self::assertGreaterThanOrEqual($computedCents, $estimate->low);
+        self::assertGreaterThanOrEqual($estimate->low, $estimate->high);
+    }
+
+    public static function rangeCases(): iterable
+    {
+        yield 'round amount' => [10000, '1.00', '1.00', 1000000, 1000000, 1200000];
+        yield 'one euro above a step' => [7201, '1.00', '1.00', 720100, 725000, 865000];
+        yield 'mockup amount' => [3600, '1.35', '1.15', 558900, 560000, 670000];
+        yield 'fixtures amount' => [8100, '1.35', '1.15', 1257525, 1260000, 1510000];
+        yield 'cheaper complexity' => [1000, '0.90', '1.00', 90000, 90000, 110000];
+        yield 'tiny amount' => [1, '1.00', '1.00', 100, 5000, 5000];
+        yield 'zero amount' => [0, '1.00', '1.00', 0, 0, 0];
     }
 
     public function testDurationsHaveAFloor(): void

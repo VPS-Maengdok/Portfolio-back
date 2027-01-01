@@ -83,7 +83,7 @@ final class QuoteEstimateTest extends DatabaseTestCase
         self::assertSame('success', $json['request']['result']);
         self::assertSame(200, $json['request']['code']);
         self::assertSame('EUR', $json['data']['currency']);
-        self::assertSame(505000, $json['data']['low']);
+        self::assertSame(560000, $json['data']['low']);
         self::assertSame(670000, $json['data']['high']);
         self::assertSame(4, $json['data']['weeksMin']);
         self::assertSame(6, $json['data']['weeksMax']);

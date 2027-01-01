@@ -35,7 +35,7 @@ trait QuoteMailFixtures
                 ['kind' => 'feature', 'code' => 'example-feature', 'label' => null, 'price' => 60000, 'multiplierHundredths' => null],
                 ['kind' => 'complexity', 'code' => 'example-complexity', 'label' => 'Example complexity', 'price' => null, 'multiplierHundredths' => 135],
             ]],
-            ['currency' => 'EUR', 'low' => 505000, 'high' => 670000, 'weeksMin' => 5, 'weeksMax' => 8, 'catalogHash' => 'example-hash']
+            ['currency' => 'EUR', 'low' => 560000, 'high' => 670000, 'weeksMin' => 5, 'weeksMax' => 8, 'catalogHash' => 'example-hash']
         );
     }
 }

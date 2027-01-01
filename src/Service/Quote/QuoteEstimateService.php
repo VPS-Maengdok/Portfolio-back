@@ -11,7 +11,7 @@ final class QuoteEstimateService
 {
     private const CENTS_PER_EURO = 100;
     private const STEP_CENTS = 5000;
-    private const LOW_NUMERATOR = 9;
+    private const LOW_NUMERATOR = 10;
     private const HIGH_NUMERATOR = 12;
 
     public function __construct(
@@ -45,8 +45,8 @@ final class QuoteEstimateService
         $factorHundredths = self::hundredths($delayOption->getWeeksFactor());
 
         $scaled = $cents * $complexityHundredths * $delayHundredths;
-        $low = self::roundDiv($scaled * self::LOW_NUMERATOR, 100000 * self::STEP_CENTS) * self::STEP_CENTS;
-        $high = self::roundDiv($scaled * self::HIGH_NUMERATOR, 100000 * self::STEP_CENTS) * self::STEP_CENTS;
+        $low = self::ceilDiv($scaled * self::LOW_NUMERATOR, 100000 * self::STEP_CENTS) * self::STEP_CENTS;
+        $high = max($low, self::roundDiv($scaled * self::HIGH_NUMERATOR, 100000 * self::STEP_CENTS) * self::STEP_CENTS);
 
         $complexityWeight = 450 + 2 * ($complexityHundredths - 90);
         $weeksScaled = $weeks * $complexityWeight * $factorHundredths;
