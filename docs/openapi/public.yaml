@@ -2162,7 +2162,7 @@ components:
         visaType:
           type: [string, 'null']
           enum: [required, working_holiday, student, work, digital_nomad, other, null]
-          description: Kind of visa of the country. Optional on any country and null when there is no visa to display. It is exposed for every country of the API, with visaTypeLabel, but the mobility block of the curriculum only displays it for the countries of visaAvailableFor. On an update (PUT), omitting the field or sending null erases the stored value.
+          description: Kind of visa of the country. Optional on any country and null when there is no visa to display. It is exposed for every country of the API, with visaTypeLabel, and the mobility block of the curriculum displays it for the countries of expectedCountry. On an update (PUT), omitting the field or sending null erases the stored value.
         visaTypeLabel:
           type: [string, 'null']
           description: Translated name of the visa type in the requested language. Null when visaType is null.
@@ -2726,8 +2726,6 @@ components:
           description: Name of the freelance business. Optional, null when the curriculum has none. On a write, a blank value is stored as null. On an update (PUT), omitting the field, sending null or sending an empty text erases the stored value, unlike isOpenToFreelance and contractType which keep their stored value when absent. It is checked against the names of hidden companies and schools when the curriculum is written.
         isAvailable:
           type: [boolean, 'null']
-        hasVisa:
-          type: [boolean, 'null']
         isOpenToFreelance:
           type: boolean
           default: false
@@ -2745,10 +2743,6 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Country'
             - type: 'null'
-        visaAvailableFor:
-          type: array
-          items:
-            $ref: '#/components/schemas/Country'
         expectedCountry:
           type: array
           items:
