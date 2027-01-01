@@ -1272,9 +1272,10 @@ paths:
       description: |
         Public route, no authentication, nothing is written. The request names catalog options by `code`:
         one `type`, one `complexity`, one `delay` and any number of distinct `features`.
-        Only active options are accepted. Amounts are whole cents (euros times 100) and the estimate is rounded
-        to the nearest 50 euros (half up): `low` is 90 percent and `high` is 120 percent of
-        `(type + features) * complexity * delay`. Durations are whole weeks.
+        Only active options are accepted. Amounts are whole cents (euros times 100). The computed amount is
+        `(type + features) * complexity * delay`: `low` is that amount rounded up to the next 50 euros, so it is never
+        under the computed amount, and `high` is 120 percent of it rounded to the nearest 50 euros, never under `low`.
+        Durations are whole weeks.
         Labels follow the `locale` query parameter (default en).
         Limited to 20 estimates per minute and per client, beyond that the answer is a 429 error.too_many_requests.
         The limit is counted before the validation: a refused request (422) consumes one unit of the quota.
@@ -1334,7 +1335,7 @@ paths:
                     data:
                       currency: EUR
                       low: 270000
-                      high: 360000
+                      high: 325000
                       weeksMin: 4
                       weeksMax: 6
                       lines:
@@ -1671,7 +1672,7 @@ components:
                 data:
                   currency: EUR
                   low: 270000
-                  high: 360000
+                  high: 325000
                   weeksMin: 4
                   weeksMax: 6
                   lines:
@@ -1818,10 +1819,10 @@ components:
           const: EUR
         low:
           type: integer
-          description: Lower bound in cents, a multiple of 5000.
+          description: Lower bound in cents, a multiple of 5000. The computed amount rounded up to the next 50 euros, never under it.
         high:
           type: integer
-          description: Upper bound in cents, a multiple of 5000.
+          description: Upper bound in cents, a multiple of 5000. 120 percent of the computed amount rounded to the nearest 50 euros, never under low.
         weeksMin:
           type: integer
           minimum: 1
