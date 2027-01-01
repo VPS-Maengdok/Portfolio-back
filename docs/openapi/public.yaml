@@ -2710,6 +2710,7 @@ components:
           type: [boolean, 'null']
         freelanceCompanyName:
           type: [string, 'null']
+          description: Name of the freelance business. Optional: null when the curriculum has none, and a blank value sent by an administrator is stored as null. It is checked against the names of hidden companies and schools when the curriculum is written.
         isAvailable:
           type: [boolean, 'null']
         hasVisa:
