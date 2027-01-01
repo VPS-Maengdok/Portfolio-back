@@ -71,6 +71,19 @@ final class CurriculumSerializerTest extends TestCase
         self::assertSame('permanent', $data['contractType']);
     }
 
+    public function testAMissingFreelanceCompanyNameIsExposedAsNullOnEveryVariant(): void
+    {
+        $serializer = $this->serializer();
+        $curriculum = $this->curriculum();
+
+        foreach ([$serializer->details($curriculum), $serializer->details($curriculum, everyLocale: true), $serializer->create($curriculum), $serializer->update($curriculum)] as $data) {
+            self::assertArrayHasKey('freelanceCompanyName', $data);
+            self::assertNull($data['freelanceCompanyName']);
+        }
+
+        self::assertSame('My own studio', $serializer->details($curriculum->setFreelanceCompanyName('My own studio'))['freelanceCompanyName']);
+    }
+
     public function testTheStoredFlagIsSerializedOnEveryVariant(): void
     {
         $serializer = $this->serializer();

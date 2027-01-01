@@ -24,9 +24,8 @@ final class CurriculumDTO
     #[Assert\Type('bool')]
     public ?bool $isFreelance;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Length(max: 255)]
-    public ?string $freelanceCompanyName;
+    public ?string $freelanceCompanyName = null;
 
     #[Assert\NotNull(groups: ['create', 'update'])]
     #[Assert\Type('bool')]
@@ -150,4 +149,11 @@ final class CurriculumDTO
     #[Assert\NotBlank(groups: ['create', 'update'])]
     #[Assert\Positive]
     public ?int $location;
+
+    public function normalizedFreelanceCompanyName(): ?string
+    {
+        $name = preg_replace('/^[\p{Z}\s]+|[\p{Z}\s]+$/u', '', (string) $this->freelanceCompanyName);
+
+        return $name === null || $name === '' ? null : $name;
+    }
 }
