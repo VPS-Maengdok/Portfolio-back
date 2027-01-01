@@ -72,6 +72,9 @@ quote:
 curriculum:
     contract_type:
         invalid: "The contract type must be permanent, fixed_term, freelance, internship or apprenticeship."
+country:
+    visa_type:
+        invalid: "The visa type must be required, working_holiday, student, work, digital_nomad or other."
 skill_category:
     code:
         invalid: "The code may only contain lowercase letters, digits and single hyphens."
