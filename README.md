@@ -50,6 +50,39 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 
   To restore, extract the archive into an empty `portfolio_uploads` volume the same way.
 
+## Development fixtures
+
+The quote catalog (service offers and service options) has no data by default, so the
+Services page, the home page and the quote wizard of the front cannot be checked without it.
+`doctrine/doctrine-fixtures-bundle` is a `require-dev` dependency, registered for the `dev`
+and `test` environments only. The production image installs with `--no-dev`, so the bundle and
+`src/DataFixtures` are never loaded in production.
+
+    docker compose exec portfolio_back php bin/console doctrine:fixtures:load --group=dev --append
+
+**Never run this command without `--append`: without it, the command empties ALL the tables of
+the database, including the curriculum.** With `--append` nothing is purged, and the fixtures
+are idempotent (an offer is found by its English label, an option by its kind and code), so the
+command can be replayed without duplicates or `i18n.duplicate` conflicts. A replay resets the
+fixture rows to the values of the fixtures.
+
+The fixtures create example data based on the mockup `maquette/v2`, all flagged `isExample`
+(fictitious prices and texts, with no real logic), in French, English and Korean. The names are
+generic and the option codes are prefixed with `example-`, so loading them never touches real
+data: no real offer is called "Example offer A, B or C" and no real option has a code starting
+with `example-`.
+
+- 3 offers named "Example offer A", "Example offer B" (the highlighted one) and "Example offer C",
+  from 1500 euros, 6000 euros and 600 euros per month, with four bullet points each.
+- 19 options with the codes `example-showcase`, `example-shop`, `example-webapp`,
+  `example-interactive`, `example-revamp` (types), `example-cms`, `example-auth`,
+  `example-payment`, `example-i18n`, `example-api`, `example-animation`, `example-seo`,
+  `example-admin` (features), `example-simple`, `example-standard`, `example-ambitious`
+  (complexities: 0.90, 1.00, 1.35) and `example-relaxed`, `example-fast`, `example-urgent`
+  (delays: 1.00, 1.15 with 0.80 weeks factor, 1.30 with 0.65).
+
+Fixtures never exist in production: the production data comes from the content import.
+
 ## CI
 
 Every pull request, and every push to `main`, runs
