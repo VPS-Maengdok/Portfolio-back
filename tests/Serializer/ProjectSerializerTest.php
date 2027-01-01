@@ -17,12 +17,13 @@ use App\Serializer\TagSerializer;
 use App\Serializer\TechnologySerializer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 
 final class ProjectSerializerTest extends TestCase
 {
     private function serializer(): ProjectSerializer
     {
-        $country = new CountrySerializer();
+        $country = new CountrySerializer(new IdentityTranslator());
 
         return new ProjectSerializer(
             new CompanySerializer($country),

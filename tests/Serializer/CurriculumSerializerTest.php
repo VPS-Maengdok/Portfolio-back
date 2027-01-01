@@ -27,7 +27,7 @@ final class CurriculumSerializerTest extends TestCase
 {
     private function serializer(): CurriculumSerializer
     {
-        $country = new CountrySerializer();
+        $country = new CountrySerializer(new IdentityTranslator());
         $school = new SchoolSerializer($country);
         $skill = new SkillSerializer();
         $technology = new TechnologySerializer();

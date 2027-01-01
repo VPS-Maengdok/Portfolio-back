@@ -21,6 +21,7 @@ use App\Serializer\StatusSerializer;
 use App\Serializer\TagSerializer;
 use App\Serializer\TechnologySerializer;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 
 final class HiddenEmployerSerializerTest extends TestCase
 {
@@ -29,12 +30,12 @@ final class HiddenEmployerSerializerTest extends TestCase
 
     private function experienceSerializer(): ExperienceSerializer
     {
-        return new ExperienceSerializer(new CompanySerializer(new CountrySerializer()), new SkillSerializer(), new TechnologySerializer());
+        return new ExperienceSerializer(new CompanySerializer(new CountrySerializer(new IdentityTranslator())), new SkillSerializer(), new TechnologySerializer());
     }
 
     private function projectSerializer(): ProjectSerializer
     {
-        $country = new CountrySerializer();
+        $country = new CountrySerializer(new IdentityTranslator());
 
         return new ProjectSerializer(
             new CompanySerializer($country),
