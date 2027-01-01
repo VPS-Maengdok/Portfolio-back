@@ -31,9 +31,6 @@ class ProjectI18n
     private ?string $shortDescription = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $cvDescription = null;
-
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $problem = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -94,18 +91,6 @@ class ProjectI18n
     public function setShortDescription(?string $shortDescription): static
     {
         $this->shortDescription = $shortDescription;
-
-        return $this;
-    }
-
-    public function getCvDescription(): ?string
-    {
-        return $this->cvDescription;
-    }
-
-    public function setCvDescription(?string $cvDescription): static
-    {
-        $this->cvDescription = $cvDescription;
 
         return $this;
     }

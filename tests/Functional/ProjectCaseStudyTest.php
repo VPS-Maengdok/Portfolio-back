@@ -60,7 +60,6 @@ final class ProjectCaseStudyTest extends DatabaseTestCase
             'slug' => 'quote-tool',
             'description' => 'Description',
             'shortDescription' => 'Short',
-            'cvDescription' => 'Cv',
             'locale' => $this->locale('en')->getId(),
         ], $overrides['i18n'] ?? []);
         unset($overrides['i18n']);

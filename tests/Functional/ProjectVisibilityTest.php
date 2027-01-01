@@ -120,6 +120,6 @@ final class ProjectVisibilityTest extends DatabaseTestCase
         $project = $this->json()['data']['project'][0];
         self::assertArrayNotHasKey('hasCaseStudy', $project);
         self::assertArrayNotHasKey('caseStudy', $project);
-        self::assertArrayHasKey('cvDescription', $project['i18n']);
+        self::assertArrayHasKey('slug', $project['i18n']);
     }
 }

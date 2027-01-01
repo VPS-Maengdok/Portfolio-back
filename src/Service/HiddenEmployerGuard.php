@@ -36,7 +36,6 @@ final class HiddenEmployerGuard
                 $i18n->getSlug(),
                 $i18n->getDescription(),
                 $i18n->getShortDescription(),
-                $i18n->getCvDescription(),
                 $i18n->getProblem(),
                 $i18n->getSolution(),
                 $i18n->getResult(),

@@ -32,7 +32,6 @@ final class ProjectExampleTest extends DatabaseTestCase
                 'slug' => 'example-project',
                 'description' => 'Description',
                 'shortDescription' => 'Short pitch',
-                'cvDescription' => 'Cv',
                 'locale' => $this->locale('en')->getId(),
             ]],
         ], $overrides);

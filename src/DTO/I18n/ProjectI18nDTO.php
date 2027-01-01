@@ -25,10 +25,6 @@ final class ProjectI18nDTO
     #[Assert\Type('string')]
     public ?string $shortDescription;
 
-    #[Assert\NotBlank(groups: ['create', 'update'])]
-    #[Assert\Type('string')]
-    public ?string $cvDescription;
-
     #[Assert\Type('string')]
     #[Assert\Length(max: 10000, maxMessage: 'project.case_study.too_long')]
     public ?string $problem = null;

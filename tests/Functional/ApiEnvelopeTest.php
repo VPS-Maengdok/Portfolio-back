@@ -27,7 +27,6 @@ final class ApiEnvelopeTest extends DatabaseTestCase
                 'slug' => 'label',
                 'description' => 'Description',
                 'shortDescription' => 'Short',
-                'cvDescription' => 'Cv',
                 'locale' => $this->locale('en')->getId(),
             ], $i18n)],
         ], $overrides);
@@ -150,7 +149,6 @@ final class ApiEnvelopeTest extends DatabaseTestCase
             'slug' => 'second',
             'description' => 'Description',
             'shortDescription' => 'Short',
-            'cvDescription' => 'Cv',
             'locale' => $this->locale('en')->getId(),
         ];
         $this->send('PUT', '/project/' . $project->getId() . '?locale=en', $payload, $token);

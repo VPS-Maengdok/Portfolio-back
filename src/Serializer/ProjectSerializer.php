@@ -126,8 +126,8 @@ final class ProjectSerializer extends Serializer
         return match ($format) {
             'list' => $this->i18n($i18n, ['shortDescription', 'slug', 'companySector']),
             'details' => $this->i18n($i18n, ['description', 'shortDescription', 'slug', 'companySector']),
-            'cv' => $this->i18n($i18n, ['cvDescription', 'slug', 'companySector']),
-            'admin' => $this->i18nComplete($i18n->toArray(), ['description', 'shortDescription', 'cvDescription', 'slug', 'problem', 'solution', 'result', 'role', 'companySector'])
+            'cv' => $this->i18n($i18n, ['slug', 'companySector']),
+            'admin' => $this->i18nComplete($i18n->toArray(), ['description', 'shortDescription', 'slug', 'problem', 'solution', 'result', 'role', 'companySector'])
         };
     }
 }

@@ -262,7 +262,6 @@ final class DtoValidationTest extends KernelTestCase
         $i18n->slug = 'a';
         $i18n->description = 'd';
         $i18n->shortDescription = 's';
-        $i18n->cvDescription = 'c';
         $i18n->locale = 1;
 
         $dto = new ProjectDTO();
@@ -284,7 +283,6 @@ final class DtoValidationTest extends KernelTestCase
         $i18n->slug = 'a';
         $i18n->description = 'd';
         $i18n->shortDescription = 's';
-        $i18n->cvDescription = 'c';
         $i18n->locale = 1;
 
         $dto = new ProjectDTO();
