@@ -61,7 +61,7 @@ final class QuoteEstimateServiceTest extends TestCase
         self::assertNull($estimate->lines[2]['price']);
     }
 
-    public function testHalfStepRoundsUpToTheNextFiftyEuros(): void
+    public function testExactStepAmountKeepsTheSameLowBound(): void
     {
         $service = $this->service([
             $this->priced(ServiceOptionKind::Type, 'example-type', 2250, '1.00'),
