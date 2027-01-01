@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\VisaType;
 use App\Repository\CountryRepository;
 use App\Entity\Trait\TimestampableTrait;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -21,6 +22,9 @@ class Country
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $shortened = null;
+
+    #[ORM\Column(length: 32, nullable: true, enumType: VisaType::class)]
+    private ?VisaType $visaType = null;
 
     #[ORM\OneToMany(targetEntity: CountryI18n::class, mappedBy: 'country', cascade: ['persist'], orphanRemoval: true)]
     private Collection $i18n;
@@ -57,6 +61,18 @@ class Country
     public function setShortened(string $shortened): static
     {
         $this->shortened = $shortened;
+
+        return $this;
+    }
+
+    public function getVisaType(): ?VisaType
+    {
+        return $this->visaType;
+    }
+
+    public function setVisaType(?VisaType $visaType): static
+    {
+        $this->visaType = $visaType;
 
         return $this;
     }
