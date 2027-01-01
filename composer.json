@@ -87,6 +87,7 @@
     },
     "require-dev": {
         "ext-gd": "*",
+        "doctrine/doctrine-fixtures-bundle": "^4.3",
         "phpunit/phpunit": "^13",
         "symfony/browser-kit": "7.4.*",
         "symfony/css-selector": "7.4.*",
