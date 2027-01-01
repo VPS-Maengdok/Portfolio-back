@@ -94,10 +94,10 @@ final class ServiceCatalogFixturesTest extends DatabaseTestCase
         $this->load();
 
         $this->client->request('POST', '/quotes/estimate', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode([
-            'type' => 'webapp',
-            'features' => ['auth', 'payment'],
-            'complexity' => 'ambitious',
-            'delay' => 'fast',
+            'type' => 'example-webapp',
+            'features' => ['example-auth', 'example-payment'],
+            'complexity' => 'example-ambitious',
+            'delay' => 'example-fast',
         ], JSON_THROW_ON_ERROR));
 
         self::assertResponseStatusCodeSame(200);

@@ -15,7 +15,7 @@ final class ServiceCatalogData
                 'period' => null,
                 'isHighlighted' => false,
                 'isExample' => true,
-                'label' => ['fr' => 'Site vitrine', 'en' => 'Showcase website', 'ko' => '소개 웹사이트'],
+                'label' => ['fr' => 'Offre d\'exemple A', 'en' => 'Example offer A', 'ko' => '예시 서비스 A'],
                 'items' => [
                     ['fr' => 'Design sur mesure, responsive', 'en' => 'Custom responsive design', 'ko' => '맞춤형 반응형 디자인'],
                     ['fr' => 'Jusqu\'à 6 pages', 'en' => 'Up to 6 pages', 'ko' => '최대 6페이지'],
@@ -29,7 +29,7 @@ final class ServiceCatalogData
                 'period' => null,
                 'isHighlighted' => true,
                 'isExample' => true,
-                'label' => ['fr' => 'Application web', 'en' => 'Web application', 'ko' => '웹 애플리케이션'],
+                'label' => ['fr' => 'Offre d\'exemple B', 'en' => 'Example offer B', 'ko' => '예시 서비스 B'],
                 'items' => [
                     ['fr' => 'Cadrage et maquettes', 'en' => 'Scoping and mockups', 'ko' => '요구사항 정리와 목업'],
                     ['fr' => 'Comptes, rôles, tableau de bord', 'en' => 'Accounts, roles, dashboard', 'ko' => '계정, 권한, 대시보드'],
@@ -43,7 +43,7 @@ final class ServiceCatalogData
                 'period' => 'month',
                 'isHighlighted' => false,
                 'isExample' => true,
-                'label' => ['fr' => 'Suivi et évolution', 'en' => 'Maintenance and evolution', 'ko' => '유지보수와 개선'],
+                'label' => ['fr' => 'Offre d\'exemple C', 'en' => 'Example offer C', 'ko' => '예시 서비스 C'],
                 'items' => [
                     ['fr' => 'Maintenance et mises à jour', 'en' => 'Maintenance and updates', 'ko' => '유지보수와 업데이트'],
                     ['fr' => 'Correctifs prioritaires', 'en' => 'Priority fixes', 'ko' => '우선 수정'],
@@ -59,7 +59,7 @@ final class ServiceCatalogData
         return [
             [
                 'kind' => 'type',
-                'code' => 'showcase',
+                'code' => 'example-showcase',
                 'position' => 0,
                 'price' => 1500,
                 'weeksHundredths' => 300,
@@ -69,7 +69,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'type',
-                'code' => 'shop',
+                'code' => 'example-shop',
                 'position' => 1,
                 'price' => 4000,
                 'weeksHundredths' => 800,
@@ -79,7 +79,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'type',
-                'code' => 'webapp',
+                'code' => 'example-webapp',
                 'position' => 2,
                 'price' => 6000,
                 'weeksHundredths' => 1000,
@@ -89,7 +89,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'type',
-                'code' => 'interactive',
+                'code' => 'example-interactive',
                 'position' => 3,
                 'price' => 5000,
                 'weeksHundredths' => 800,
@@ -99,7 +99,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'type',
-                'code' => 'revamp',
+                'code' => 'example-revamp',
                 'position' => 4,
                 'price' => 1200,
                 'weeksHundredths' => 300,
@@ -109,7 +109,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'cms',
+                'code' => 'example-cms',
                 'position' => 5,
                 'price' => 600,
                 'weeksHundredths' => 100,
@@ -119,7 +119,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'auth',
+                'code' => 'example-auth',
                 'position' => 6,
                 'price' => 900,
                 'weeksHundredths' => 100,
@@ -129,7 +129,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'payment',
+                'code' => 'example-payment',
                 'position' => 7,
                 'price' => 1200,
                 'weeksHundredths' => 150,
@@ -139,7 +139,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'i18n',
+                'code' => 'example-i18n',
                 'position' => 8,
                 'price' => 700,
                 'weeksHundredths' => 100,
@@ -149,7 +149,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'api',
+                'code' => 'example-api',
                 'position' => 9,
                 'price' => 800,
                 'weeksHundredths' => 100,
@@ -159,7 +159,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'animation',
+                'code' => 'example-animation',
                 'position' => 10,
                 'price' => 500,
                 'weeksHundredths' => 50,
@@ -169,7 +169,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'seo',
+                'code' => 'example-seo',
                 'position' => 11,
                 'price' => 400,
                 'weeksHundredths' => 50,
@@ -179,7 +179,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'feature',
-                'code' => 'admin',
+                'code' => 'example-admin',
                 'position' => 12,
                 'price' => 1800,
                 'weeksHundredths' => 250,
@@ -189,7 +189,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'complexity',
-                'code' => 'simple',
+                'code' => 'example-simple',
                 'position' => 13,
                 'multiplierHundredths' => 90,
                 'isExample' => true,
@@ -198,7 +198,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'complexity',
-                'code' => 'standard',
+                'code' => 'example-standard',
                 'position' => 14,
                 'multiplierHundredths' => 100,
                 'isExample' => true,
@@ -207,7 +207,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'complexity',
-                'code' => 'ambitious',
+                'code' => 'example-ambitious',
                 'position' => 15,
                 'multiplierHundredths' => 135,
                 'isExample' => true,
@@ -216,7 +216,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'delay',
-                'code' => 'relaxed',
+                'code' => 'example-relaxed',
                 'position' => 16,
                 'multiplierHundredths' => 100,
                 'weeksFactorHundredths' => 100,
@@ -226,7 +226,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'delay',
-                'code' => 'fast',
+                'code' => 'example-fast',
                 'position' => 17,
                 'multiplierHundredths' => 115,
                 'weeksFactorHundredths' => 80,
@@ -236,7 +236,7 @@ final class ServiceCatalogData
             ],
             [
                 'kind' => 'delay',
-                'code' => 'urgent',
+                'code' => 'example-urgent',
                 'position' => 18,
                 'multiplierHundredths' => 130,
                 'weeksFactorHundredths' => 65,

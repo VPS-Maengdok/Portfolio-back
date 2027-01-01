@@ -66,14 +66,20 @@ are idempotent (an offer is found by its English label, an option by its kind an
 command can be replayed without duplicates or `i18n.duplicate` conflicts. A replay resets the
 fixture rows to the values of the fixtures.
 
-The fixtures create the catalog of the mockup `maquette/v2`, all flagged `isExample`
-(fictitious prices and texts), in French, English and Korean.
+The fixtures create example data based on the mockup `maquette/v2`, all flagged `isExample`
+(fictitious prices and texts, with no real logic), in French, English and Korean. The names are
+generic and the option codes are prefixed with `example-`, so loading them never touches real
+data: no real offer is called "Example offer A, B or C" and no real option has a code starting
+with `example-`.
 
-- 3 offers: showcase website (from 1500 euros), web application (from 6000 euros, the highlighted
-  one) and maintenance and evolution (from 600 euros per month), with four bullet points each.
-- 19 options: 5 types (showcase, shop, webapp, interactive, revamp), 8 features (cms, auth,
-  payment, i18n, api, animation, seo, admin), 3 complexities (simple 0.90, standard 1.00,
-  ambitious 1.35) and 3 delays (relaxed, fast 1.15 with 0.80 weeks factor, urgent 1.30 with 0.65).
+- 3 offers named "Example offer A", "Example offer B" (the highlighted one) and "Example offer C",
+  from 1500 euros, 6000 euros and 600 euros per month, with four bullet points each.
+- 19 options with the codes `example-showcase`, `example-shop`, `example-webapp`,
+  `example-interactive`, `example-revamp` (types), `example-cms`, `example-auth`,
+  `example-payment`, `example-i18n`, `example-api`, `example-animation`, `example-seo`,
+  `example-admin` (features), `example-simple`, `example-standard`, `example-ambitious`
+  (complexities: 0.90, 1.00, 1.35) and `example-relaxed`, `example-fast`, `example-urgent`
+  (delays: 1.00, 1.15 with 0.80 weeks factor, 1.30 with 0.65).
 
 Fixtures never exist in production: the production data comes from the content import.
 

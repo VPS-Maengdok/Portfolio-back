@@ -111,11 +111,11 @@ final class ServiceCatalogDataTest extends TestCase
             }
         }
 
-        self::assertSame(90, $multipliers['complexity:simple']);
-        self::assertSame(100, $multipliers['complexity:standard']);
-        self::assertSame(135, $multipliers['complexity:ambitious']);
-        self::assertSame(115, $multipliers['delay:fast']);
-        self::assertSame(130, $multipliers['delay:urgent']);
+        self::assertSame(90, $multipliers['complexity:example-simple']);
+        self::assertSame(100, $multipliers['complexity:example-standard']);
+        self::assertSame(135, $multipliers['complexity:example-ambitious']);
+        self::assertSame(115, $multipliers['delay:example-fast']);
+        self::assertSame(130, $multipliers['delay:example-urgent']);
     }
 
     public function testExactlyOneOfThreeOffersIsHighlightedAndEverythingIsExample(): void
@@ -128,6 +128,26 @@ final class ServiceCatalogDataTest extends TestCase
         foreach ([...$offers, ...ServiceCatalogData::options()] as $entry) {
             self::assertTrue($entry['isExample']);
         }
+    }
+
+    public function testCodesAreAllPrefixedAndOffersHaveGenericNames(): void
+    {
+        foreach (ServiceCatalogData::options() as $option) {
+            self::assertStringStartsWith('example-', $option['code']);
+        }
+
+        self::assertSame(
+            ['Example offer A', 'Example offer B', 'Example offer C'],
+            array_map(static fn (array $offer): string => $offer['label']['en'], ServiceCatalogData::offers())
+        );
+        self::assertSame(
+            ['Offre d\'exemple A', 'Offre d\'exemple B', 'Offre d\'exemple C'],
+            array_map(static fn (array $offer): string => $offer['label']['fr'], ServiceCatalogData::offers())
+        );
+        self::assertSame(
+            [false, true, false],
+            array_map(static fn (array $offer): bool => $offer['isHighlighted'], ServiceCatalogData::offers())
+        );
     }
 
     public function testOfferPricesAreIntegersAndPeriodIsMonthOrNull(): void
