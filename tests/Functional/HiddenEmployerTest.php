@@ -409,9 +409,9 @@ final class HiddenEmployerTest extends DatabaseTestCase
         self::assertSame($stored, $this->em->getConnection()->fetchOne('SELECT url FROM link WHERE id = ' . $linkId));
     }
 
-    private function curriculumPayload(array $ids, int $country, int $i18nId, string $freelanceName): string
+    private function curriculumPayload(array $ids, int $country, int $i18nId, ?string $freelanceName): string
     {
-        return json_encode([
+        $payload = [
             'firstname' => 'Example',
             'lastname' => 'Person',
             'city' => 'Example city',
@@ -423,7 +423,13 @@ final class HiddenEmployerTest extends DatabaseTestCase
             'experience' => [$ids['experience']],
             'project' => [$ids['project']],
             'i18n' => [['id' => $i18nId, 'label' => 'Example curriculum', 'slug' => 'example-curriculum', 'locale' => $this->locale('en')->getId()]],
-        ], JSON_THROW_ON_ERROR);
+        ];
+
+        if ($freelanceName === null) {
+            unset($payload['freelanceCompanyName']);
+        }
+
+        return json_encode($payload, JSON_THROW_ON_ERROR);
     }
 
     private function country(): int
@@ -462,6 +468,34 @@ final class HiddenEmployerTest extends DatabaseTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame('My own studio', $this->json()['data']['freelanceCompanyName']);
+    }
+
+    public function testPutWithoutFreelanceCompanyNameClearsTheStoredValue(): void
+    {
+        $ids = $this->seed();
+        $country = $this->country();
+        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM curriculum_i18n WHERE curriculum_id = ' . $ids['curriculum']);
+
+        $this->send('PUT', '/curriculum/' . $ids['curriculum'], $this->curriculumPayload($ids, $country, $i18nId, 'My own studio'), $this->adminHeaders());
+        self::assertResponseStatusCodeSame(200);
+
+        $this->send('PUT', '/curriculum/' . $ids['curriculum'], $this->curriculumPayload($ids, $country, $i18nId, null), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertNull($this->json()['data']['freelanceCompanyName']);
+        self::assertNull($this->em->getConnection()->fetchOne('SELECT freelance_company_name FROM curriculum WHERE id = ' . $ids['curriculum']));
+    }
+
+    public function testBlankFreelanceCompanyNameIsStoredAsNull(): void
+    {
+        $ids = $this->seed();
+        $i18nId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM curriculum_i18n WHERE curriculum_id = ' . $ids['curriculum']);
+
+        $this->send('PUT', '/curriculum/' . $ids['curriculum'], $this->curriculumPayload($ids, $this->country(), $i18nId, '   '), $this->adminHeaders());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertNull($this->json()['data']['freelanceCompanyName']);
+        self::assertNull($this->em->getConnection()->fetchOne('SELECT freelance_company_name FROM curriculum WHERE id = ' . $ids['curriculum']));
     }
 
     private function otherHiddenProject(): int
