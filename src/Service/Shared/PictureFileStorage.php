@@ -4,7 +4,7 @@ namespace App\Service\Shared;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\File\File;
 
 class PictureFileStorage
 {
@@ -14,7 +14,7 @@ class PictureFileStorage
         private readonly string $uploadDir,
     ) {}
 
-    public function store(UploadedFile $file, int $projectId, string $extension): string
+    public function store(File $file, int $projectId, string $extension): string
     {
         $relativeDirectory = sprintf('projects/%d', $projectId);
         $directory = $this->uploadDir . '/' . $relativeDirectory;

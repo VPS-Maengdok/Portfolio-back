@@ -76,4 +76,27 @@ final class ImageUploadValidatorTest extends TestCase
 
         (new ImageUploadValidator())->validate($this->upload($bytes));
     }
+
+    private function pngHeader(int $width, int $height): string
+    {
+        $ihdr = pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0);
+
+        return "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . $ihdr . pack('N', crc32('IHDR' . $ihdr));
+    }
+
+    public function testRejectsImagesAboveThePixelLimitEvenWhenEachSideIsAllowed(): void
+    {
+        $this->expectException(UnprocessableEntityHttpException::class);
+        $this->expectExceptionMessage(ImageUploadValidator::ERROR_INVALID_DIMENSIONS);
+
+        (new ImageUploadValidator())->validate($this->upload($this->pngHeader(5000, 5000)));
+    }
+
+    public function testAcceptsAnImageJustUnderThePixelLimit(): void
+    {
+        $result = (new ImageUploadValidator())->validate($this->upload($this->pngHeader(4898, 4898)));
+
+        self::assertSame(4898, $result['width']);
+        self::assertSame(4898, $result['height']);
+    }
 }
