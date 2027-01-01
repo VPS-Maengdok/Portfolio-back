@@ -12,6 +12,7 @@ services:
 
     App\:
         resource: '../src/'
+        exclude: '../src/DataFixtures/'
 
     App\Listener\ExceptionListener:
         tags: [kernel.event_listener]
@@ -22,11 +23,27 @@ services:
             $recipient: '%env(QUOTE_NOTIFICATION_RECIPIENT)%'
 
 when@dev:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\DataFixtures\:
+            resource: '../src/DataFixtures/'
+
     parameters:
         env(MAILER_DSN): 'null://null'
         env(QUOTE_NOTIFICATION_RECIPIENT): 'notifications@example.com'
 
 when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\DataFixtures\:
+            resource: '../src/DataFixtures/'
+
     parameters:
         env(MAILER_DSN): 'null://null'
         env(QUOTE_NOTIFICATION_RECIPIENT): 'notifications@example.com'
