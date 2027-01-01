@@ -2710,7 +2710,7 @@ components:
           type: [boolean, 'null']
         freelanceCompanyName:
           type: [string, 'null']
-          description: Name of the freelance business. Optional, null when the curriculum has none, and a blank value sent by an administrator is stored as null. It is checked against the names of hidden companies and schools when the curriculum is written.
+          description: Name of the freelance business. Optional, null when the curriculum has none. On a write, a blank value is stored as null. On an update (PUT), omitting the field, sending null or sending an empty text erases the stored value, unlike isOpenToFreelance and contractType which keep their stored value when absent. It is checked against the names of hidden companies and schools when the curriculum is written.
         isAvailable:
           type: [boolean, 'null']
         hasVisa:
