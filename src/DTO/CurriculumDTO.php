@@ -31,25 +31,11 @@ final class CurriculumDTO
     #[Assert\Type('bool')]
     public ?bool $isAvailable;
 
-    #[Assert\NotNull(groups: ['create', 'update'])]
-    #[Assert\Type('bool')]
-    public ?bool $hasVisa;
-
     #[Assert\Choice(callback: [ContractType::class, 'values'], message: 'curriculum.contract_type.invalid')]
     public ?string $contractType = null;
 
     #[Assert\Type('bool')]
     public ?bool $isOpenToFreelance = null;
-
-    /**
-     * @var int[]
-     */
-    #[Assert\Type('array')]
-    #[Assert\All([
-        new Assert\Type('integer'),
-        new Assert\Positive(),
-    ])]
-    public ?array $visaAvailableFor = [];
 
     /**
      * @var int[]

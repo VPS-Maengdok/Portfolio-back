@@ -418,7 +418,6 @@ final class HiddenEmployerTest extends DatabaseTestCase
             'isFreelance' => true,
             'freelanceCompanyName' => $freelanceName,
             'isAvailable' => true,
-            'hasVisa' => false,
             'location' => $country,
             'experience' => [$ids['experience']],
             'project' => [$ids['project']],

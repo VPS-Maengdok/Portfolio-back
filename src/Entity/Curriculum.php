@@ -38,17 +38,11 @@ class Curriculum
     #[ORM\Column]
     private ?bool $isAvailable = null;
 
-    #[ORM\Column]
-    private ?bool $hasVisa = null;
-
     #[ORM\Column(length: 16, enumType: ContractType::class, options: ['default' => 'permanent'])]
     private ContractType $contractType = ContractType::Permanent;
 
     #[ORM\Column(options: ['default' => false])]
     private bool $isOpenToFreelance = false;
-
-    #[ORM\OneToMany(targetEntity: Country::class, mappedBy: 'visaAvailability')]
-    private Collection $visaAvailableFor;
 
     #[ORM\OneToMany(targetEntity: WorkType::class, mappedBy: 'curriculum')]
     private Collection $workType;
@@ -85,7 +79,6 @@ class Curriculum
 
     public function __construct()
     {
-        $this->visaAvailableFor = new ArrayCollection();
         $this->workType = new ArrayCollection();
         $this->link = new ArrayCollection();
         $this->experience = new ArrayCollection();
@@ -175,18 +168,6 @@ class Curriculum
         return $this;
     }
 
-    public function hasVisa(): ?bool
-    {
-        return $this->hasVisa;
-    }
-
-    public function setHasVisa(bool $hasVisa): static
-    {
-        $this->hasVisa = $hasVisa;
-
-        return $this;
-    }
-
     public function isOpenToFreelance(): bool
     {
         return $this->isOpenToFreelance;
@@ -207,32 +188,6 @@ class Curriculum
     public function setContractType(ContractType $contractType): static
     {
         $this->contractType = $contractType;
-
-        return $this;
-    }
-
-    public function getVisaAvailableFor(): Collection
-    {
-        return $this->visaAvailableFor;
-    }
-
-    public function addVisaAvailableFor(Country $visaAvailableFor): static
-    {
-        if (!$this->visaAvailableFor->contains($visaAvailableFor)) {
-            $this->visaAvailableFor->add($visaAvailableFor);
-            $visaAvailableFor->setVisaAvailability($this);
-        }
-
-        return $this;
-    }
-
-    public function removeVisaAvailableFor(Country $visaAvailableFor): static
-    {
-        if ($this->visaAvailableFor->removeElement($visaAvailableFor)) {
-            if ($visaAvailableFor->getVisaAvailability() === $this) {
-                $visaAvailableFor->setVisaAvailability(null);
-            }
-        }
 
         return $this;
     }
