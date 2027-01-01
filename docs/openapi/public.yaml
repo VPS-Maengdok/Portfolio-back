@@ -2162,7 +2162,7 @@ components:
         visaType:
           type: [string, 'null']
           enum: [required, working_holiday, student, work, digital_nomad, other, null]
-          description: Kind of visa shown next to the country in the mobility block of the curriculum. Null means that there is no visa to display. Only the countries listed in visaAvailableFor use it, it is accepted on any country but ignored elsewhere. On an update (PUT), omitting the field or sending null erases the stored value.
+          description: Kind of visa of the country. Optional on any country and null when there is no visa to display. It is exposed for every country of the API, with visaTypeLabel, but the mobility block of the curriculum only displays it for the countries of visaAvailableFor. On an update (PUT), omitting the field or sending null erases the stored value.
         visaTypeLabel:
           type: [string, 'null']
           description: Translated name of the visa type in the requested language. Null when visaType is null.
