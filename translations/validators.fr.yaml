@@ -72,6 +72,9 @@ quote:
 curriculum:
     contract_type:
         invalid: "Le type de contrat doit être permanent, fixed_term, freelance, internship ou apprenticeship."
+country:
+    visa_type:
+        invalid: "Le type de visa doit être required, working_holiday, student, work, digital_nomad ou other."
 skill_category:
     code:
         invalid: "Le code ne peut contenir que des minuscules, des chiffres et des tirets simples."

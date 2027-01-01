@@ -72,6 +72,12 @@ final class TranslatedMessagesTest extends TestCase
             'en' => 'The image could not be converted to WebP.',
             'ko' => '이미지를 WebP로 변환할 수 없습니다.',
         ]];
+        yield 'visa required' => ['visa_type.required', 'messages', ['fr' => 'Visa requis', 'en' => 'Visa required', 'ko' => '비자 필요']];
+        yield 'visa working holiday' => ['visa_type.working_holiday', 'messages', ['fr' => 'PVT', 'en' => 'Working Holiday', 'ko' => '워킹홀리데이']];
+        yield 'visa student' => ['visa_type.student', 'messages', ['fr' => 'Visa étudiant', 'en' => 'Student visa', 'ko' => '학생 비자']];
+        yield 'visa work' => ['visa_type.work', 'messages', ['fr' => 'Visa de travail', 'en' => 'Work visa', 'ko' => '취업 비자']];
+        yield 'visa digital nomad' => ['visa_type.digital_nomad', 'messages', ['fr' => 'Visa digital nomad', 'en' => 'Digital nomad visa', 'ko' => '디지털 노마드 비자']];
+        yield 'visa other' => ['visa_type.other', 'messages', ['fr' => 'Autre visa', 'en' => 'Other visa', 'ko' => '기타 비자']];
         yield 'auth family' => ['auth.invalid_token', 'messages', [
             'fr' => "Jeton d'authentification invalide.",
             'en' => 'Invalid authentication token.',

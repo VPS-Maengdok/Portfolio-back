@@ -111,5 +111,12 @@ contract_type:
     freelance: "프리랜서"
     internship: "인턴십"
     apprenticeship: "견습 과정"
+visa_type:
+    required: "비자 필요"
+    working_holiday: "워킹홀리데이"
+    student: "학생 비자"
+    work: "취업 비자"
+    digital_nomad: "디지털 노마드 비자"
+    other: "기타 비자"
 skill_category:
     duplicate_code: "이미 이 코드를 사용하는 기술 카테고리가 있습니다."

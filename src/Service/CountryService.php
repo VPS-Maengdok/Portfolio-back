@@ -7,6 +7,7 @@ use App\DTO\I18n\CountryI18nDTO;
 use App\Entity\Country;
 use App\Entity\CountryI18n;
 use App\Entity\Locale;
+use App\Enum\VisaType;
 use App\Repository\CountryI18nRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -62,7 +63,8 @@ final class CountryService
     private function hydrateCountry(Country $country, CountryDTO $dto): Country
     {
         return $country
-            ->setShortened($dto->shortened);
+            ->setShortened($dto->shortened)
+            ->setVisaType($dto->visaType === null ? null : VisaType::from($dto->visaType));
     }
 
     private function hydrateCountryI18n(CountryI18n $i18n, CountryI18nDTO $dto, Locale $locale): CountryI18n

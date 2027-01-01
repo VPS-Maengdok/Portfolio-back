@@ -111,5 +111,12 @@ contract_type:
     freelance: "Freelance"
     internship: "Internship"
     apprenticeship: "Apprenticeship"
+visa_type:
+    required: "Visa required"
+    working_holiday: "Working Holiday"
+    student: "Student visa"
+    work: "Work visa"
+    digital_nomad: "Digital nomad visa"
+    other: "Other visa"
 skill_category:
     duplicate_code: "A skill category already uses this code."
