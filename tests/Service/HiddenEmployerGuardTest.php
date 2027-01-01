@@ -207,6 +207,15 @@ final class HiddenEmployerGuardTest extends TestCase
         $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertCurriculum($curriculum), 'hidden_employer.company_name_leak');
     }
 
+    public function testMissingFreelanceNameIsAcceptedEvenWithHiddenCompaniesAndSchools(): void
+    {
+        $guard = new HiddenEmployerGuard();
+        $guard->assertCurriculum($this->curriculum(null, $this->experience(false, 'Neutral'), $this->project()));
+        $guard->assertCurriculum($this->curriculum('', $this->experience(false, 'Neutral')));
+
+        self::assertTrue(true);
+    }
+
     public function testFreelanceNameWithAHiddenProjectCompanyOrSchoolIsRefused(): void
     {
         $this->assertRefused(fn () => (new HiddenEmployerGuard())->assertCurriculum($this->curriculum('zorgblat industries', null, $this->project())), 'hidden_employer.company_name_leak');
