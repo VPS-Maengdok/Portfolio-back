@@ -50,6 +50,33 @@ The repository is bind-mounted on `/srv/app`; the API listens on
 
   To restore, extract the archive into an empty `portfolio_uploads` volume the same way.
 
+## Development fixtures
+
+The quote catalog (service offers and service options) has no data by default, so the
+Services page, the home page and the quote wizard of the front cannot be checked without it.
+`doctrine/doctrine-fixtures-bundle` is a `require-dev` dependency, registered for the `dev`
+and `test` environments only. The production image installs with `--no-dev`, so the bundle and
+`src/DataFixtures` are never loaded in production.
+
+    docker compose exec portfolio_back php bin/console doctrine:fixtures:load --group=dev --append
+
+**Never run this command without `--append`: without it, the command empties ALL the tables of
+the database, including the curriculum.** With `--append` nothing is purged, and the fixtures
+are idempotent (an offer is found by its English label, an option by its kind and code), so the
+command can be replayed without duplicates or `i18n.duplicate` conflicts. A replay resets the
+fixture rows to the values of the fixtures.
+
+The fixtures create the catalog of the mockup `maquette/v2`, all flagged `isExample`
+(fictitious prices and texts), in French, English and Korean.
+
+- 3 offers: showcase website (from 1500 euros), web application (from 6000 euros, the highlighted
+  one) and maintenance and evolution (from 600 euros per month), with four bullet points each.
+- 19 options: 5 types (showcase, shop, webapp, interactive, revamp), 8 features (cms, auth,
+  payment, i18n, api, animation, seo, admin), 3 complexities (simple 0.90, standard 1.00,
+  ambitious 1.35) and 3 delays (relaxed, fast 1.15 with 0.80 weeks factor, urgent 1.30 with 0.65).
+
+Fixtures never exist in production: the production data comes from the content import.
+
 ## CI
 
 Every pull request, and every push to `main`, runs
