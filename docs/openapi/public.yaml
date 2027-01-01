@@ -2159,6 +2159,13 @@ components:
           type: integer
         shortened:
           type: [string, 'null']
+        visaType:
+          type: [string, 'null']
+          enum: [required, working_holiday, student, work, digital_nomad, other, null]
+          description: Kind of visa shown next to the country in the mobility block of the curriculum. Null means that there is no visa to display. Only the countries listed in visaAvailableFor use it, it is accepted on any country but ignored elsewhere. On an update (PUT), omitting the field or sending null erases the stored value.
+        visaTypeLabel:
+          type: [string, 'null']
+          description: Translated name of the visa type in the requested language. Null when visaType is null.
         i18n:
           oneOf:
             - $ref: '#/components/schemas/I18n'
