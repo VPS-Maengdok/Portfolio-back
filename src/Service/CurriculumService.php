@@ -28,7 +28,6 @@ final class CurriculumService
         'skill',
         'technology',
         'workType',
-        'visaAvailableFor',
     ];
 
     public function __construct(
@@ -105,8 +104,7 @@ final class CurriculumService
             ->setCity($dto->city)
             ->setIsFreelance($dto->isFreelance)
             ->setFreelanceCompanyName($dto->normalizedFreelanceCompanyName())
-            ->setIsAvailable($dto->isAvailable)
-            ->setHasVisa($dto->hasVisa);
+            ->setIsAvailable($dto->isAvailable);
     }
 
     private function hydrateCurriculumI18n(CurriculumI18n $i18n, CurriculumI18nDTO $dto, Locale $locale): CurriculumI18n

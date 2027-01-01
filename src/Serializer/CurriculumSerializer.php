@@ -47,7 +47,6 @@ final class CurriculumSerializer extends Serializer
             'isFreelance' => $curriculum->isFreelance(),
             'freelanceCompanyName' => $curriculum->getFreelanceCompanyName(),
             'isAvailable' => $curriculum->isAvailable(),
-            'hasVisa' => $curriculum->hasVisa(),
             'isOpenToFreelance' => $curriculum->isOpenToFreelance(),
             'contractType' => $curriculum->getContractType()->value,
             'contractTypeLabel' => $this->contractTypeLabel($curriculum->getContractType()),
@@ -61,7 +60,6 @@ final class CurriculumSerializer extends Serializer
 
         if (isset($collections)) {
             $collections = [
-                'visaAvailableFor' => $this->countrySerializer->list($collections['visa'], $localeId),
                 'workType' => $this->workTypeSerializer->list($collections['workType'], $localeId),
                 'link' => $this->linkSerializer->list($collections['link'], $localeId),
                 'experience' => $this->experienceSerializer->list($collections['experience'], $localeId),
@@ -74,7 +72,6 @@ final class CurriculumSerializer extends Serializer
             ];
         } else {
             $collections = [
-                'visaAvailableFor' => $this->countrySerializer->list($curriculum->getVisaAvailableFor()->toArray(), $localeId),
                 'workType' => $this->workTypeSerializer->list($curriculum->getWorkType()->toArray(), $localeId),
                 'link' => $this->linkSerializer->list($curriculum->getLink()->toArray(), $localeId),
                 'experience' => $this->experienceSerializer->list($curriculum->getExperience()->toArray(), $localeId),

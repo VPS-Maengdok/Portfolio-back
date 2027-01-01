@@ -88,14 +88,14 @@ final class CountryVisaTypeTest extends DatabaseTestCase
         $this->em->persist($other);
         $this->em->persist($otherTranslation);
         $this->em->flush();
-        $this->em->getConnection()->executeStatement('UPDATE country SET visa_availability_id = ' . (int) $curriculum->getId() . ' WHERE id IN (' . (int) $country->getId() . ', ' . (int) $other->getId() . ')');
+        $this->em->getConnection()->executeStatement('UPDATE country SET expected_country_id = ' . (int) $curriculum->getId() . ' WHERE id IN (' . (int) $country->getId() . ', ' . (int) $other->getId() . ')');
         $this->em->clear();
 
         $this->client->request('GET', '/curriculum/' . $curriculum->getId() . '?locale=en');
 
         self::assertResponseStatusCodeSame(200);
         $byCode = [];
-        foreach ($this->json()['data']['visaAvailableFor'] as $entry) {
+        foreach ($this->json()['data']['expectedCountry'] as $entry) {
             $byCode[$entry['shortened']] = $entry;
         }
 

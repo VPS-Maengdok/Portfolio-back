@@ -13,7 +13,7 @@ class CountryRepository extends ServiceEntityRepository
         parent::__construct($registry, Country::class);
     }
 
-    public function findAllWithLocale(int $locale, ?int $curriculum = null, ?bool $isForExpectedCountries = false): array
+    public function findAllWithLocale(int $locale, ?int $curriculum = null): array
     {
         $req = $this->createQueryBuilder('c')
             ->select('c', 'i18n', 'locale')
@@ -23,12 +23,9 @@ class CountryRepository extends ServiceEntityRepository
             ->setParameter('localeId', $locale);
 
         if ($curriculum) {
-            $req->setParameter('curriculumId', $curriculum);
-            if ($isForExpectedCountries) {
-                $req->andWhere('c.expectedCountry = :curriculumId');
-            } else {
-                $req->andWhere('c.visaAvailability = :curriculumId');
-            }
+            $req
+                ->andWhere('c.expectedCountry = :curriculumId')
+                ->setParameter('curriculumId', $curriculum);
         }
 
         return $req->getQuery()->getResult();

@@ -40,8 +40,7 @@ final class ApiEnvelopeTest extends DatabaseTestCase
             ->setLastname('Person')
             ->setCity('Example city')
             ->setIsFreelance(false)
-            ->setIsAvailable(true)
-            ->setHasVisa(false);
+            ->setIsAvailable(true);
         $this->em->persist($curriculum);
         $this->em->flush();
         $this->em->clear();

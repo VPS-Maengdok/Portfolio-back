@@ -35,9 +35,6 @@ class Country
     #[ORM\OneToMany(targetEntity: Company::class, mappedBy: 'country')]
     private Collection $companies;
 
-    #[ORM\ManyToOne(inversedBy: 'visaAvailableFor')]
-    private ?Curriculum $visaAvailability = null;
-
     #[ORM\ManyToOne(inversedBy: 'expectedCountry')]
     private ?Curriculum $expectedCountry = null;
 
@@ -151,18 +148,6 @@ class Country
                 $company->setCountry(null);
             }
         }
-
-        return $this;
-    }
-
-    public function getVisaAvailability(): ?Curriculum
-    {
-        return $this->visaAvailability;
-    }
-
-    public function setVisaAvailability(?Curriculum $visaAvailability): static
-    {
-        $this->visaAvailability = $visaAvailability;
 
         return $this;
     }

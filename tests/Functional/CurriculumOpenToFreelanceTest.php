@@ -27,7 +27,6 @@ final class CurriculumOpenToFreelanceTest extends DatabaseTestCase
             'isFreelance' => false,
             'freelanceCompanyName' => 'Example studio',
             'isAvailable' => true,
-            'hasVisa' => false,
             'location' => $country->getId(),
             'i18n' => [['id' => $i18nId, 'label' => 'Example curriculum', 'slug' => 'example-curriculum', 'locale' => $this->locale('en')->getId()]],
         ], $override), JSON_THROW_ON_ERROR);

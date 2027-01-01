@@ -115,8 +115,7 @@ abstract class DatabaseTestCase extends WebTestCase
             ->setLastname('Person')
             ->setCity('Example city')
             ->setIsFreelance(false)
-            ->setIsAvailable(true)
-            ->setHasVisa(false);
+            ->setIsAvailable(true);
         $translation = (new CurriculumI18n())
             ->setLabel('Example curriculum')
             ->setSlug('example-curriculum')

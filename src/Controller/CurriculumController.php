@@ -150,8 +150,7 @@ class CurriculumController extends AbstractController
     private function fetchCollections(int $curriculum, int $locale, ?int $limit = null): array
     {
         return [
-            'visa' => $this->countryRepository->findAllWithLocale($locale, $curriculum),
-            'expectedCountry' => $this->countryRepository->findAllWithLocale($locale, $curriculum, true),
+            'expectedCountry' => $this->countryRepository->findAllWithLocale($locale, $curriculum),
             'project' => $this->projectRepository->findAllWithLocale($locale, $curriculum, $limit, $this->isGranted('ROLE_ADMIN')),
             'education' => $this->educationRepository->findAllWithLocale($locale, $curriculum, $limit),
             'experience' => $this->experienceRepository->findAllWithLocale($locale, $curriculum, $limit),

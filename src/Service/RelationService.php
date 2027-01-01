@@ -135,7 +135,6 @@ class RelationService {
             'status'            => $this->statusRepository,
             'tag'               => $this->tagRepository,
             'technology'        => $this->technologyRepository,
-            'visaAvailableFor'  => $this->countryRepository,
             'workType'          => $this->workTypeRepository,
             default             => throw new LogicException('Unknown repository key ' . $key),
         };

@@ -54,8 +54,7 @@ final class CurriculumSerializerTest extends TestCase
             ->setLastname('Person')
             ->setCity('Example city')
             ->setIsFreelance(false)
-            ->setIsAvailable(true)
-            ->setHasVisa(false);
+            ->setIsAvailable(true);
         $curriculum->addI18n((new CurriculumI18n())->setLabel('Example')->setSlug('example')->setLocale(new Locale()));
 
         return $curriculum;
