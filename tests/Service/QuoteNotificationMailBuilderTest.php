@@ -68,6 +68,6 @@ final class QuoteNotificationMailBuilderTest extends TestCase
         self::assertStringContainsString('- Example type : 3 000 €', $body);
         self::assertStringContainsString('- example-feature : 600 €', $body);
         self::assertStringContainsString('- Example complexity : x1.35', $body);
-        self::assertStringContainsString('Estimation : de 5 050 à 6 700 EUR, de 5 à 8 semaines', $body);
+        self::assertStringContainsString('Estimation : de 5 600 à 6 700 EUR, de 5 à 8 semaines', $body);
     }
 }

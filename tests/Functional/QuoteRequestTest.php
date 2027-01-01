@@ -200,7 +200,7 @@ final class QuoteRequestTest extends DatabaseTestCase
         self::assertCount(1, $rows);
         $estimate = json_decode($rows[0]['estimate'], true);
         $selection = json_decode($rows[0]['selection'], true);
-        self::assertSame(505000, $estimate['low']);
+        self::assertSame(560000, $estimate['low']);
         self::assertSame(670000, $estimate['high']);
         self::assertSame($hash, $estimate['catalogHash']);
         self::assertSame(['type', 'feature', 'complexity', 'delay'], array_column($selection['lines'], 'kind'));

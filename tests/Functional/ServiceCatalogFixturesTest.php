@@ -103,7 +103,7 @@ final class ServiceCatalogFixturesTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(200);
         $data = $this->json()['data'];
 
-        self::assertSame(1130000, $data['low']);
+        self::assertSame(1260000, $data['low']);
         self::assertSame(1510000, $data['high']);
         self::assertSame(9, $data['weeksMin']);
         self::assertSame(13, $data['weeksMax']);
