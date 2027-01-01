@@ -27,9 +27,6 @@ class LinkI18n
     #[ORM\ManyToOne(inversedBy: 'i18n')]
     private ?Link $link = null;
 
-    #[ORM\ManyToOne]
-    private ?Project $project = null;
-
     public function __construct()
     {}
 
@@ -70,18 +67,6 @@ class LinkI18n
     public function setLink(?Link $link): static
     {
         $this->link = $link;
-
-        return $this;
-    }
-
-    public function getProject(): ?Project
-    {
-        return $this->project;
-    }
-
-    public function setProject(?Project $project): static
-    {
-        $this->project = $project;
 
         return $this;
     }
