@@ -49,7 +49,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
             $experienceI18n = (new ExperienceI18n())->setLabel('Developer ' . $code)->setSlug('developer-' . $code)->setDescription('Built tools')->setCompanySector('web agency')->setLocale($this->locale($code));
             $experience->addI18n($experienceI18n);
             $this->em->persist($experienceI18n);
-            $projectI18n = (new ProjectI18n())->setLabel('Project ' . $code)->setSlug(self::SLUG)->setShortDescription('Short')->setDescription('Long')->setCvDescription('Cv')->setCompanySector('web agency')->setLocale($this->locale($code));
+            $projectI18n = (new ProjectI18n())->setLabel('Project ' . $code)->setSlug(self::SLUG)->setShortDescription('Short')->setDescription('Long')->setCompanySector('web agency')->setLocale($this->locale($code));
             $project->addI18n($projectI18n);
             $this->em->persist($projectI18n);
         }
@@ -103,7 +103,7 @@ final class HiddenEmployerTest extends DatabaseTestCase
             'creationDate' => '2024-05-01',
             'isHidden' => false,
             'status' => $status,
-            'i18n' => [array_merge(['label' => 'Project', 'slug' => 'project', 'description' => 'Long', 'shortDescription' => 'Short', 'cvDescription' => 'Cv', 'locale' => $this->locale('en')->getId()], $i18n)],
+            'i18n' => [array_merge(['label' => 'Project', 'slug' => 'project', 'description' => 'Long', 'shortDescription' => 'Short','locale' => $this->locale('en')->getId()], $i18n)],
         ], $overrides), JSON_THROW_ON_ERROR);
     }
 

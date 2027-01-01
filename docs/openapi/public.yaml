@@ -2110,8 +2110,6 @@ components:
         - $ref: '#/components/schemas/I18nSlug'
         - type: object
           properties:
-            cvDescription:
-              type: [string, 'null']
             companySector:
               type: [string, 'null']
               description: Generic sector shown when the employer is hidden.
@@ -2688,8 +2686,6 @@ components:
                       description:
                         type: [string, 'null']
                       shortDescription:
-                        type: [string, 'null']
-                      cvDescription:
                         type: [string, 'null']
                       problem:
                         type: [string, 'null']

@@ -92,7 +92,6 @@ final class ProjectService
             ->setSlug($dto->slug)
             ->setDescription($dto->description)
             ->setShortDescription($dto->shortDescription)
-            ->setCvDescription($dto->cvDescription)
             ->setProblem($this->blankToNull($dto->problem))
             ->setSolution($this->blankToNull($dto->solution))
             ->setResult($this->blankToNull($dto->result))
